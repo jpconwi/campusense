@@ -460,6 +460,7 @@ button.send { width: 40px; height: 40px; padding: 0; border-radius: 50%; display
 .mic-wrap.compact { flex: none; }
 .voice-live { height: 38px; min-width: 132px; padding: 0 9px 0 12px; border: 1px solid #d7e2ef; border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; background: #f5f8fc; color: #536984; }
+.voice-listening-label { flex: none; color: #365a80; font-size: .8rem; font-weight: 600; }
 .voice-wave { height: 22px; flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 2px; overflow: hidden; }
 .voice-wave i { display: block; width: 2px; height: var(--wave-height); border-radius: 2px; background: #7893b5; animation: voice-wave 620ms ease-in-out var(--wave-delay) infinite alternate; }
 .voice-wave i:nth-child(3n) { background: #377fc2; }
@@ -477,6 +478,9 @@ button.send { width: 40px; height: 40px; padding: 0; border-radius: 50%; display
 .mic-status { font-size: .84rem; color: var(--error); font-weight: 600; flex-basis: 100%; }
 .mic-error { font-size: .84rem; color: var(--error); flex-basis: 100%; }
 .input-area .mic-wrap.compact .mic-status, .input-area .mic-wrap.compact .mic-error { display: none; }
+.input-area .mic-wrap.compact.is-listening { flex: 1; min-width: 0; flex-wrap: nowrap; align-self: stretch; gap: 8px; }
+.input-area .mic-wrap.compact.is-listening .voice-live { flex: 1; width: 100%; min-width: 0; height: 40px; border-radius: 15px; }
+.input-area.is-voice-listening textarea#question { display: none; }
 
 .attach-wrap { position: relative; align-self: flex-end; }
 .attach-menu { position: absolute; bottom: 48px; left: 0; z-index: 5; background: #fff; border: 1px solid var(--line); border-radius: 12px;
@@ -1815,6 +1819,8 @@ button.send:disabled { background: #c4d2df; box-shadow: none; }
   .input-area { padding: 6px; border-radius: 20px; }
   .input-area textarea#question { min-height: 38px; padding: 8px 6px; font-size: 16px; }
   .input-area .mic-btn, .input-area .attach-btn, button.send { width: 38px; height: 38px; }
+  .voice-live { min-width: 0; }
+  .voice-listening-label { display: none; }
   .footnote { font-size: .68rem; }
   .system-modal-backdrop { padding: 8px; }
   .system-modal { padding: 16px; border-radius: 12px; }

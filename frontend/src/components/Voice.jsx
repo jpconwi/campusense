@@ -25,19 +25,28 @@ const ERRORS = {
 };
 
 /** value / onChange work like a normal controlled text box. */
-export function useVoice(value, onChange) {
+export function useVoice(value, onChange, onListeningChange) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
   const [elapsed, setElapsed] = useState(0);
   const rec = useRef(null);
   const base = useRef("");
-  const latest = useRef({ value, onChange });
-  latest.current = { value, onChange };
+  const latest = useRef({ value, onChange, onListeningChange });
+  latest.current = { value, onChange, onListeningChange };
 
-  function stop() { if (rec.current) rec.current.stop(); }
+  function stop() {
+    const active = rec.current;
+    if (!active) return;
+    try { active.stop(); }
+    catch {
+      // Some browsers throw if recognition has already ended but its end event is queued.
+      if (rec.current === active) rec.current = null;
+      setListening(false);
+    }
+  }
 
   function start() {
-    if (!Recognition) return;
+    if (!Recognition || rec.current) return;
     setError("");
     setElapsed(0);
     const r = new Recognition();
@@ -54,8 +63,16 @@ export function useVoice(value, onChange) {
     r.onerror = (event) => {
       if (event.error !== "no-speech" && event.error !== "aborted") setError(ERRORS[event.error] || "Voice input stopped. Please try again or type.");
     };
-    r.onend = () => { setListening(false); rec.current = null; };
-    try { r.start(); rec.current = r; setListening(true); } catch { setError("Could not start the microphone."); }
+    r.onend = () => {
+      if (rec.current === r) rec.current = null;
+      setListening(false);
+    };
+    try { r.start(); rec.current = r; setListening(true); }
+    catch {
+      rec.current = null;
+      setListening(false);
+      setError("Could not start the microphone. Check microphone permission and try again.");
+    }
   }
 
   useEffect(() => () => { if (rec.current) rec.current.abort(); }, []);
@@ -64,18 +81,20 @@ export function useVoice(value, onChange) {
     const timer = window.setInterval(() => setElapsed((seconds) => seconds + 1), 1000);
     return () => window.clearInterval(timer);
   }, [listening]);
+  useEffect(() => { latest.current.onListeningChange?.(listening); }, [listening]);
   return { supported: voiceSupported(), listening, error, elapsed,
     toggle: () => (listening ? stop() : start()) };
 }
 
 /** Mic button (+ language picker + status). Renders nothing when the browser cannot do it. */
-export default function MicButton({ value, onChange, disabled, compact }) {
-  const v = useVoice(value, onChange);
+export default function MicButton({ value, onChange, onListeningChange, disabled, compact }) {
+  const v = useVoice(value, onChange, onListeningChange);
   if (!v.supported) return null;
   const time = `00:${String(v.elapsed).padStart(2, "0")}`;
   return (
-    <span className={"mic-wrap" + (compact ? " compact" : "")}>
+    <span className={"mic-wrap" + (compact ? " compact" : "") + (v.listening ? " is-listening" : "")}>
       {v.listening && <span className="voice-live" role="status" aria-label={`Listening, ${time}`}>
+        <span className="voice-listening-label">Listening</span>
         <span className="voice-wave" aria-hidden="true">{Array.from({ length: 18 }, (_, i) =>
           <i key={i} style={{ "--wave-height": `${5 + ((i * 7 + 3) % 11)}px`, "--wave-delay": `${(i % 7) * -0.12}s` }} />
         )}</span>

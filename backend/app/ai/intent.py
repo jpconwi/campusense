@@ -691,7 +691,12 @@ def detect(db, question, role):
         return {"intent": "course_share"}
 
     # greetings / help
-    if q in GREETING_PHRASES or " ".join(t for t in tokens if t not in GREETING_FILLER) in GREETING_PHRASES:
+    greeting_words = [t for t in tokens if t not in GREETING_FILLER]
+    repeated_greeting = bool(greeting_words) and all(
+        word in {"hi", "hello", "hey", "uy", "hoy"} for word in greeting_words)
+    if (q in GREETING_PHRASES
+            or " ".join(greeting_words) in GREETING_PHRASES
+            or repeated_greeting):
         return {"intent": "greeting"}
 
     if has(q, *ABOUT_USER):

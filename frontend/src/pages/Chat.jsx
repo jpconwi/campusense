@@ -197,6 +197,7 @@ export default function Chat() {
   const { chatKey, openId, onSaved } = useOutletContext();
   const [items, setItems] = useState([]);
   const [text, setText] = useState("");
+  const [voiceListening, setVoiceListening] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loadingChat, setLoadingChat] = useState(false);   // an old chat is being opened
   const bottom = useRef(null);
@@ -307,6 +308,7 @@ export default function Chat() {
   const remove = (id) => setItems((l) => l.filter((x) => x.id !== id));
 
   async function send(preset) {
+    if (voiceListening) return;
     if (photo && !preset) return sendPhoto();
     const question = (preset || text).trim();
     if (!question || busy) return;
@@ -419,7 +421,7 @@ export default function Chat() {
               </div>
             )}
             {photoError && <p className="form-error" role="alert">{photoError}</p>}
-            <div className="input-area">
+            <div className={"input-area" + (voiceListening ? " is-voice-listening" : "")}>
               {canPhoto && (
                 <div className="attach-wrap">
                   <button type="button" className="attach-btn" aria-label="Add a photo" aria-expanded={menuOpen}
@@ -443,8 +445,8 @@ export default function Chat() {
               <textarea id="question" ref={input} rows={1} placeholder={photo ? "Describe the problem (optional)" : "Message NEMSAI"} aria-label="Your question"
                         value={text} onChange={(e) => setText(e.target.value)}
                         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
-              <MicButton compact value={text} onChange={setText} disabled={busy} />
-              <button className="send" type="button" disabled={busy || (!text.trim() && !photo)} onClick={() => send()} aria-label="Send">
+              <MicButton compact value={text} onChange={setText} onListeningChange={setVoiceListening} disabled={busy} />
+              <button className="send" type="button" disabled={busy || voiceListening || (!text.trim() && !photo)} onClick={() => send()} aria-label="Send">
                 {busy ? "…" : <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>}
               </button>
             </div>
