@@ -358,7 +358,10 @@ def account_approval_missing(user, is_super_admin=False):
         approval_status=user.approval_status, deleted_at=user.deleted_at,
         review_status=user.review_status, face_review_status=user.face_review_status,
         student_id=user.student_id, registration_type=user.registration_type,
-        has_verification_document=bool(user.verification_document), department=user.department,
+        has_verification_document=bool(
+            user.verification_document or user.verification_document_storage_key
+            or user.verification_cor_document or user.verification_cor_storage_key
+        ), department=user.department,
         is_super_admin=is_super_admin, is_nemsu=user.email.lower().endswith("@nemsu.edu.ph"))
 
 

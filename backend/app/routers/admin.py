@@ -90,12 +90,12 @@ def _account_review_rows(db, is_super_admin=False):
             continue
         r.pop("google_id", None)
         r["is_nemsu"] = is_nemsu_email(r["email"])
-        r["has_verification_document"] = bool(r.get("verification_filename"))
+        r["has_verification_document"] = bool(r.get("verification_filename") or r.get("verification_cor_filename"))
         r["has_cor_document"] = bool(r.get("verification_cor_filename"))
         r["has_id_back_document"] = bool(r.get("verification_id_back_filename"))
         r["has_face_image"] = bool(r.get("face_image_filename"))
         r["has_face_scan_pdf"] = bool(r.get("face_scan_pdf_filename"))
-        r["has_id_front"] = r["has_verification_document"] and r.get("verification_document_kind") != "cor"
+        r["has_id_front"] = bool(r.get("verification_filename")) and r.get("verification_document_kind") != "cor"
         r["has_cor"] = r["has_cor_document"] or (r["has_verification_document"] and r.get("verification_document_kind") == "cor")
         r["has_id_back"] = r["has_id_back_document"]
         r["has_selfie"] = r["has_face_image"]
