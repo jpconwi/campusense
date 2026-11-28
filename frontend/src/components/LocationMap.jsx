@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import L from "leaflet";
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, Marker, Polygon, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import { CAMPUS_BOUNDARY, CAMPUS_MAP_BOUNDS } from "./campusBoundary.js";
 
 const pinIcon = L.divIcon({
   className: "location-map-pin",
@@ -27,12 +28,16 @@ function MapCenter({ center }) {
 
 export default function LocationMap({ center, position, onSelect }) {
   return (
-    <MapContainer center={position || center} zoom={16} scrollWheelZoom className="location-map">
+    <MapContainer center={position || center} zoom={17} minZoom={15} maxBounds={CAMPUS_MAP_BOUNDS}
+      maxBoundsViscosity={1} scrollWheelZoom className="location-map">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         maxZoom={19}
       />
+      <Polygon positions={CAMPUS_BOUNDARY} pathOptions={{ color: "#16834f", weight: 3, fillColor: "#33a36b", fillOpacity: 0.12 }}>
+        <Tooltip sticky>NEMSU Tandag campus · valid pin area</Tooltip>
+      </Polygon>
       <MapCenter center={center} />
       <MapPin position={position} onSelect={onSelect} />
     </MapContainer>

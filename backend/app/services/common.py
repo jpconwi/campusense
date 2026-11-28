@@ -123,7 +123,38 @@ def clean_coordinates(latitude, longitude):
     if (not math.isfinite(latitude) or not math.isfinite(longitude)
             or not -90 <= latitude <= 90 or not -180 <= longitude <= 180):
         raise ValidationError("Choose a valid map location.")
+    if not inside_nemsu_tandag(latitude, longitude):
+        raise ValidationError("Choose a pin inside the NEMSU Tandag campus boundary. Locations outside campus cannot be reported here.")
     return latitude, longitude
+
+
+# Approximate NEMSU Tandag outline supplied by the user. Keep in sync with
+# frontend/src/components/campusBoundary.js. Each tuple is (latitude, longitude).
+NEMSU_TANDAG_BOUNDARY = (
+    (9.03882, 126.21355),
+    (9.04102, 126.21582),
+    (9.03854, 126.21718),
+    (9.03702, 126.21496),
+)
+
+
+def inside_nemsu_tandag(latitude, longitude):
+    """Return whether coordinates fall inside the campus pin boundary (edge included)."""
+    x, y = longitude, latitude
+    inside = False
+    points = NEMSU_TANDAG_BOUNDARY
+    for index, (yi, xi) in enumerate(points):
+        yj, xj = points[index - 1]
+        cross = (x - xi) * (yj - yi) - (y - yi) * (xj - xi)
+        on_segment = (abs(cross) < 1e-10
+                      and min(xi, xj) - 1e-10 <= x <= max(xi, xj) + 1e-10
+                      and min(yi, yj) - 1e-10 <= y <= max(yi, yj) + 1e-10)
+        if on_segment:
+            return True
+        intersects = ((yi > y) != (yj > y)) and x < ((xj - xi) * (y - yi)) / (yj - yi) + xi
+        if intersects:
+            inside = not inside
+    return inside
 
 
 def clean_location_and_coordinates(form, label="Location"):

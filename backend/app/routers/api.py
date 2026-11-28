@@ -259,7 +259,7 @@ def photo_analyze(
         image: Optional[UploadFile] = File(None), draft_id: Optional[int] = Form(None),
         description: Optional[str] = Form(None), location: Optional[str] = Form(None),
         noticed_when: Optional[str] = Form(None), observed_cause: Optional[str] = Form(None),
-        session_id: Optional[int] = Form(None),
+        session_id: Optional[int] = Form(None), save_chat: bool = Form(True),
         user: CurrentUser = Depends(role_required("student", "instructor")),
         db: Session = Depends(get_db)):
     """Send a photo (and optionally a description) for an AI check. Nothing reaches the
@@ -273,7 +273,7 @@ def photo_analyze(
     if draft:
         result["image_filename"] = draft.image_filename
         result["image_url"] = f"/api/uploads/{draft.image_filename}"
-    if not draft_id:                          # keep the first exchange in the chat history
+    if not draft_id and save_chat:            # keep the first exchange in the chat history
         try:
             asked = "Photo report" + (f": {description.strip()[:120]}" if (description or "").strip() else "")
             result["session_id"] = chat_history_service.save_exchange(
@@ -304,13 +304,21 @@ def photo_submit(
         draft_id: int, description: Optional[str] = Form(None), location: Optional[str] = Form(None),
         noticed_when: Optional[str] = Form(None), observed_cause: Optional[str] = Form(None),
         latitude: Optional[str] = Form(None), longitude: Optional[str] = Form(None),
+        area: Optional[str] = Form(None), room: Optional[str] = Form(None),
+        report_type: Optional[str] = Form(None), report_type_other: Optional[str] = Form(None),
+        report_date: Optional[str] = Form(None), concern_type: Optional[str] = Form(None),
+        concern_type_other: Optional[str] = Form(None), concern_date: Optional[str] = Form(None),
         destination: Optional[str] = Form(None),
         user: CurrentUser = Depends(role_required("student", "instructor")),
         db: Session = Depends(get_db)):
     if _too_many(("photo", user.id), limit=6):
         raise HTTPException(429, "Please wait a moment and try again.")
     form = {"description": description, "location": location, "noticed_when": noticed_when,
-            "observed_cause": observed_cause, "latitude": latitude, "longitude": longitude}
+            "observed_cause": observed_cause, "latitude": latitude, "longitude": longitude,
+            "area": area, "room": room, "report_type": report_type,
+            "report_type_other": report_type_other, "report_date": report_date,
+            "concern_type": concern_type, "concern_type_other": concern_type_other,
+            "concern_date": concern_date}
     draft = db.get(PhotoDraft, draft_id)
     session_id = draft.session_id if draft and draft.user_id == user.id else None
     row = photo_report_service.submit(db, user, draft_id, form, destination)

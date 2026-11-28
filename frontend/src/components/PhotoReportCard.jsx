@@ -95,7 +95,7 @@ export default function PhotoReportCard({ result: first, preview, onMessage, onS
       const data = await api(`/api/reports/photo/${result.draft_id}/submit`, { method: "POST", form: body() });
       try { sessionStorage.removeItem(`photo-draft-${result.draft_id}`); } catch { /* storage is optional */ }
       try { sessionStorage.removeItem(`photo-destination-${result.draft_id}`); } catch { /* storage is optional */ }
-      setResult((current) => ({ ...current, destination: data.destination }));
+      setResult((current) => ({ ...current, ...data }));
       setState("sent"); onSent(data);
     } catch (e) { setError(e.message); } finally { setBusy(""); }
   }
@@ -110,7 +110,12 @@ export default function PhotoReportCard({ result: first, preview, onMessage, onS
     } catch (e) { setError(e.message); setBusy(""); }
   }
 
-  if (state === "sent") return <div className="bubble rich photo-card done"><strong>{result.destination === "concern" ? "Concern sent." : "Problem sent."}</strong> An administrator will review it.</div>;
+  if (state === "sent") return <div className="bubble rich photo-card done">
+    <strong>{result.destination === "concern" ? "Concern sent." : "Problem sent."}</strong>
+    <p>An administrator will review it.</p>
+    {result.id != null && <p>Reference: #{result.id} · Status: {result.status || "Pending"}</p>}
+    {result.pdf_url && <p><a href={result.pdf_url} target="_blank" rel="noopener noreferrer">Open PDF report</a></p>}
+  </div>;
   if (state === "discarded") return <div className="bubble rich photo-card done">Photo removed. Nothing was sent.</div>;
 
   const a0 = result.analysis || {};

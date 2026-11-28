@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import MapPinLink from "./MapPinLink.jsx";
+import { CAMPUS_CENTER, isInsideCampus } from "./campusBoundary.js";
 
-const TANDAG_CENTER = [9.078, 126.198];
 const LocationMap = lazy(() => import("./LocationMap.jsx"));
 
 export default function LocationPicker({
@@ -16,7 +16,7 @@ export default function LocationPicker({
     latitude !== "" && latitude !== null && latitude !== undefined
       && longitude !== "" && longitude !== null && longitude !== undefined
       && Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude))
-      ? [Number(latitude), Number(longitude)] : TANDAG_CENTER
+      ? [Number(latitude), Number(longitude)] : CAMPUS_CENTER
   ));
   const [error, setError] = useState("");
   const [locating, setLocating] = useState(false);
@@ -28,6 +28,10 @@ export default function LocationPicker({
   const position = hasPin ? [lat, lng] : null;
 
   function selectPin(coords) {
+    if (!isInsideCampus(coords[0], coords[1])) {
+      setError("Choose a pin inside the NEMSU Tandag campus boundary. Locations outside campus cannot be reported here.");
+      return;
+    }
     onCoordinatesChange(coords[0], coords[1]);
     setMapCenter([Number(coords[0]), Number(coords[1])]);
     setError("");
@@ -69,7 +73,7 @@ export default function LocationPicker({
       </div>
       {mapOpen && <div className={`location-map-panel${invalid ? " invalid" : ""}`}>
         <div className="location-map-toolbar">
-          <span>{hasPin ? "Click the map to move the pin." : "Click the map to place a pin."}</span>
+          <span>{hasPin ? "Move the pin within the campus boundary." : "Place a pin inside the campus boundary."}</span>
           <button type="button" className="btn ghost" disabled={disabled || locating}
                   onClick={useCurrentLocation}>
             {locating ? "Finding you..." : "Use my location"}

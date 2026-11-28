@@ -183,12 +183,60 @@ export default function RecordForm({ kind, prefill, onSuccess }) {
   const spec = FORMS[kind];
   const [values, setValues] = useState(() => initialValues(kind, prefill));
   const [file, setFile] = useState(null);
+  const [photoAnalysis, setPhotoAnalysis] = useState(null);
+  const [photoAnalysisError, setPhotoAnalysisError] = useState("");
+  const [photoAnalyzing, setPhotoAnalyzing] = useState(false);
+  const [photoDraftId, setPhotoDraftId] = useState(null);
+  const photoDraftRef = useRef(null);
+  const photoRequestRef = useRef(0);
   const [invalid, setInvalid] = useState({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
   const set = (name, value) => setValues((v) => ({ ...v, [name]: value }));
+
+  useEffect(() => () => {
+    photoRequestRef.current += 1;
+    const draftId = photoDraftRef.current;
+    if (draftId) api(`/api/reports/photo/${draftId}`, { method: "DELETE" }).catch(() => {});
+  }, []);
+
+  async function chooseReportPhoto(nextFile) {
+    const requestId = ++photoRequestRef.current;
+    const previousDraft = photoDraftRef.current;
+    photoDraftRef.current = null;
+    setPhotoDraftId(null);
+    setPhotoAnalysis(null);
+    setPhotoAnalysisError("");
+    setPhotoAnalyzing(false);
+    setFile(nextFile);
+    if (previousDraft) api(`/api/reports/photo/${previousDraft}`, { method: "DELETE" }).catch(() => {});
+    if (!nextFile || !["concern", "report"].includes(kind)) return;
+
+    const form = new FormData();
+    form.append("image", nextFile);
+    form.append("description", values.description || "");
+    form.append("location", values.location || "");
+    form.append("latitude", values.latitude || "");
+    form.append("longitude", values.longitude || "");
+    form.append("save_chat", "false");
+    setPhotoAnalyzing(true);
+    try {
+      const result = await api("/api/reports/photo/analyze", { method: "POST", form });
+      if (requestId !== photoRequestRef.current) {
+        api(`/api/reports/photo/${result.draft_id}`, { method: "DELETE" }).catch(() => {});
+        return;
+      }
+      photoDraftRef.current = result.draft_id;
+      setPhotoDraftId(result.draft_id);
+      setPhotoAnalysis(result);
+    } catch (error) {
+      if (requestId === photoRequestRef.current) setPhotoAnalysisError(error.message || "The image could not be checked right now.");
+    } finally {
+      if (requestId === photoRequestRef.current) setPhotoAnalyzing(false);
+    }
+  }
 
   async function submit() {
     const missing = {};
@@ -248,7 +296,24 @@ export default function RecordForm({ kind, prefill, onSuccess }) {
     setError("");
     setBusy(true);
     try {
-      const result = await api(spec.endpoint, { method: "POST", form: data });
+      let result;
+      if (photoDraftId && ["concern", "report"].includes(kind)) {
+        const photoForm = new FormData();
+        photoForm.append("description", values.description || "");
+        photoForm.append("location", values.location || "");
+        photoForm.append("latitude", values.latitude || "");
+        photoForm.append("longitude", values.longitude || "");
+        for (const key of ["area", "room", "report_type", "report_type_other", "report_date",
+          "concern_type", "concern_type_other", "concern_date"]) {
+          if (values[key] !== undefined) photoForm.append(key, values[key] || "");
+        }
+        photoForm.append("destination", kind === "concern" ? "concern" : "report");
+        result = await api(`/api/reports/photo/${photoDraftId}/submit`, { method: "POST", form: photoForm });
+        photoDraftRef.current = null;
+        setPhotoDraftId(null);
+      } else {
+        result = await api(spec.endpoint, { method: "POST", form: data });
+      }
       setDone(true);
       onSuccess && onSuccess(result);
     } catch (e) {
@@ -304,7 +369,7 @@ export default function RecordForm({ kind, prefill, onSuccess }) {
           ))}
         </select>
       );
-    if (f.type === "file") return <ReportPhotoPicker disabled={done || busy} file={file} onChange={setFile} />;
+    if (f.type === "file") return <ReportPhotoPicker disabled={done || busy} file={file} onChange={chooseReportPhoto} />;
     return (
       <input {...common} type={f.type} value={values[f.name]} list={f.list ? "facility-list" : undefined}
              onChange={(e) => set(f.name, e.target.value)} />
@@ -344,9 +409,18 @@ export default function RecordForm({ kind, prefill, onSuccess }) {
       <label>Signed in as</label>
       <input type="text" readOnly value={`${user.name} (${user.email})`} />
       {body}
+      {photoAnalyzing && <p className="record-photo-ai-status" role="status">NEMSAI is checking the uploaded photo…</p>}
+      {photoAnalysisError && <p className="document-scan-error" role="status">{photoAnalysisError} You can still submit the photo for an administrator to review.</p>}
+      {photoAnalysis && <section className="record-photo-ai-result" aria-live="polite">
+        <strong>AI photo check</strong>
+        {photoAnalysis.analysis?.issue_title && <b>{photoAnalysis.analysis.issue_title}</b>}
+        <p>{photoAnalysis.message}</p>
+        {photoAnalysis.analysis?.observations?.length > 0 && <ul>{photoAnalysis.analysis.observations.map((item, index) => <li key={index}>{item}</li>)}</ul>}
+        <small>This is a preliminary check. An administrator will review your submission.</small>
+      </section>}
       <p className="form-error" role="alert">{error}</p>
-      <button className="form-submit" type="button" disabled={busy || done} onClick={submit}>
-        {done ? "Submitted" : busy ? "Submitting..." : "Submit"}
+      <button className="form-submit" type="button" disabled={busy || done || photoAnalyzing} onClick={submit}>
+        {done ? "Submitted" : photoAnalyzing ? "Checking photo…" : busy ? "Submitting..." : "Submit"}
       </button>
     </div>
   );

@@ -20,7 +20,9 @@ from sqlalchemy.orm import Session
 from app import config
 from app.models import Concern, PhotoDraft, Report
 from app.services import common, image_analysis_service as ias, sentiment_service
-from app.services.common import ValidationError, clean_text, now
+from app.services.common import ValidationError, clean_choice_other, clean_date, clean_text, now
+from app.services.concern_service import CONCERN_TYPES
+from app.services.report_service import REPORT_TYPES
 from app.services.pdf_service import ensure_pdf
 from app.services.report_service import pdf_path
 from app.services.upload_service import delete_image, get_image_path, save_image
@@ -171,16 +173,23 @@ def submit(db: Session, user, draft_id, form, destination=None):
     destination = destination or analysis.get("destination") or "report"
     if destination not in ("concern", "report"):
         raise ValidationError("Choose whether this should be submitted as a concern or a report.")
+    room = clean_text(form.get("room"), "Room", 60, required=False)
+    report_area = clean_text(form.get("area"), "Area", 120, required=False)
+    requested_report_type = (form.get("report_type") or "").strip()
+    requested_concern_type = (form.get("concern_type") or "").strip()
     # Keep the AI's recommendation and record the user's final choice separately.
     analysis["user_selected_destination"] = destination
     if destination == "concern":
-        concern_type = {"Equipment": "Equipment", "Cleanliness": "Cleanliness",
-                        "Safety": "Safety"}.get(analysis.get("category"), "Building / Structure")
+        concern_type = (clean_choice_other(form, "concern_type", "Concern type", CONCERN_TYPES)
+                        if requested_concern_type else
+                        {"Equipment": "Equipment", "Cleanliness": "Cleanliness",
+                         "Safety": "Safety"}.get(analysis.get("category"), "Building / Structure"))
+        concern_date = clean_date(form.get("concern_date"), "Date", allow_future=False) if form.get("concern_date") else stamp.date()
         concern = Concern(
             user_id=user.id, reporter_name=user.name, reporter_email=user.email,
             location=location,
-            latitude=latitude, longitude=longitude, room=None, concern_type=concern_type,
-            description=real_text or ias.NO_DESCRIPTION, concern_date=stamp.date(),
+            latitude=latitude, longitude=longitude, room=room, concern_type=concern_type,
+            description=real_text or ias.NO_DESCRIPTION, concern_date=concern_date,
             image_filename=draft.image_filename, status="Pending", sentiment=mood["label"],
             sentiment_score=mood["score"], created_at=stamp, updated_at=stamp,
             source="photo", ai_status=analysis.get("status"), ai_analysis=json.dumps(analysis),
@@ -193,12 +202,16 @@ def submit(db: Session, user, draft_id, form, destination=None):
         db.commit()
         return common.get_row(db, "concerns", concern.id)
 
+    report_type = (clean_choice_other(form, "report_type", "Report type", REPORT_TYPES)
+                   if requested_report_type else
+                   (analysis["category"] if state == "issue" else "Other"))
+    report_date = clean_date(form.get("report_date"), "Date", allow_future=False) if form.get("report_date") else stamp.date()
     report = Report(
         user_id=user.id, reporter_name=user.name, reporter_email=user.email,
         location=location,
         latitude=latitude, longitude=longitude,
-        report_type=analysis["category"] if state == "issue" else "Other",
-        description=real_text or ias.NO_DESCRIPTION, report_date=stamp.date(),
+        area=report_area, room=room, report_type=report_type,
+        description=real_text or ias.NO_DESCRIPTION, report_date=report_date,
         image_filename=draft.image_filename, status="Pending",
         sentiment=mood["label"], sentiment_score=mood["score"], created_at=stamp, updated_at=stamp,
         source="photo", ai_status=analysis.get("status"), ai_analysis=json.dumps(analysis),
