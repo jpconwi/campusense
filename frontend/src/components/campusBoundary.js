@@ -1,16 +1,17 @@
 // Approximate NEMSU Tandag campus outline based on the boundary supplied by the user.
 // Coordinates are [latitude, longitude]. Keep this in sync with backend/app/services/common.py.
 export const CAMPUS_BOUNDARY = [
-  [9.03882, 126.21355],
-  [9.04102, 126.21582],
-  [9.03854, 126.21718],
-  [9.03702, 126.21496],
+  [9.03899, 126.21330],
+  [9.04079, 126.21610],
+  [9.03898, 126.21750],
+  [9.03805, 126.21671],
+  [9.03718, 126.21424],
 ];
 
 export const CAMPUS_CENTER = [9.038667, 126.215722];
 export const CAMPUS_MAP_BOUNDS = [
-  [9.03655, 126.2132],
-  [9.04145, 126.2175],
+  [9.0369, 126.2130],
+  [9.0411, 126.2178],
 ];
 
 export function isInsideCampus(latitude, longitude) {

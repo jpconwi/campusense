@@ -27,9 +27,11 @@ export default function LocationPicker({
     && Number.isFinite(lat) && Number.isFinite(lng);
   const position = hasPin ? [lat, lng] : null;
 
-  function selectPin(coords) {
+  function selectPin(coords, source = "map") {
     if (!isInsideCampus(coords[0], coords[1])) {
-      setError("Choose a pin inside the NEMSU Tandag campus boundary. Locations outside campus cannot be reported here.");
+      setError(source === "location"
+        ? "You are outside the NEMSU Tandag campus. Your location was not pinned; reports can only be pinned inside campus."
+        : "Choose a pin inside the NEMSU Tandag campus boundary. Locations outside campus cannot be reported here.");
       return;
     }
     onCoordinatesChange(coords[0], coords[1]);
@@ -46,7 +48,7 @@ export default function LocationPicker({
     setError("");
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        selectPin([coords.latitude.toFixed(6), coords.longitude.toFixed(6)]);
+        selectPin([coords.latitude.toFixed(6), coords.longitude.toFixed(6)], "location");
         setLocating(false);
       },
       () => {
