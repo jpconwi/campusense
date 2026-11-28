@@ -901,7 +901,7 @@ def approve_account(user_id: int, me: CurrentUser = Depends(admin_required), db:
         target.email, target.name, "Approved")
     message = f"{target.email} approved. The account can sign in now."
     message += gmail_notification_service.notification_notice(notification)
-    return {"success": True, "message": message}
+    return {"success": True, "message": message, "approval_status": target.approval_status}
 
 
 @router.post("/accounts/{user_id}/reject")

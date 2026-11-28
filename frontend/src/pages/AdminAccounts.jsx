@@ -108,9 +108,15 @@ function AccountDetail({ row, isSuperAdmin, onChanged }) {
     setBusy(busyKey);
     try {
       const result = await api(`/api/admin/accounts/${row.id}/${action}`, { method: "POST", json: body });
+      if (action === "approve" && result.approval_status !== "Approved") {
+        throw new Error("The server did not confirm the account approval. Refresh and try again.");
+      }
       setFlash({ text: result.message, kind: "info" });
       setConfirm("");
-      await onChanged();
+      const refreshed = await onChanged();
+      if (action === "approve" && refreshed?.rows?.find((item) => item.id === row.id)?.approval_status !== "Approved") {
+        throw new Error("Approval was received, but the account list still shows Pending. Refresh the page and check the account status.");
+      }
     } catch (error) {
       setFlash({ text: error.message, kind: "error" });
       if (error.missing?.length) setFlash({ text: `${error.message} ${error.missing.join(" · ")}`, kind: "error" });
@@ -198,7 +204,7 @@ function AccountDetail({ row, isSuperAdmin, onChanged }) {
         {busy === "flag" ? <><span className="spinner" aria-hidden="true" /> Saving…</> : "Flag as suspicious"}
       </button>
       <button className="btn small outline-danger" type="button" disabled={Boolean(busy) || row.approval_status !== "Pending"} onClick={() => setConfirm("reject")}>Reject</button>
-      <button className="btn small success" type="button" disabled={Boolean(busy) || !canApprove} aria-describedby={`approve-help-${row.id}`} onClick={() => setConfirm("approve")}>
+      <button className="btn small success" type="button" disabled={Boolean(busy) || !canApprove} aria-describedby={`approve-help-${row.id}`} onClick={() => run("approve")}>
         {busy === "approve" ? <><span className="spinner" aria-hidden="true" /> Saving…</> : alreadyActiveNemsuNeedsReview ? "Complete review" : "Approve"}
       </button>
       {isSuperAdmin && row.approval_status === "Rejected" && <button className="btn small outline-danger" type="button" disabled={Boolean(busy)} onClick={() => setConfirm("delete")}>Delete rejected account</button>}
@@ -255,8 +261,14 @@ export default function AdminAccounts({ embedded = false }) {
 
   const load = useCallback(async () => {
     setLoadError("");
-    try { setData(await api("/api/admin/accounts")); }
-    catch (error) { setLoadError(error.message || "Could not load accounts."); }
+    try {
+      const result = await api("/api/admin/accounts");
+      setData(result);
+      return result;
+    } catch (error) {
+      setLoadError(error.message || "Could not load accounts.");
+      return null;
+    }
   }, []);
   useEffect(() => { document.title = `${embedded ? "Users · Account Checks" : "Account Checks"} | NEMSU`; load(); }, [load, embedded]);
   useEffect(() => {

@@ -52,6 +52,7 @@ export async function api(path, { method = "GET", json, form } = {}) {
     headers,
     body,
     credentials: "include",
+    cache: "no-store",
   });
 
   const data = await response.json().catch(() => ({}));
