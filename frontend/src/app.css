@@ -2267,8 +2267,19 @@ html[data-theme="dark"] .home .tile2.wide .tile-ico { background: #233e5b; color
 .login-security span { display: inline-grid; width: 17px; height: 17px; margin-right: 4px; place-items: center; border-radius: 50%; background: #e8f5ed; color: #16834c; font-weight: 800; }
 .login-page .login-card .note { margin-top: 9px; color: #5d718a; font-size: .7rem; line-height: 1.4; }
 .login-page .login-legal-links { margin-top: 7px; color: #718198; font-size: .7rem; }
-.login-page .registration-help { margin-top: 9px; padding: 8px 10px; text-align: left; }
-.login-page .registration-help summary { font-size: .76rem; }
+.login-page .registration-help { margin-top: 10px; padding: 0; overflow: hidden; text-align: left; border: 1px solid #dce5ef; border-radius: 13px; background: #fff; transition: border-color .16s, box-shadow .16s; }
+.login-page .registration-help:hover,
+.login-page .registration-help[open] { border-color: #a9c7e8; box-shadow: 0 5px 15px rgba(23, 61, 101, .08); }
+.login-page .registration-help-summary { min-height: 58px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; color: #173b66; cursor: pointer; list-style: none; }
+.login-page .registration-help-summary::-webkit-details-marker { display: none; }
+.login-page .registration-help-icon { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; background: #edf5ff; color: #2567a6; font-size: 1rem; font-weight: 800; }
+.login-page .registration-help-copy { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.login-page .registration-help-copy strong { font-size: .76rem; line-height: 1.2; }
+.login-page .registration-help-copy small { color: #6b7e95; font-size: .65rem; line-height: 1.2; }
+.login-page .registration-help-chevron { width: 8px; height: 8px; flex: none; border-right: 1.7px solid #66809d; border-bottom: 1.7px solid #66809d; transform: rotate(45deg) translateY(-2px); transition: transform .16s; }
+.login-page .registration-help[open] .registration-help-chevron { transform: rotate(225deg) translate(-2px, -1px); }
+.login-page .registration-help-summary:focus-visible { outline: 3px solid #80b5f5; outline-offset: -3px; border-radius: 12px; }
+.login-page .registration-help[open] .registration-form { margin: 0 12px 12px; padding-top: 11px; border-top: 1px solid #e6edf5; }
 html[data-theme="dark"] body:has(.login-page),
 html[data-theme="dark"] body:has(.login-page) .login-page { background-color: #eaf2fb; color: #182f49; color-scheme: light; }
 html[data-theme="dark"] body:has(.login-page) .center-wrap.login-page {
@@ -2289,7 +2300,7 @@ html[data-theme="dark"] body:has(.login-page) .login-card .flash.info {
 html[data-theme="dark"] body:has(.login-page) .login-card .registration-help {
   background: rgba(255,255,255,.96); border-color: #d6dee8; color: #182f49;
 }
-html[data-theme="dark"] body:has(.login-page) .login-card .registration-help summary { color: #104b98; }
+html[data-theme="dark"] body:has(.login-page) .login-card .registration-help-summary { color: #173b66; }
 @media (max-width: 600px) {
   .login-page { min-height: 100vh; padding: 14px; }
   .login-page .login-card { padding: 22px 18px; border-radius: 18px; }
@@ -2306,8 +2317,8 @@ html[data-theme="dark"] body:has(.login-page) .login-card .registration-help sum
   .login-page .google-btn { min-height: 46px; padding: 9px 12px; font-size: .9rem; }
   .login-page .login-card .note { font-size: .73rem; line-height: 1.4; }
   .login-page .login-legal-links { margin-top: 7px; font-size: .72rem; }
-  .login-page .registration-help { margin-top: 9px; padding: 8px 10px; }
-  .login-page .registration-help summary { font-size: .78rem; }
+  .login-page .registration-help { margin-top: 9px; }
+  .login-page .registration-help-summary { min-height: 56px; padding: 8px 11px; }
 }
 @media (max-width: 360px) {
   .login-page { padding-inline: 9px; }

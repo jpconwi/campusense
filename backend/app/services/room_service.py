@@ -547,7 +547,9 @@ _ROOM_STOPWORDS = {
     "an", "and", "for", "do", "you", "have", "unoccupied", "currently", "tell", "nemsu",
     "mean", "name", "names",
     "campus", "tandag", "please", "to", "on", "my", "our", "need", "looking", "find",
-    "but", "has", "it", "does", "still",
+    "but", "has", "it", "does", "still", "how", "many", "count", "number", "total",
+    "department", "departments", "college", "colleges", "unit", "units", "for",
+    "pila", "kabuok", "daghan", "diay", "naa", "na", "ka", "ang", "sa",
 }
 _FREE_WORDS = ("avail", "vacant", "free", "open", "unoccupied")
 
@@ -559,7 +561,11 @@ def _is_free(room):
 
 
 def room_filter_words(question_words):
-    return [word for word in question_words if word not in _ROOM_STOPWORDS and len(word) > 1]
+    query = " ".join(question_words).lower()
+    query = re.sub(r"\b(?:computer\s+science|comp\s+sci|com\s+sci|comscie|compsci|comsci|bscs)\b",
+                   " cite ", query)
+    words = re.sub(r"[^a-z0-9]+", " ", query).split()
+    return [word for word in words if word not in _ROOM_STOPWORDS and len(word) > 1]
 
 
 def filter_rooms(rooms, question_words):

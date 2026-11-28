@@ -250,7 +250,7 @@ def rooms_request(q, original):
         return None
     if not has(q, "room", "rooms", "classroom", "classrooms"):
         return None
-    count = has(q, "how many", "count", "number", "total")
+    count = has(q, "how many", "pila", "kabuok", "ka daghan", "count", "number", "total")
     if not count and not has(q, "available", "availability", "vacant", "free", "list", "show", "what",
                              "which", "all", "any", "open", "unoccupied", "rooms"):
         return None
@@ -463,6 +463,8 @@ GREETING_PHRASES = ["hi", "hello", "hey", "hi there", "hello there", "good morni
 LANGUAGE_WORDS = ["tagalog", "bisaya", "cebuano", "binisaya", "visaya", "english", "filipino",
                   "language", "languages", "lenggwahe", "wika", "pinulongan", "taglish"]
 LANGUAGE_ASK = ["kasabot ka", "kasabut ka", "makasabot ka", "makasabut ka", "kabalo ka", "kabalo ka mo",
+                "kasabot diay ka", "kasabut diay ka", "makasabot diay ka", "makasabut diay ka",
+                "kasabot ba ka", "kasabut ba ka",
                 "do you understand", "do you speak", "can you speak", "can you understand",
                 "naiintindihan mo", "naiintindihan mo ba", "marunong ka", "nakakaintindi ka",
                 "what languages", "which languages", "unsa nga language", "anong wika",
@@ -700,7 +702,7 @@ def detect(db, question, role):
         return {"intent": "about_me"}
 
     # "kasabot ka ug tagalog ug bisaya?", "do you speak Tagalog?"
-    if has(q, *LANGUAGE_ASK) and has(q, *LANGUAGE_WORDS):
+    if has(q, *LANGUAGE_WORDS) and (has(q, *LANGUAGE_ASK) or len(q.split()) <= 2):
         return {"intent": "languages"}
 
     # "para asa ni nga system?", "what is this system?"

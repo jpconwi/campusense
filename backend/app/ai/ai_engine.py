@@ -450,7 +450,7 @@ def ask_ai(db, question, user, earlier=None, conversation=None):
             result = language.from_english(result, question, ask_model)
     else:
         result = _answer(db, question, user, earlier, lang, conversation=conversation)
-        result = language.localize(result, lang)
+        result = language.localize(result, lang, question, ask_model)
         if result.pop("english", False) and lang in ("tl", "ceb"):
             result = language.from_english(result, question, ask_model)   # campus data -> their language
     result.pop("english", None)
@@ -664,7 +664,7 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
     if wants_concern_form and concern_context:
         return response.form("concern_form", "Please fill out this form to submit your concern.")
     if recent_ai and normalized in {"huh", "what", "i dont understand", "i dont get it",
-                                   "did you understand me", "did you not understand me"}:
+                                   "did you understand me", "did you not understand me", "unsa"}:
         return response.message(texts.en("chat_confused"))
     if ("i can help you report this campus concern" in recent_ai
             and (intents.has(normalized, "where is the form", "wheres the form", "where form",
@@ -921,12 +921,21 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         if found.get("count"):
             words = room_service.room_filter_words(found.get("words", []))
             if words:
-                total = len(room_service.filter_rooms(room_service.list_rooms(db), words))
+                matched_rooms = room_service.filter_rooms(room_service.list_rooms(db), words)
+                total = len(matched_rooms)
                 scope = " ".join(words).upper()
+                if not total:
+                    return _data(f"I couldn't find any room records matching **{scope}** in NEMSAI's room database.")
+                by_type = {}
+                for room in matched_rooms:
+                    room_type = (room.get("room_type") or "other rooms").strip().lower()
+                    by_type[room_type] = by_type.get(room_type, 0) + 1
+                breakdown = ", ".join(
+                    f"{count} {room_type}{'' if count == 1 else 's'}"
+                    for room_type, count in sorted(by_type.items()))
                 return _data(
-                    f"I have **{total} room record{'s' if total != 1 else ''} for {scope}** "
-                    "in NEMSAI's room database. This is the number of records currently entered, "
-                    "not a verified count of every room on campus."
+                    f"There {'is' if total == 1 else 'are'} **{total} room record{'s' if total != 1 else ''} "
+                    f"for {scope}** in NEMSAI's room database ({breakdown}). This counts recorded rooms only."
                 )
             total = room_service.count_rooms(db)
             return _data(

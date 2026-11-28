@@ -31,7 +31,14 @@ export default function RegistrationHelp({ defaultName = "", defaultEmail = "", 
 
   return (
     <details className="registration-help">
-      <summary>Need help?</summary>
+      <summary className="registration-help-summary">
+        <span className="registration-help-icon" aria-hidden="true">?</span>
+        <span className="registration-help-copy">
+          <strong>Need help signing in?</strong>
+          <small>Message the NEMSAI support team</small>
+        </span>
+        <span className="registration-help-chevron" aria-hidden="true" />
+      </summary>
       <form className="registration-form" onSubmit={submit}>
         <label>Name<input name="name" value={form.name} onChange={update} maxLength={120} required /></label>
         <label>Email for reply<input name="email" type="email" value={form.email} onChange={update} maxLength={255} required /></label>

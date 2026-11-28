@@ -22,6 +22,8 @@ BISAYA = {
     "usab", "pag", "mao", "murag", "lagot", "gamay", "dako", "kuyaw", "sirado", "gikan", "adto",
     "moadto", "musta", "makita", "nakit", "kabalo", "tagpila", "oy", "bitaw", "diay", "bay", "dong",
     "day", "ayaw", "makig", "amigo", "makiamigo", "mag-amigo", "kauban", "higala", "wa", "mi", "nato", "ato", "ila", "ilang", "niya", "siya", "sila", "mga",
+    "kahibalo", "kahibaw", "kabalo", "kabuok", "daghan", "gamay", "duol", "dool", "layo",
+    "unsaon", "un sa", "ngadto", "ari", "anha", "unya", "dayon", "gani", "ba",
 }
 TAGALOG = {
     "ano", "saan", "sino", "bakit", "paano", "kailan", "magkano", "nasaan", "hindi", "ako",
@@ -31,6 +33,8 @@ TAGALOG = {
     "hanapin", "hinahanap", "bukas", "sarado", "ngayon", "dito", "doon", "diyan", "mo", "ko",
     "natin", "namin", "nila", "niya", "kita", "lang", "talaga", "sana", "naiintindihan",
     "marunong", "wika", "kaibigan", "makipagkaibigan", "patulong", "magkaibigan", "aking", "iyong", "inyong", "nito", "niyan", "nun", "pwedeng",
+    "ilan", "ilang", "alin", "kuwarto", "kwarto", "silid", "paaralan", "eskwela", "malapit",
+    "malayo", "pakisabi", "pakitulungan", "puwede", "meron", "merong", "ganito", "ganoon",
 }
 # these overlap with the other language so they carry no weight
 _SHARED = {"mga", "siya", "niya", "sila", "wa", "mi", "ko", "mo"}
@@ -59,6 +63,12 @@ def detect(text):
     words = [w.lower() for w in _WORD.findall(text or "")]
     if not words:
         return "en"
+    # A language name by itself is commonly a request to continue in that language.
+    if len(words) <= 2:
+        if any(w in {"tagalog", "filipino"} for w in words):
+            return "tl"
+        if any(w in {"bisaya", "cebuano", "binisaya", "visaya"} for w in words):
+            return "ceb"
     letters = [c for c in (text or "") if c.isalpha()]
     if letters and sum(1 for c in letters if ord(c) > 0x24F) / len(letters) > 0.3:
         return "other"                                   # Chinese, Korean, Arabic, Russian, ...
@@ -69,6 +79,10 @@ def detect(text):
     if es >= 2 and es > en and es > ceb + tl:
         return "other"                                   # Spanish
     local = sum(1 for w in words if w in LOCAL)
+    # Mixed English + local particles (e.g. "room sa CITE", "room po sa CITE")
+    # should retain the local language instead of silently switching to English.
+    if local and en and (ceb + tl == 0 or local >= ceb + tl):
+        return "tl" if any(w in {"po", "opo", "paki", "pakiusap"} for w in words) else "ceb"
     if ceb + tl == 0:
         return "ceb" if local and not en else "en"      # e.g. "nawala akong phone"
     if en > ceb + tl:
@@ -78,12 +92,16 @@ def detect(text):
     return "ceb" if ceb > tl else "tl"
 
 
-def localize(result, lang):
-    """Swap the English fixed reply for its Tagalog / Bisaya version."""
+def localize(result, lang, question=None, ask=None):
+    """Use fixed translations where available; translate remaining English replies."""
     if lang in ("tl", "ceb") and isinstance(result.get("answer"), str):
         translated = texts.translate(result["answer"], lang)
         if translated:
             result["answer"] = translated
+        elif not result.get("english") and ask:
+            answer_language = detect(result["answer"])
+            if answer_language != lang:
+                result = from_english(result, question or "", ask)
     return result
 
 
@@ -91,10 +109,12 @@ def localize(result, lang):
 TO_ENGLISH = ("Translate the user's message into English. It is a question to a university campus "
               "assistant. Output ONLY the English translation, nothing else. Keep names, room "
               "codes and acronyms unchanged.")
-FROM_ENGLISH = ("Translate the following chat reply into the same language as this person's "
-                "message: \"{sample}\". Keep names, room codes, acronyms, numbers, line breaks, "
-                "URLs and markdown links exactly as they are. Output ONLY the translation.")
-MAX_TRANSLATE = 1500
+FROM_ENGLISH = ("Translate the following chat reply into natural {language}, matching the person's "
+                "message: \"{sample}\". Use everyday wording, not a word-for-word translation. "
+                "For Bisaya, use Cebuano/Bisaya and do not switch to Tagalog. Keep official names, "
+                "room codes, acronyms, numbers, line breaks, URLs and markdown links exactly as they are. "
+                "Output ONLY the translation.")
+MAX_TRANSLATE = 4000
 
 
 def to_english(question, ask):
@@ -109,8 +129,11 @@ def from_english(result, question, ask):
     answer = result.get("answer")
     if not isinstance(answer, str) or not answer or len(answer) > MAX_TRANSLATE:
         return result
+    lang = detect(question)
+    language_name = "Tagalog/Filipino" if lang == "tl" else "Bisaya/Cebuano" if lang == "ceb" else "the user's language"
     try:
-        translated = ask(FROM_ENGLISH.format(sample=question[:120].replace('"', "'")), answer)
+        translated = ask(FROM_ENGLISH.format(language=language_name,
+                                             sample=question[:120].replace('"', "'")), answer)
     except Exception:
         translated = None
     if translated and translated.strip():
