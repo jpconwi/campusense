@@ -63,7 +63,7 @@ export async function api(path, { method = "GET", json, form } = {}) {
 
     throw new ApiError(
       response.status,
-      data.message || data.error || "Something went wrong. Please try again.",
+      data.message || data.error || data.detail || "Something went wrong. Please try again.",
       Array.isArray(data.missing) ? data.missing : []
     );
   }

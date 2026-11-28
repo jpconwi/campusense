@@ -23,7 +23,7 @@ BISAYA = {
     "moadto", "musta", "makita", "nakit", "kabalo", "tagpila", "oy", "bitaw", "diay", "bay", "dong",
     "day", "ayaw", "makig", "amigo", "makiamigo", "mag-amigo", "kauban", "higala", "wa", "mi", "nato", "ato", "ila", "ilang", "niya", "siya", "sila", "mga",
     "kahibalo", "kahibaw", "kabalo", "kabuok", "daghan", "gamay", "duol", "dool", "layo",
-    "unsaon", "un sa", "ngadto", "ari", "anha", "unya", "dayon", "gani", "ba",
+    "unsaon", "ngadto", "ari", "anha", "unya", "dayon", "gani", "ba", "nakit-an",
 }
 TAGALOG = {
     "ano", "saan", "sino", "bakit", "paano", "kailan", "magkano", "nasaan", "hindi", "ako",
@@ -35,6 +35,7 @@ TAGALOG = {
     "marunong", "wika", "kaibigan", "makipagkaibigan", "patulong", "magkaibigan", "aking", "iyong", "inyong", "nito", "niyan", "nun", "pwedeng",
     "ilan", "ilang", "alin", "kuwarto", "kwarto", "silid", "paaralan", "eskwela", "malapit",
     "malayo", "pakisabi", "pakitulungan", "puwede", "meron", "merong", "ganito", "ganoon",
+    "nandito", "nandoon", "nakita", "napansin", "pumunta", "problema", "sira",
 }
 # these overlap with the other language so they carry no weight
 _SHARED = {"mga", "siya", "niya", "sila", "wa", "mi", "ko", "mo"}

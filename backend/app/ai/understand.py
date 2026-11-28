@@ -58,6 +58,11 @@ Examples:
 "asa ang cr dapit sa cite" -> {"kind":"campus","english":"Where is the comfort room near CITE?"}
 "wheres the room 601?" -> {"kind":"campus","english":"Where is Room 601?"}
 "naa bay wifi sa library" -> {"kind":"campus","english":"Is there wifi in the library?"}
+"pila kabuok room sa CITE?" -> {"kind":"campus","english":"How many rooms are in CITE?"}
+"nandito ako ngayon sa department ng computer science may ako yakit an na problem" -> {"kind":"campus","english":"I'm in the Computer Science department and I noticed a problem."}
+"naa koy nakit-an nga guba sa room" -> {"kind":"campus","english":"I noticed something broken in the room."}
+"may nakita akong problema sa room sa CITE" -> {"kind":"campus","english":"I noticed a problem in a room in CITE."}
+"naa koy nakita nga problema sa CITE" -> {"kind":"campus","english":"I noticed a problem in CITE."}
 "unsay naa sa CBM?" -> {"kind":"campus","english":"What programs or services are available at CBM?"}
 "gusto ko mag reklamo sa aircon" -> {"kind":"campus","english":"I want to file a concern about the aircon."}
 If the last assistant reply mentions programs and the message is "like what?", resolve it as a

@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from collections import defaultdict, deque
 from typing import Optional
 
+import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
@@ -24,6 +25,60 @@ from app.services import gmail_notification_service, upload_service
 
 router = APIRouter(prefix="/api", tags=["api"], dependencies=[Depends(csrf_protect)])
 ACTIVITY_TIMEZONE = timezone(timedelta(hours=8), "Asia/Manila")
+
+
+@router.post("/voice/transcribe")
+async def transcribe_voice(audio: UploadFile = File(...), language: str = Form("mixed"),
+                           user: CurrentUser = Depends(login_required)):
+    """Transcribe short Filipino/Bisaya/mixed voice notes without saving the audio locally."""
+    if not config.GROQ_API_KEY:
+        raise HTTPException(503, "Multilingual voice transcription is not configured. Please choose English voice input.")
+    if _too_many(("voice", user.id), limit=15):
+        raise HTTPException(429, "Too many voice requests. Please wait a moment and try again.")
+    content_type = (audio.content_type or "").split(";", 1)[0].lower()
+    extensions = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a",
+                  "audio/mpeg": "mp3", "audio/wav": "wav", "audio/x-wav": "wav"}
+    extension = extensions.get(content_type)
+    if not extension:
+        raise HTTPException(415, "This browser's audio format is not supported. Please try another browser.")
+    audio_bytes = await audio.read(8 * 1024 * 1024 + 1)
+    if not audio_bytes:
+        raise HTTPException(400, "No speech audio was recorded. Please try again.")
+    if len(audio_bytes) > 8 * 1024 * 1024:
+        raise HTTPException(413, "That recording is too long. Please record a shorter message.")
+
+    prompts = {
+        "fil": "Transcribe in natural Filipino or Tagalog exactly as spoken. Preserve English campus terms and code-switching. Do not translate.",
+        "ceb": "Isulat ang gisulti sa natural nga Cebuano/Bisaya. Ibilin ang English campus terms ug code-switching. Ayaw hubara ngadto sa laing pinulongan.",
+        "taglish": "Transcribe natural Taglish exactly as spoken, preserving Filipino and English code-switching. Do not translate.",
+        "bislish": "Transcribe natural Bislish/Cebuano-English exactly as spoken. Preserve Cebuano and English code-switching. Do not translate.",
+    }
+    prompt = prompts.get(language, "Transcribe exactly as spoken, preserving Filipino, Cebuano/Bisaya, English, and natural code-switching. Do not translate.")
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(25, connect=5)) as client:
+            response = await client.post(
+                "https://api.groq.com/openai/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {config.GROQ_API_KEY}"},
+                data={
+                    "model": "whisper-large-v3-turbo",
+                    "response_format": "json",
+                    "prompt": prompt + " Campus terms: NEMSU, Tandag, CITE, Computer Science, rooms, concerns, and reports.",
+                },
+                files={"file": (f"voice.{extension}", audio_bytes, content_type)},
+            )
+            response.raise_for_status()
+            text = str(response.json().get("text") or "").strip()
+    except httpx.TimeoutException:
+        raise HTTPException(504, "Voice transcription took too long. Please try again or type your message.")
+    except httpx.HTTPStatusError as error:
+        print("VOICE TRANSCRIPTION PROVIDER ERROR:", error.response.status_code, error.response.text[:250])
+        raise HTTPException(502, "Voice transcription is temporarily unavailable. Please try again or type your message.")
+    except Exception as error:
+        print("VOICE TRANSCRIPTION ERROR:", repr(error)[:250])
+        raise HTTPException(502, "Voice transcription is temporarily unavailable. Please try again or type your message.")
+    if not text:
+        raise HTTPException(422, "No speech was recognized. Please try again.")
+    return {"text": text[:2000]}
 
 
 @router.post("/activity/heartbeat")

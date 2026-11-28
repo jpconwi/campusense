@@ -458,6 +458,9 @@ button.send { width: 40px; height: 40px; padding: 0; border-radius: 50%; display
 .with-mic > textarea, .with-mic > input { flex: 1; min-width: 0; }
 .mic-wrap { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .mic-wrap.compact { flex: none; }
+.voice-lang { flex: none; width: 82px; height: 36px; padding: 0 4px; border: 1px solid #d7e2ef; border-radius: 10px; background: #fff; color: #526780; font: inherit; font-size: .7rem; }
+.voice-lang:focus-visible { outline: 2px solid #80b5f5; outline-offset: 1px; }
+.voice-lang:disabled { opacity: .7; }
 .voice-live { height: 38px; min-width: 132px; padding: 0 9px 0 12px; border: 1px solid #d7e2ef; border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; background: #f5f8fc; color: #536984; }
 .voice-listening-label { flex: none; color: #365a80; font-size: .8rem; font-weight: 600; }
@@ -479,6 +482,7 @@ button.send { width: 40px; height: 40px; padding: 0; border-radius: 50%; display
 .mic-error { font-size: .84rem; color: var(--error); flex-basis: 100%; }
 .input-area .mic-wrap.compact .mic-status, .input-area .mic-wrap.compact .mic-error { display: none; }
 .input-area .mic-wrap.compact.is-listening { flex: 1; min-width: 0; flex-wrap: nowrap; align-self: stretch; gap: 8px; }
+.input-area .mic-wrap.compact.is-listening .voice-lang { width: 72px; }
 .input-area .mic-wrap.compact.is-listening .voice-live { flex: 1; width: 100%; min-width: 0; height: 40px; border-radius: 15px; }
 .input-area.is-voice-listening textarea#question { display: none; }
 
@@ -1821,6 +1825,8 @@ button.send:disabled { background: #c4d2df; box-shadow: none; }
   .input-area .mic-btn, .input-area .attach-btn, button.send { width: 38px; height: 38px; }
   .voice-live { min-width: 0; }
   .voice-listening-label { display: none; }
+  .voice-live[aria-label="Transcribing voice"] .voice-listening-label { display: inline; }
+  .voice-lang { width: 64px; font-size: .66rem; }
   .footnote { font-size: .68rem; }
   .system-modal-backdrop { padding: 8px; }
   .system-modal { padding: 16px; border-radius: 12px; }
