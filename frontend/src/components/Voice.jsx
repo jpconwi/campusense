@@ -13,6 +13,7 @@ export const voiceSupported = () => Boolean(Recognition ||
   (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined"));
 
 const VOICE_LANGUAGES = [
+  ["mixed", "Auto / mixed"],
   ["en", "English"], ["fil", "Filipino"], ["ceb", "Bisaya"],
   ["taglish", "Taglish"], ["bislish", "Bislish"],
 ];
@@ -206,14 +207,16 @@ export function useVoice(value, onChange, onListeningChange, language) {
 }
 
 export default function MicButton({ value, onChange, onListeningChange, disabled, compact }) {
-  const [language, setLanguage] = useState("en");
+  // Prefer Whisper's language detection so Tagalog, Cebuano/Bisaya, and
+  // code-switching are not forced through the browser's English recognizer.
+  const [language, setLanguage] = useState("mixed");
   const v = useVoice(value, onChange, onListeningChange, language);
   if (!v.supported) return null;
   const time = `${String(Math.floor(v.elapsed / 60)).padStart(2, "0")}:${String(v.elapsed % 60).padStart(2, "0")}`;
   return (
     <span className={"mic-wrap" + (compact ? " compact" : "") + (v.active ? " is-listening" : "")}>
       <select className="voice-lang" aria-label="Voice recognition language"
-              title="English uses browser speech input. Filipino, Bisaya and mixed audio is sent to Groq for transcription; NEMSAI does not save the audio."
+              title="Auto / mixed detects Tagalog, Bisaya, English, and code-switching. Audio is sent for transcription and is not saved by NEMSAI."
               value={language} disabled={disabled || v.active}
               onChange={(event) => setLanguage(event.target.value)}>
         {VOICE_LANGUAGES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
