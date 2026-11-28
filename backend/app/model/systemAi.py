@@ -65,10 +65,10 @@ DEFAULT_VISION_MODELS = {
     "google": ["gemini-3.8-flash", "gemini-flash-latest", "gemini-3.5-flash-lite"],
     "openrouter": ["openrouter/free", "google/gemma-4-31b-it:free", "nvidia/nemotron-nano-12b-v2-vl:free"],
 }
-VISION_MAX_TOKENS = 900
-VISION_REASONING_TOKENS = 700      # Keep photo checks concise and reduce reasoning latency
-VISION_TOTAL_TIMEOUT = 24          # A failed photo check should not hold the chat for a minute
-VISION_PROVIDER_TIMEOUT = 8        # Preserve time for a fallback when one vision provider stalls
+VISION_MAX_TOKENS = 600
+VISION_REASONING_TOKENS = 600      # Leave room for a complete structured JSON result
+VISION_TOTAL_TIMEOUT = 15          # Bound fallback delay when a vision provider is unavailable
+VISION_PROVIDER_TIMEOUT = 5        # Give a fast provider a chance, then move on promptly
 
 _cooldown_until = {}                # provider -> time.monotonic() when it may be tried again
 _dead = {}                          # (provider key, model) -> until when the model is skipped
@@ -77,6 +77,8 @@ _provider_enabled = {}
 _provider_health = {}
 _preferred_models = {}
 _last_system_use = None
+_preferred_vision_models = {}
+_last_vision_provider = None
 
 
 # ------------------------------------------------------------ settings
@@ -360,7 +362,7 @@ def _try_provider(provider, messages, deadline, models=None, callers=None, key=N
         if _dead.get((key, model), 0) > time.monotonic():
             seen_gone["yes"] = True
             return None
-        for attempt_no in (1, 2):
+        for attempt_no in ((1,) if vision else (1, 2)):
             if time.monotonic() >= deadline:
                 stop["why"] = "deadline"
                 return None
@@ -395,7 +397,7 @@ def _try_provider(provider, messages, deadline, models=None, callers=None, key=N
             return answer, model
         if stop["why"]:
             break
-    if not stop["why"] and seen_gone["yes"]:             # names were retired: use what is offered NOW
+    if not vision and not stop["why"] and seen_gone["yes"]:  # keep discovery off the report request path
         for model in _discover_models(provider, vision):
             if model in tried:
                 continue
@@ -527,7 +529,9 @@ def _vision_models(provider):
                "groq": "GROQ_VISION_MODEL", "google": "GOOGLE_VISION_MODEL",
                "openrouter": "OPENROUTER_VISION_MODEL"}[provider]
     configured = _split(getattr(config, setting, None))
-    return configured + [m for m in DEFAULT_VISION_MODELS[provider] if m not in configured]
+    models = configured + [m for m in DEFAULT_VISION_MODELS[provider] if m not in configured]
+    preferred = _preferred_vision_models.get(provider)
+    return ([preferred] + [model for model in models if model != preferred]) if preferred else models
 
 
 def _vision_callers(max_tokens=None):
@@ -594,7 +598,17 @@ def ask_vision(system_prompt, user_text, image_b64, mime="image/jpeg", *,
     provider_timeout = VISION_PROVIDER_TIMEOUT if provider_timeout is None else max(0.5, float(provider_timeout))
     callers = _vision_callers() if max_tokens is None else _vision_callers(max_tokens=max_tokens)
     deadline = time.monotonic() + total_timeout
-    for provider in VISION_PROVIDER_ORDER:
+    global _last_vision_provider
+    provider_order = list(VISION_PROVIDER_ORDER)
+    if _last_vision_provider in provider_order:
+        provider_order.remove(_last_vision_provider)
+        provider_order.insert(0, _last_vision_provider)
+    elif "groq" in provider_order:
+        # Groq is the fast path for this app's currently configured vision model.
+        # Other providers remain available as automatic fallbacks.
+        provider_order.remove("groq")
+        provider_order.insert(0, "groq")
+    for provider in provider_order:
         key = provider + ":vision"
         if not is_configured(provider) or _cooldown_until.get(key, 0) > time.monotonic():
             continue
@@ -602,6 +616,8 @@ def ask_vision(system_prompt, user_text, image_b64, mime="image/jpeg", *,
         answer, model = _try_provider(provider, messages, provider_deadline, models=_vision_models(provider),
                                       callers=callers, key=key, vision=True)
         if answer:
+            _preferred_vision_models[provider] = model
+            _last_vision_provider = provider
             _record_system_use(provider, model, "photo")
             if provider != VISION_PROVIDER_ORDER[0]:
                 print(f"AI: photo analysed by {LABELS[provider]} ({model})")

@@ -1,12 +1,13 @@
 """routers/api.py - JSON endpoints used by the chat window, the forms and the list pages."""
 
+import json
 import re
 import time
 from datetime import date, datetime, timedelta, timezone
 from collections import defaultdict, deque
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from sqlalchemy import or_, select
@@ -301,7 +302,8 @@ def photo_resume(response: Response, session_id: Optional[int] = None,
 
 @router.post("/reports/photo/{draft_id}/submit")
 def photo_submit(
-        draft_id: int, description: Optional[str] = Form(None), location: Optional[str] = Form(None),
+        draft_id: int, background_tasks: BackgroundTasks,
+        description: Optional[str] = Form(None), location: Optional[str] = Form(None),
         noticed_when: Optional[str] = Form(None), observed_cause: Optional[str] = Form(None),
         latitude: Optional[str] = Form(None), longitude: Optional[str] = Form(None),
         area: Optional[str] = Form(None), room: Optional[str] = Form(None),
@@ -324,6 +326,14 @@ def photo_submit(
     row = photo_report_service.submit(db, user, draft_id, form, destination)
     kind = "concerns" if row.get("source") == "photo" and "concern_type" in row else "reports"
     row["destination"] = "concern" if kind == "concerns" else "report"
+    if kind == "reports":
+        try:
+            analysis = json.loads(row.get("ai_analysis") or "null") or {}
+        except (TypeError, ValueError):
+            analysis = {}
+        row["ai"] = analysis
+        if row.get("urgent") or analysis.get("severity") == "high":
+            background_tasks.add_task(gmail_notification_service.notify_urgent_report, row)
     message = ("Your concern was sent to the administrators." if kind == "concerns"
                else "Your report was sent to the administrators.") + " Its status is Pending."
     if kind == "reports" and row["urgent"]:

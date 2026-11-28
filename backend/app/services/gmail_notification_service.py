@@ -519,6 +519,50 @@ def send_pending_account_review_notification(name, recipient_email, registration
         "pending account review notification")
 
 
+def send_urgent_report_notification(report):
+    """Alert the campus admin inbox about an AI-flagged urgent photo report."""
+    recipient = config.ACCOUNT_REVIEW_EMAIL or "nemsai2026@gmail.com"
+    report_id = int(report.get("id") or 0)
+    reference = f"NEMSAI-{report_id:04d}"
+    location = str(report.get("location") or "Not provided")
+    area = str(report.get("area") or "Not provided")
+    category = str(report.get("report_type") or "Report")
+    reporter = str(report.get("reporter_name") or "Campus user")
+    reporter_email = str(report.get("reporter_email") or "Not provided")
+    description = str(report.get("description") or "No description provided")
+    analysis = report.get("ai") if isinstance(report.get("ai"), dict) else {}
+    urgency_reason = str(analysis.get("urgent_reason") or analysis.get("severity_reason") or
+                         "NEMSAI flagged this report for quick review.")
+    subject = f"[NEMSAI] Urgent report {reference} needs quick action"
+    report_url = f"{config.PUBLIC_URL}/admin/reports?urgent=1"
+    content = (
+        f"NEMSAI marked a campus report as urgent or high severity and it needs prompt review.\n\n"
+        f"Reference: {reference}\nCategory: {category}\nLocation: {location}\nArea: {area}\n"
+        f"Submitted by: {reporter} ({reporter_email})\n"
+        f"AI priority: {analysis.get('severity') or 'urgent'}\n"
+        f"Reason: {urgency_reason}\nDescription: {description}\n\n"
+        f"Review urgent reports: {report_url}\n\n"
+        "This is an AI screening alert. Verify the situation and follow campus safety procedures."
+    )
+    details = (
+        "<p>NEMSAI flagged a campus report as urgent or high severity. Please review it promptly.</p>"
+        f"<p><strong>Reference:</strong> {html.escape(reference)}<br>"
+        f"<strong>Category:</strong> {_html_lines(category)}<br>"
+        f"<strong>Location:</strong> {_html_lines(location)}<br>"
+        f"<strong>Area:</strong> {_html_lines(area)}<br>"
+        f"<strong>Submitted by:</strong> {_html_lines(reporter)} ({_html_lines(reporter_email)})<br>"
+        f"<strong>AI priority:</strong> {_html_lines(analysis.get('severity') or 'urgent')}<br>"
+        f"<strong>Reason:</strong> {_html_lines(urgency_reason)}<br>"
+        f"<strong>Description:</strong> {_html_lines(description)}</p>"
+        "<p>This is an AI screening alert. Verify the situation and follow campus safety procedures.</p>"
+    )
+    html_content = _branded_email_html(
+        f"Urgent campus report {reference} needs quick review.",
+        "Urgent report needs quick action", details, "Review urgent reports", report_url)
+    return _send_single_email(recipient, subject, content, html_content,
+                              "urgent report notification")
+
+
 def send_feedback_receipt(recipient_email, feedback_id, area, feedback_type):
     if not recipient_email:
         raise ValueError("A recipient email is required.")
@@ -605,6 +649,14 @@ def notify_pending_account_review(name, recipient_email, registration_type, user
             name, recipient_email, registration_type, user_id)
     except GmailNotificationError as error:
         print("EMAIL PENDING ACCOUNT REVIEW ERROR:", repr(error))
+        return NotificationResult("failed", 0)
+
+
+def notify_urgent_report(report):
+    try:
+        return send_urgent_report_notification(report)
+    except GmailNotificationError as error:
+        print("EMAIL URGENT REPORT ERROR:", repr(error))
         return NotificationResult("failed", 0)
 
 

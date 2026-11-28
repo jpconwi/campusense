@@ -100,7 +100,7 @@ _URGENT_WORDS = re.compile(
 
 
 # ---------------------------------------------------------------- image preparation
-def prepare_image(path, max_side=1024):
+def prepare_image(path, max_side=896):
     """Return (base64 text, mime) of a small JPEG copy for the model (also drops GPS/EXIF data).
     The stored original is never changed."""
     raw = open(path, "rb").read()
@@ -110,7 +110,7 @@ def prepare_image(path, max_side=1024):
             img = ImageOps.exif_transpose(img).convert("RGB")
             img.thumbnail((max_side, max_side))
             out = io.BytesIO()
-            img.save(out, "JPEG", quality=85)
+            img.save(out, "JPEG", quality=78)
         return base64.b64encode(out.getvalue()).decode(), "image/jpeg"
     except Exception as error:
         print("IMAGE PREP:", repr(error)[:200])

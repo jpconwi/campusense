@@ -458,6 +458,13 @@ button.send { width: 40px; height: 40px; padding: 0; border-radius: 50%; display
 .with-mic > textarea, .with-mic > input { flex: 1; min-width: 0; }
 .mic-wrap { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .mic-wrap.compact { flex: none; }
+.voice-live { height: 38px; min-width: 132px; padding: 0 9px 0 12px; border: 1px solid #d7e2ef; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; background: #f5f8fc; color: #536984; }
+.voice-wave { height: 22px; flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 2px; overflow: hidden; }
+.voice-wave i { display: block; width: 2px; height: var(--wave-height); border-radius: 2px; background: #7893b5; animation: voice-wave 620ms ease-in-out var(--wave-delay) infinite alternate; }
+.voice-wave i:nth-child(3n) { background: #377fc2; }
+.voice-time { min-width: 34px; font-size: .68rem; font-variant-numeric: tabular-nums; color: #536984; }
+@keyframes voice-wave { to { transform: scaleY(.36); opacity: .58; } }
 .mic-btn, .attach-btn { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card);
   color: var(--blue); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .mic-btn:hover, .attach-btn:hover { background: var(--blue-soft); border-color: var(--blue); }
@@ -466,6 +473,7 @@ button.send { width: 40px; height: 40px; padding: 0; border-radius: 50%; display
 .mic-btn.on { background: var(--error); border-color: var(--error); color: #fff; animation: mic-pulse 1.4s ease-in-out infinite; }
 @keyframes mic-pulse { 50% { box-shadow: 0 0 0 7px rgba(179,18,28,.18); } }
 @media (prefers-reduced-motion: reduce) { .mic-btn.on { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .voice-wave i { animation: none; } }
 .mic-status { font-size: .84rem; color: var(--error); font-weight: 600; flex-basis: 100%; }
 .mic-error { font-size: .84rem; color: var(--error); flex-basis: 100%; }
 .input-area .mic-wrap.compact .mic-status, .input-area .mic-wrap.compact .mic-error { display: none; }

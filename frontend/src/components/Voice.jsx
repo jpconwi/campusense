@@ -28,6 +28,7 @@ const ERRORS = {
 export function useVoice(value, onChange) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
+  const [elapsed, setElapsed] = useState(0);
   const rec = useRef(null);
   const base = useRef("");
   const latest = useRef({ value, onChange });
@@ -38,6 +39,7 @@ export function useVoice(value, onChange) {
   function start() {
     if (!Recognition) return;
     setError("");
+    setElapsed(0);
     const r = new Recognition();
     r.lang = LANG;
     // Finish the transcript when the spoken phrase ends. Recognition never submits it.
@@ -57,15 +59,28 @@ export function useVoice(value, onChange) {
   }
 
   useEffect(() => () => { if (rec.current) rec.current.abort(); }, []);
-  return { supported: voiceSupported(), listening, error, toggle: () => (listening ? stop() : start()) };
+  useEffect(() => {
+    if (!listening) return undefined;
+    const timer = window.setInterval(() => setElapsed((seconds) => seconds + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [listening]);
+  return { supported: voiceSupported(), listening, error, elapsed,
+    toggle: () => (listening ? stop() : start()) };
 }
 
 /** Mic button (+ language picker + status). Renders nothing when the browser cannot do it. */
 export default function MicButton({ value, onChange, disabled, compact }) {
   const v = useVoice(value, onChange);
   if (!v.supported) return null;
+  const time = `00:${String(v.elapsed).padStart(2, "0")}`;
   return (
     <span className={"mic-wrap" + (compact ? " compact" : "")}>
+      {v.listening && <span className="voice-live" role="status" aria-label={`Listening, ${time}`}>
+        <span className="voice-wave" aria-hidden="true">{Array.from({ length: 18 }, (_, i) =>
+          <i key={i} style={{ "--wave-height": `${5 + ((i * 7 + 3) % 11)}px`, "--wave-delay": `${(i % 7) * -0.12}s` }} />
+        )}</span>
+        <span className="voice-time" aria-hidden="true">{time}</span>
+      </span>}
       <button type="button" className={"mic-btn" + (v.listening ? " on" : "")} disabled={disabled}
               aria-pressed={v.listening} aria-label={v.listening ? "Stop voice input" : "Speak your message"}
               title={v.listening ? "Stop" : "Speak instead of typing"} onClick={v.toggle}>
