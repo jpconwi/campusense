@@ -11,8 +11,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
   const [editing, setEditing] = useState(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [department, setDepartment] = useState("");
-  const [building, setBuilding] = useState("");
+  const [roomFilter, setRoomFilter] = useState("");
   const [page, setPage] = useState(1);
 
   const load = useCallback(() => {
@@ -20,14 +19,14 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
     if (kind === "rooms") {
       params.set("page", String(page)); params.set("page_size", "100");
       if (search.trim()) params.set("search", search.trim());
-      if (department) params.set("department", department);
-      if (building) params.set("building", building);
+      if (roomFilter.startsWith("department:")) params.set("department", roomFilter.slice("department:".length));
+      if (roomFilter.startsWith("building:")) params.set("building", roomFilter.slice("building:".length));
     }
     const query = params.toString();
     const suffix = query ? `?${query}` : "";
     api(`/api/admin/${kind}${suffix}`).then(setData).catch(() => {});
-  }, [kind, page, search, department, building]);
-  useEffect(() => { setData(null); setValues({}); setEditing(null); setEditorOpen(false); setSearch(""); setDepartment(""); setBuilding(""); setPage(1); }, [kind]);
+  }, [kind, page, search, roomFilter]);
+  useEffect(() => { setData(null); setValues({}); setEditing(null); setEditorOpen(false); setSearch(""); setRoomFilter(""); setPage(1); }, [kind]);
   useEffect(() => { const timer = setTimeout(load, kind === "rooms" ? 250 : 0); return () => clearTimeout(timer); }, [load, kind]);
   useEffect(() => {
     if (data) document.title = `${tabs ? "Campus Data" : data.title} | NEMSU`;
@@ -303,21 +302,19 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
           </div>
           <div className={`dataset-toolbar${kind === "rooms" ? " dataset-room-filters" : ""}`}>
             {kind === "rooms" && <label className="dataset-department-filter">
-              <span className="sr-only">Filter rooms by department</span>
-              <select value={department} onChange={(event) => { setDepartment(event.target.value); setPage(1); }}>
-                <option value="">All departments</option>
-                {(data.department_options || []).map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-            </label>}
-            {kind === "rooms" && <label className="dataset-department-filter">
-              <span className="sr-only">Filter rooms by building</span>
-              <select value={building} onChange={(event) => { setBuilding(event.target.value); setPage(1); }}>
-                <option value="">All buildings</option>
-                {(data.building_options || []).map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
+              <span className="sr-only">Filter rooms by department or building</span>
+              <select value={roomFilter} onChange={(event) => { setRoomFilter(event.target.value); setPage(1); }}>
+                <option value="">All departments and buildings</option>
+                <optgroup label="Departments">
+                  {(data.department_options || []).map((option) => (
+                    <option key={`department:${option.value}`} value={`department:${option.value}`}>{option.label}</option>
+                  ))}
+                </optgroup>
+                <optgroup label="Buildings">
+                  {(data.building_options || []).map((option) => (
+                    <option key={`building:${option.value}`} value={`building:${option.value}`}>{option.label}</option>
+                  ))}
+                </optgroup>
               </select>
             </label>}
             <label className="dataset-search">
@@ -325,10 +322,10 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
               <input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }}
                 placeholder={kind === "rooms" ? "Search room name or ID..." : "Search topics, keywords, or answers..."} />
             </label>
-            {(search || department || building) && <button className="btn secondary dataset-clear" type="button"
-              onClick={() => { setSearch(""); setDepartment(""); setBuilding(""); setPage(1); }}>Clear filters</button>}
+            {(search || roomFilter) && <button className="btn secondary dataset-clear" type="button"
+              onClick={() => { setSearch(""); setRoomFilter(""); setPage(1); }}>Clear filters</button>}
           </div>
-          {rows.length === 0 ? <p className="empty">{kind === "rooms" && (search || department || building)
+          {rows.length === 0 ? <p className="empty">{kind === "rooms" && (search || roomFilter)
             ? "No rooms match these filters." : empty}</p>
             : visibleRows.length === 0 ? <p className="empty">No entries match this search.</p>
               : kind === "rooms" ? <div className="admin-room-grid">
