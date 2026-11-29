@@ -56,7 +56,7 @@ export const FORMS = {
       { name: "purpose", label: "Purpose", type: "text", required: true },
       { name: "reservation_date", label: "Date", type: "date", required: true, today: true },
       { name: "start_time", label: "Start time", type: "time", required: true, half: true },
-      { name: "duration_minutes", label: "Duration", type: "duration", required: true, half: true },
+      { name: "end_time", label: "End time", type: "time", required: true, half: true },
       { name: "additional_info", label: "Additional information", type: "textarea", placeholder: "optional" },
     ],
   },
@@ -256,7 +256,7 @@ export default function RecordForm({ kind, prefill, onSuccess }) {
         const mapOnlyLocation = f.name === "location" && (kind === "concern" || kind === "report");
         if (mapOnlyLocation && !hasLocationPin) missing[f.name] = true;
         else if (f.required && !value && !hasLocationPin) missing[f.name] = true;
-        if ((kind !== "reservation" || f.name !== "duration_minutes") && !mapOnlyLocation) {
+        if (!mapOnlyLocation) {
           data.append(f.name, value);
         } else if (mapOnlyLocation) {
           data.append(f.name, "");
@@ -272,21 +272,10 @@ export default function RecordForm({ kind, prefill, onSuccess }) {
       data.append("latitude", values.latitude ?? "");
       data.append("longitude", values.longitude ?? "");
     }
-    if (kind === "reservation" && values.start_time && values.duration_minutes) {
-      const timeParts = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(values.start_time);
-      const duration = Number(values.duration_minutes);
-      if (!timeParts || !Number.isFinite(duration) || duration <= 0) {
-        missing.start_time = !timeParts;
-        missing.duration_minutes = !Number.isFinite(duration) || duration <= 0;
-      } else {
-        const endMinutes = Number(timeParts[1]) * 60 + Number(timeParts[2]) + duration;
-        if (endMinutes >= 24 * 60) {
-          missing.duration_minutes = true;
-          message = "The selected duration must end before midnight.";
-        } else {
-          data.append("end_time", `${String(Math.floor(endMinutes / 60)).padStart(2, "0")}:${String(endMinutes % 60).padStart(2, "0")}`);
-        }
-      }
+    if (kind === "reservation" && values.start_time && values.end_time
+        && values.end_time <= values.start_time) {
+      missing.end_time = true;
+      message = "End time must be after start time.";
     }
     setInvalid(missing);
     if (Object.keys(missing).length) {
@@ -358,17 +347,6 @@ export default function RecordForm({ kind, prefill, onSuccess }) {
           )}
         </>
       );
-    if (f.type === "duration")
-      return (
-        <select {...common} value={values[f.name]} onChange={(e) => set(f.name, e.target.value)}>
-          <option value="">Choose duration...</option>
-          {[30, 60, 90, 120, 180, 240, 360, 480].map((minutes) => (
-            <option key={minutes} value={minutes}>
-              {minutes < 60 ? `${minutes} minutes` : `${minutes / 60} hour${minutes === 60 ? "" : "s"}`}
-            </option>
-          ))}
-        </select>
-      );
     if (f.type === "file") return <ReportPhotoPicker disabled={done || busy} file={file} onChange={chooseReportPhoto} />;
     return (
       <input {...common} type={f.type} value={values[f.name]} list={f.list ? "facility-list" : undefined}
@@ -383,7 +361,7 @@ export default function RecordForm({ kind, prefill, onSuccess }) {
           ? "Select location on map" : f.label}{f.required ? " *" : ""}</label>
         {control(f)}
         {kind === "reservation" && f.name === "start_time" &&
-          <small className="muted">Choose the start time using the clock. The end time is calculated from your selected duration.</small>}
+          <small className="muted">Choose the start and end times using the clock.</small>}
         {f.list && <datalist id="facility-list">{facilities.map((n) => <option key={n} value={n} />)}</datalist>}
       </>
     );
