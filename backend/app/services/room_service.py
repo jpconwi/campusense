@@ -12,8 +12,8 @@ import xml.etree.ElementTree as ET
 from sqlalchemy import String, case, cast, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import CampusDepartment, Room
-from app.services.common import ValidationError, clean_text, row_to_dict
+from app.models import CampusDepartment, Reservation, Room
+from app.services.common import ValidationError, clean_text, now, row_to_dict
 
 FIELDS = ["room_id", "name", "building", "floor", "room_type", "capacity", "equipment", "status",
           "available_days", "available_time"]
@@ -37,8 +37,28 @@ def list_rooms(db: Session):
 
 def list_public_rooms(db: Session):
     """Room directory for instructors; internal room IDs are admin-only."""
-    return [{key: value for key, value in room.items() if key not in ("id", "room_id")}
-            for room in list_rooms(db)]
+    current = now()
+    reservations = db.scalars(select(Reservation).where(
+        Reservation.status.in_(("Pending", "Approved")),
+        Reservation.reservation_date >= current.date(),
+    ).order_by(Reservation.reservation_date, Reservation.start_time)).all()
+    by_facility = {}
+    for reservation in reservations:
+        if reservation.reservation_date == current.date() and reservation.end_time <= current.time():
+            continue
+        key = (reservation.facility or "").strip().casefold()
+        by_facility.setdefault(key, []).append({
+            "status": reservation.status,
+            "date": reservation.reservation_date.isoformat(),
+            "start_time": reservation.start_time.strftime("%I:%M %p"),
+            "end_time": reservation.end_time.strftime("%I:%M %p"),
+        })
+    result = []
+    for room in list_rooms(db):
+        public_room = {key: value for key, value in room.items() if key not in ("id", "room_id")}
+        public_room["upcoming_reservations"] = by_facility.get((room.get("name") or "").strip().casefold(), [])
+        result.append(public_room)
+    return result
 
 
 def list_department_options(db: Session):

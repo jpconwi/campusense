@@ -776,6 +776,9 @@ h2.page-title { letter-spacing: -.01em; }
 .room-availability-badge.is-in-use { background: #e3edf5; color: #234f75; }
 .room-availability-badge.is-maintenance { background: #fff0d6; color: #845500; }
 .room-availability-badge.is-other { background: #eee8ff; color: #5830a8; }
+.room-reservation-label { display: block; width: fit-content; margin: 4px 0; padding: 3px 9px; border-radius: 999px; font-size: .76rem; font-weight: 700; }
+.room-reservation-label.is-approved { background: #fde0e0; color: #8e1118; }
+.room-reservation-label.is-pending { background: #fff0d6; color: #845500; }
 .room-directory-card p { margin: 0; }
 .room-directory-card details { border-top: 1px solid var(--line); padding-top: 9px; }
 .room-directory-card summary { cursor: pointer; color: var(--blue-deep); font-weight: 700; }

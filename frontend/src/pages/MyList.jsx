@@ -17,6 +17,13 @@ function roomAvailabilityClass(status) {
   return "is-other";
 }
 
+function normalizeBuilding(value) {
+  return String(value || "").trim()
+    .replace(/\s+(?:building|department)(?=\s*\d*$)/i, "")
+    .replace(/(\D)\s+(\d)/g, "$1$2")
+    .toLocaleLowerCase();
+}
+
 function RoomDirectory({ onReserve }) {
   const [rooms, setRooms] = useState(null);
   const [buildingOptions, setBuildingOptions] = useState([]);
@@ -32,7 +39,7 @@ function RoomDirectory({ onReserve }) {
   }, []);
 
   const visibleRooms = (rooms || []).filter((room) =>
-    (!building || room.building === building)
+    (!building || normalizeBuilding(room.building) === normalizeBuilding(building))
       && (!availability || room.status === availability));
 
   return <section className="room-directory" aria-label="Campus room directory">
@@ -72,6 +79,13 @@ function RoomDirectory({ onReserve }) {
               <button className="btn small" type="button" onClick={() => onReserve(room)}>Reserve this room</button>
             </div>
             <p>{[room.building, room.floor].filter(Boolean).join(" · ") || "Location not listed"}</p>
+            {room.upcoming_reservations?.map((reservation, index) => (
+              <span className={`room-reservation-label ${reservation.status === "Approved" ? "is-approved" : "is-pending"}`}
+                key={`${reservation.date}-${reservation.start_time}-${index}`}>
+                {reservation.status === "Approved" ? "Already reserved" : "Reservation pending"}
+                {` · ${reservation.date} · ${reservation.start_time}–${reservation.end_time}`}
+              </span>
+            ))}
             <details>
               <summary>View room details</summary>
               <div className="room-directory-details">

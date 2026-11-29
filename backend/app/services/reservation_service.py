@@ -19,7 +19,7 @@ def find_conflict(db: Session, facility, date, start, end, exclude_id=None):
         select(Reservation).where(
             func.lower(Reservation.facility) == facility.lower(),
             Reservation.reservation_date == date,
-            Reservation.status == "Approved",
+            Reservation.status.in_(("Pending", "Approved")),
             Reservation.start_time < end,
             Reservation.end_time > start,
             Reservation.id != (exclude_id or 0),
