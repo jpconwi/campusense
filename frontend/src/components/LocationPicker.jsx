@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import MapPinLink from "./MapPinLink.jsx";
-import { CAMPUS_CENTER, isInsideCampus } from "./campusBoundary.js";
+import { CAMPUS_CENTER, CAMPUS_SITES, isInsideCampus } from "./campusBoundary.js";
 
 const LocationMap = lazy(() => import("./LocationMap.jsx"));
 
@@ -30,8 +30,8 @@ export default function LocationPicker({
   function selectPin(coords, source = "map") {
     if (!isInsideCampus(coords[0], coords[1])) {
       setError(source === "location"
-        ? "You are outside the NEMSU Tandag campus. Your location was not pinned; reports can only be pinned inside campus."
-        : "Choose a pin inside the NEMSU Tandag campus boundary. Locations outside campus cannot be reported here.");
+        ? "You are outside the valid campus areas. Your location was not pinned; reports can only be pinned at Tandag Main or the Marihatag extension."
+        : "Choose a pin inside the Tandag Main or Marihatag extension boundary.");
       return;
     }
     onCoordinatesChange(coords[0], coords[1]);
@@ -75,7 +75,13 @@ export default function LocationPicker({
       </div>
       {mapOpen && <div className={`location-map-panel${invalid ? " invalid" : ""}`}>
         <div className="location-map-toolbar">
-          <span>{hasPin ? "Move the pin within the campus boundary." : "Place a pin inside the campus boundary."}</span>
+          <span>{hasPin ? "Move the pin within either campus area." : "Place a pin at Tandag Main or the Marihatag extension."}</span>
+          <div className="location-map-sites" role="group" aria-label="Campus map area">
+            {CAMPUS_SITES.map((site) => <button className="chip" type="button" key={site.name}
+              disabled={disabled} onClick={() => { setMapCenter(site.center); setError(""); }}>
+              {site.name}
+            </button>)}
+          </div>
           <button type="button" className="btn ghost" disabled={disabled || locating}
                   onClick={useCurrentLocation}>
             {locating ? "Finding you..." : "Use my location"}

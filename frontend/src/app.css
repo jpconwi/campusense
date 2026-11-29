@@ -240,6 +240,7 @@ button.send:hover { background: var(--blue-deep); } button.send:disabled { backg
 .location-pin-coordinates, .location-map-toolbar > span { color: var(--muted); font-size: .82rem; }
 .location-map-panel { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 .location-map-toolbar { justify-content: space-between; padding: 10px; }
+.location-map-sites { display: flex; flex-wrap: wrap; gap: 6px; }
 .location-map { width: 100%; height: 280px; z-index: 0; }
 .location-map-loading { display: grid; place-items: center; color: var(--muted); background: #f3f6f7; }
 .location-map-pin { border: 0; background: transparent; }

@@ -123,8 +123,8 @@ def clean_coordinates(latitude, longitude):
     if (not math.isfinite(latitude) or not math.isfinite(longitude)
             or not -90 <= latitude <= 90 or not -180 <= longitude <= 180):
         raise ValidationError("Choose a valid map location.")
-    if not inside_nemsu_tandag(latitude, longitude):
-        raise ValidationError("Choose a pin inside the NEMSU Tandag campus boundary. Locations outside campus cannot be reported here.")
+    if not inside_nemsu_report_area(latitude, longitude):
+        raise ValidationError("Choose a pin inside the NEMSU Tandag campus or Marihatag extension boundary.")
     return latitude, longitude
 
 
@@ -141,9 +141,36 @@ NEMSU_TANDAG_BOUNDARY = (
 
 def inside_nemsu_tandag(latitude, longitude):
     """Return whether coordinates fall inside the campus pin boundary (edge included)."""
+    return _inside_boundary(latitude, longitude, NEMSU_TANDAG_BOUNDARY)
+
+
+# Approximate Marihatag extension area around the user-provided R72V+VFW pin.
+# Keep in sync with frontend/src/components/campusBoundary.js.
+NEMSU_MARIHATAG_BOUNDARY = (
+    (8.80232, 126.29348),
+    (8.80205, 126.29405),
+    (8.80160, 126.29400),
+    (8.80120, 126.29350),
+    (8.80030, 126.29320),
+    (8.79955, 126.29270),
+    (8.79950, 126.29185),
+    (8.80010, 126.29160),
+    (8.80080, 126.29195),
+    (8.80165, 126.29205),
+    (8.80235, 126.29255),
+)
+
+
+def inside_nemsu_report_area(latitude, longitude):
+    """Allow report pins on Tandag Main or its Marihatag extension site."""
+    return (_inside_boundary(latitude, longitude, NEMSU_TANDAG_BOUNDARY)
+            or _inside_boundary(latitude, longitude, NEMSU_MARIHATAG_BOUNDARY))
+
+
+def _inside_boundary(latitude, longitude, points):
+    """Return whether coordinates fall inside a polygon, including its edge."""
     x, y = longitude, latitude
     inside = False
-    points = NEMSU_TANDAG_BOUNDARY
     for index, (yi, xi) in enumerate(points):
         yj, xj = points[index - 1]
         cross = (x - xi) * (yj - yi) - (y - yi) * (xj - xi)
