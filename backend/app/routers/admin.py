@@ -722,17 +722,6 @@ def faculty(_me: CurrentUser = Depends(admin_required), db: Session = Depends(ge
     return {"rows": list(reversed(faculty_service.load_records(db)))}
 
 
-@router.post("/faculty/{record_id}/available")
-def faculty_available(record_id: int, me: CurrentUser = Depends(admin_required),
-                      db: Session = Depends(get_db)):
-    record = faculty_service.get_record(db, record_id)
-    if not faculty_service.mark_available_by_id(db, record_id):
-        raise ValidationError("Record not found or already available.")
-    _log_admin_action(db, me.email, "faculty_availability_changed", record.get("instructor_email"),
-                      f"Faculty report #{record_id} marked Available.")
-    return {"success": True, "message": "Marked as available."}
-
-
 class FacultyReviewBody(BaseModel):
     decision: str = ""
     note: str = ""

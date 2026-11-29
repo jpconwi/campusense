@@ -70,16 +70,6 @@ def mark_available_for_email(db: Session, email):
     return len(rows)
 
 
-def mark_available_by_id(db: Session, record_id):
-    """Used by the admin dashboard."""
-    row = db.get(FacultyReport, record_id)
-    if row is None or row.status != "Absent" or row.review_status != "Approved":
-        return False
-    row.status = "Available"
-    db.commit()
-    return True
-
-
 def review_record(db: Session, record_id, reviewer_email, decision, note=""):
     """Approve or reject a submitted faculty report before publishing availability."""
     row = db.get(FacultyReport, record_id)

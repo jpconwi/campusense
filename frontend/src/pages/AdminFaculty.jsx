@@ -17,14 +17,6 @@ export default function AdminFaculty() {
     load();
   }
 
-  async function markAvailable(id) {
-    try {
-      const r = await api(`/api/admin/faculty/${id}/available`, { method: "POST" });
-      setFlash({ text: r.message, kind: "info" });
-    } catch (err) { setFlash({ text: err.message, kind: "error" }); }
-    load();
-  }
-
   if (!rows) return <Loading label="Loading faculty reports..." wide={1300} />;
   return (
     <div className="page faculty-reports-page">
@@ -48,8 +40,7 @@ export default function AdminFaculty() {
                 {r.review_status === "Pending" ? <div className="inline">
                   <button className="btn small" type="button" onClick={() => review(r.id, "Approved")}>Approve</button>
                   <button className="btn small danger" type="button" onClick={() => review(r.id, "Rejected")}>Reject</button>
-                </div> : r.review_status === "Approved" && r.status === "Absent" &&
-                  <button className="btn small" type="button" onClick={() => markAvailable(r.id)}>Mark available</button>}</div></td>
+                </div> : null}</div></td>
               </tr>
             ))}
           </tbody>
