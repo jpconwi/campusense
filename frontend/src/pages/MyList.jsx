@@ -211,6 +211,7 @@ export default function MyList({ kind, hideForm = false }) {
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [selectedRoom, setSelectedRoom] = useState(null);
   const [roomNotice, setRoomNotice] = useState(null);
+  const reservationFormRef = useRef(null);
   const combined = kind === "reports";
   const autoRefresh = combined || kind === "feedback";
   const pageTitle = kind === "feedback" ? (hideForm ? "My Feedback" : "Feedback & Suggestions") : "";
@@ -230,6 +231,11 @@ export default function MyList({ kind, hideForm = false }) {
 
   useEffect(() => { setData(null); setOpen(false); setResult(null); setQ(""); load(); }, [load]);
   useEffect(() => { if (data) document.title = `${pageTitle || data.spec.title} | NEMSU`; }, [data, pageTitle]);
+  useEffect(() => {
+    if (kind === "reservations" && open && selectedRoom) {
+      reservationFormRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [kind, open, selectedRoom]);
   useEffect(() => {
     if (!autoRefresh) return undefined;
     const refreshWhenVisible = () => {
@@ -264,7 +270,7 @@ export default function MyList({ kind, hideForm = false }) {
         {open ? "Close form" : combined ? "New report" : kind === "feedback" ? "New feedback or suggestion" : `New ${spec.form}`}
       </button></p>}
       {!hideForm && open && (
-        <div className="card" style={{ marginTop: 14 }}>
+        <div className="card" ref={reservationFormRef} tabIndex={-1} style={{ marginTop: 14 }}>
           {kind === "reservations" && <p><button className="btn ghost" type="button" onClick={() => {
             setOpen(false);
             setSelectedRoom(null);
