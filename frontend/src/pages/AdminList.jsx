@@ -39,6 +39,9 @@ function StatusForm({ kind, row, statuses, onChanged }) {
       } else {
         r = await api(`/api/admin/records/${kind}/${row.id}/status`, { method: "POST", json: { status: value } });
       }
+      if (needsPhoto && (r.status !== "Resolved" || !r.resolution_image_filename)) {
+        throw new Error("The server did not confirm that the report was resolved with its completion photo. Refresh and try again.");
+      }
       setFlash({ text: r.message, kind: "info" });
       if (needsPhoto) {
         setResolutionPhoto(null);

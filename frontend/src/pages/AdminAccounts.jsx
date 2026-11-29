@@ -111,11 +111,31 @@ function AccountDetail({ row, isSuperAdmin, onChanged }) {
       if (action === "approve" && result.approval_status !== "Approved") {
         throw new Error("The server did not confirm the account approval. Refresh and try again.");
       }
+      if (action === "approve" && alreadyActiveNemsuNeedsReview && result.review_status !== "Checked") {
+        throw new Error("The server did not confirm the account review. Refresh and try again.");
+      }
+      const expectedReview = body.flag ? "Flagged" : "Checked";
+      if (action === "check" && result.review_status !== expectedReview) {
+        throw new Error("The server did not confirm the account check. Refresh and try again.");
+      }
+      if (action === "face-review" && result.face_review_status !== body.status) {
+        throw new Error("The server did not confirm the selfie review. Refresh and try again.");
+      }
       setFlash({ text: result.message, kind: "info" });
       setConfirm("");
       const refreshed = await onChanged();
-      if (action === "approve" && refreshed?.rows?.find((item) => item.id === row.id)?.approval_status !== "Approved") {
+      const updated = refreshed?.rows?.find((item) => item.id === row.id);
+      if (action === "approve" && updated?.approval_status !== "Approved") {
         throw new Error("Approval was received, but the account list still shows Pending. Refresh the page and check the account status.");
+      }
+      if (action === "approve" && alreadyActiveNemsuNeedsReview && updated?.review_status !== "Checked") {
+        throw new Error("The account remains active, but the account list does not show the review as checked. Refresh and try again.");
+      }
+      if (action === "check" && updated?.review_status !== expectedReview) {
+        throw new Error("The account check was received, but the refreshed list does not show the updated review status.");
+      }
+      if (action === "face-review" && updated?.face_review_status !== body.status) {
+        throw new Error("The selfie review was received, but the refreshed list does not show the updated status.");
       }
     } catch (error) {
       setFlash({ text: error.message, kind: "error" });

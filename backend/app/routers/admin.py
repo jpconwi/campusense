@@ -463,7 +463,8 @@ def change_status(kind: str, row_id: int, body: StatusBody, me: CurrentUser = De
     message = f"Status of #{row_id} changed to {body.status}."
     if notification is not None:
         message += gmail_notification_service.notification_notice(notification)
-    return {"success": True, "message": message}
+    return {"success": True, "message": message, "status": row.status,
+            "resolution_image_filename": row.resolution_image_filename}
 
 
 @router.post("/records/{kind}/{row_id}/resolve")
@@ -496,7 +497,8 @@ def resolve_report(kind: str, row_id: int, image: UploadFile = File(...),
         notification = gmail_notification_service.notify_record_owner(
             row.reporter_email, kind, row.id, row.status)
         message += gmail_notification_service.notification_notice(notification)
-    return {"success": True, "message": message}
+    return {"success": True, "message": message, "status": row.status,
+            "resolution_image_filename": row.resolution_image_filename}
 
 
 class VerifyBody(BaseModel):
@@ -886,7 +888,8 @@ def approve_account(user_id: int, me: CurrentUser = Depends(admin_required), db:
             return _account_action_refused("This account could not be reviewed.", ["Account is not eligible for review"])
         _log_admin_action(db, me.email, "account_review_completed", target.email,
                           "Completed review of NEMSU account.")
-        return {"success": True, "message": f"Review completed for {target.email}. The account is already active."}
+        return {"success": True, "message": f"Review completed for {target.email}. The account is already active.",
+                "approval_status": target.approval_status, "review_status": target.review_status}
     is_super_admin = me.role == "super_admin"
     missing = user_service.account_approval_missing(target, is_super_admin=is_super_admin)
     if target is not None and user_id == me.id:
@@ -940,7 +943,7 @@ def check_review_account(user_id: int, body: AccountCheckBody, me: CurrentUser =
     detail = note or ("Reported to the super admin." if body.flag
                       else "First-level check complete.")
     _log_admin_action(db, me.email, "account_flagged" if body.flag else "account_checked", target.email, detail)
-    return {"success": True,
+    return {"success": True, "review_status": target.review_status,
             "message": (f"{target.email} reported to the super admin." if body.flag
                         else f"{target.email} checked and passed on to the super admin.")}
 
@@ -961,7 +964,8 @@ def review_account_face(user_id: int, body: AccountFaceReviewBody,
     db.commit()
     _log_admin_action(db, me.email, "account_selfie_reviewed", target.email,
                       f"Selfie marked {body.status.lower()}.")
-    return {"success": True, "message": f"Selfie marked {body.status.lower()}."}
+    return {"success": True, "message": f"Selfie marked {body.status.lower()}.",
+            "face_review_status": target.face_review_status}
 
 
 @router.post("/accounts/{user_id}/delete")
