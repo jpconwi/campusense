@@ -28,20 +28,6 @@ TANDAG_DEPARTMENTS = [
     ("COM", "College of Medicine"),
     ("GS", "Graduate Studies"),
 ]
-TANDAG_BUILDINGS = [
-    "ICT",
-    "ICT Building",
-    "CITE",
-    "CBM",
-    "CAS",
-    "CTE",
-    "College of Law",
-    "Midwifery",
-    "Administration",
-    "Library",
-    "Gymnasium",
-    "Other",
-]
 
 
 def list_rooms(db: Session):
@@ -76,16 +62,26 @@ def list_department_options(db: Session):
 
 
 def list_building_options(db: Session):
-    """Return known Tandag campus buildings plus custom room building values."""
-    known = {building.casefold() for building in TANDAG_BUILDINGS}
-    options = [{"value": building, "label": building} for building in TANDAG_BUILDINGS]
+    """Return unique building names, folding labels such as ICT Building into ICT."""
     extra_buildings = db.query(Room.building).distinct().all()
-    options.extend(
-        {"value": value, "label": value}
-        for value, in sorted(extra_buildings, key=lambda row: (row[0] or "").casefold())
-        if value and value.casefold() not in known
-    )
-    return options
+    groups = {}
+    for value, in extra_buildings:
+        if not value or not value.strip():
+            continue
+        canonical = _canonical_building_name(value)
+        groups.setdefault(canonical.casefold(), set()).add(canonical)
+    return [
+        {"value": min(names, key=lambda name: (len(name), name.casefold())),
+         "label": min(names, key=lambda name: (len(name), name.casefold()))}
+        for _, names in sorted(groups.items())
+    ]
+
+
+def _canonical_building_name(value):
+    """Remove generic suffixes that create duplicate building choices."""
+    name = re.sub(r"\s+(?:building|department)(?=\s*\d*$)", "", value.strip(), flags=re.I)
+    name = " ".join(name.split())
+    return re.sub(r"(\D)\s+(\d)", r"\1\2", name)
 
 
 def list_rooms_page(db: Session, page=1, page_size=100, search="", department="", building=""):
@@ -106,7 +102,13 @@ def list_rooms_page(db: Session, page=1, page_size=100, search="", department=""
         )
         query = query.where(or_(*department_matches))
     if building:
-        query = query.where(func.lower(func.trim(Room.building)) == building.strip().casefold())
+        selected = _canonical_building_name(building).casefold()
+        matching_buildings = {
+            value.strip().casefold()
+            for value, in db.query(Room.building).distinct().all()
+            if value and _canonical_building_name(value).casefold() == selected
+        }
+        query = query.where(func.lower(func.trim(Room.building)).in_(matching_buildings or {selected}))
     if search:
         term = f"%{search.strip().lower()}%"
         query = query.where(or_(*(func.lower(cast(getattr(Room, field), String)).like(term)
