@@ -5,10 +5,10 @@ A new request is ALWAYS "Pending". Only an admin can approve it, and the
 backend refuses to approve a time that overlaps another Approved reservation.
 """
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Reservation
+from app.models import Reservation, Room
 from app.services import common
 from app.services.common import (ValidationError, clean_date, clean_text,
                                  clean_time, now, row_to_dict)
@@ -30,6 +30,23 @@ def find_conflict(db: Session, facility, date, start, end, exclude_id=None):
 
 def create_reservation(db: Session, user, form):
     facility = clean_text(form.get("facility"), "Facility / Room", 120)
+    normalized_facility = facility.strip().casefold()
+    room = db.scalars(select(Room).where(or_(
+        func.lower(func.trim(Room.name)) == normalized_facility,
+        func.lower(func.trim(Room.room_id)) == normalized_facility,
+    )).limit(1)).first()
+    if room is not None:
+        status = (room.status or "").strip()
+        if status.casefold() != "available":
+            if not status:
+                raise common.ValidationError(
+                    f"{room.name} cannot be reserved because its availability has not been set yet.")
+            raise common.ValidationError(
+                f"{room.name} cannot be reserved because it is marked {status}.")
+        if not room.available_days or not room.available_days.strip() \
+                or not room.available_time or not room.available_time.strip():
+            raise common.ValidationError(
+                f"{room.name} cannot be reserved because its available days and hours have not been set yet.")
     purpose = clean_text(form.get("purpose"), "Purpose", 300)
     date = clean_date(form.get("reservation_date"), "Date", allow_past=False)
     start = clean_time(form.get("start_time"), "Start time")

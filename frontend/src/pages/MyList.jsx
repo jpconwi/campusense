@@ -210,6 +210,7 @@ export default function MyList({ kind, hideForm = false }) {
   const [formKind, setFormKind] = useState("report");
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [selectedRoom, setSelectedRoom] = useState(null);
+  const [roomNotice, setRoomNotice] = useState(null);
   const combined = kind === "reports";
   const autoRefresh = combined || kind === "feedback";
   const pageTitle = kind === "feedback" ? (hideForm ? "My Feedback" : "Feedback & Suggestions") : "";
@@ -358,10 +359,37 @@ export default function MyList({ kind, hideForm = false }) {
         </EmptyState>
       )}
       {kind === "reservations" && <RoomDirectory onReserve={(room) => {
+        const status = String(room.status || "").trim();
+        const statusIsAvailable = status.toLocaleLowerCase() === "available";
+        const scheduleIsSet = Boolean(room.available_days?.trim() && room.available_time?.trim());
+        if (!status || !statusIsAvailable || !scheduleIsSet) {
+          setRoomNotice({
+            room: room.name,
+            title: !status ? "Room availability is not set" : !statusIsAvailable ? "Room is not available" : "Room schedule is not set",
+            message: !status
+              ? "An administrator has not set this room’s availability yet. Please choose another room or contact the administrator."
+              : !statusIsAvailable
+                ? `This room is marked “${status}”. Reservation requests can only be made for rooms marked Available.`
+                : "This room is marked Available, but its available days and hours have not been set yet. Please contact the administrator.",
+          });
+          return;
+        }
+        setRoomNotice(null);
         setSelectedRoom(room);
         setOpen(true);
         setResult(null);
       }} />}
+      {roomNotice && <div className="system-modal-backdrop" onClick={() => setRoomNotice(null)}>
+        <section className="system-modal" role="alertdialog" aria-modal="true" aria-labelledby="room-availability-title"
+          aria-describedby="room-availability-message" onClick={(event) => event.stopPropagation()}>
+          <h3 id="room-availability-title">{roomNotice.title}</h3>
+          <p><strong>{roomNotice.room}</strong></p>
+          <p id="room-availability-message">{roomNotice.message}</p>
+          <div className="system-modal-actions">
+            <button className="btn" type="button" autoFocus onClick={() => setRoomNotice(null)}>Okay</button>
+          </div>
+        </section>
+      </div>}
       {selectedRecord && <UserReportDetails row={selectedRecord} onClose={() => setSelectedRecord(null)} />}
     </div>
   );
