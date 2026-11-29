@@ -1428,7 +1428,7 @@ ROOM_FIELDS = [["room_id", "Room ID", True], ["name", "Name", True],
                ["capacity", "Capacity", False, "select", ["1-10", "11-20", "21-30", "31-40", "40-50", "51-100", "100+" ]],
                ["equipment", "Equipment", False, "multiselect", ["Projector", "Computers", "TV Screen", "Air Conditioning", "Whiteboard", "Sound System", "None", "Other"]],
                ["status", "Availability", False, "select", ["Available", "In Use", "Under Maintenance", "Not Available"]],
-               ["available_days", "Days Available", False, "select", ["Monday-Friday", "Monday-Saturday", "Monday-Sunday", "Saturday-Sunday", "Monday, Wednesday, Friday", "Tuesday, Thursday", "Other"]],
+               ["available_days", "Days Available", False, "multiselect", ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "Other"]],
                ["available_time", "Available Time", False, "select", ["8:00 AM-12:00 PM", "1:00 PM-5:00 PM", "8:00 AM-5:00 PM", "9:00 AM-6:00 PM", "7:00 AM-4:00 PM", "Other"]]]
 CAMPUS_FIELDS = [["topic", "Topic", True], ["keywords", "Keywords (use ; between them)", True],
                  ["answer", "Answer", True]]

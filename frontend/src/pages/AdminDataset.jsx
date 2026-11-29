@@ -34,10 +34,24 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
 
   async function save(e) {
     e.preventDefault();
+    if (kind === "rooms" && values.status === "Available") {
+      const selectedDays = String(values.available_days || "").split(",").map((day) => day.trim()).filter(Boolean);
+      if (!selectedDays.length || (selectedDays.includes("Other") && !String(values.available_days_custom || "").trim())) {
+        setFlash({ text: "Choose at least one available day.", kind: "error" });
+        return;
+      }
+    }
     try {
       const payload = { ...values };
+      const selectedDays = String(payload.available_days || "").split(",").map((day) => day.trim()).filter(Boolean);
+      if (selectedDays.includes("Other")) {
+        const customDays = String(payload.available_days_custom || "").trim();
+        payload.available_days = [...selectedDays.filter((day) => day !== "Other"), customDays].filter(Boolean).join(", ");
+      }
       for (const name of ["available_days", "available_time"]) {
-        if (payload[name] === "Other") payload[name] = String(payload[`${name}_custom`] || "").trim();
+        if (name === "available_time" && payload[name] === "Other") {
+          payload[name] = String(payload[`${name}_custom`] || "").trim();
+        }
         delete payload[`${name}_custom`];
       }
       const r = await api(editing ? `/api/admin/${kind}/${editing.id}` : `/api/admin/${kind}`, {
@@ -71,6 +85,21 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
     setValues(Object.fromEntries(fields.filter(([name]) => name !== "room_id")
       .flatMap(([name, , , type, options]) => {
         const existing = row[name] ?? "";
+        if (name === "available_days" && existing && type === "multiselect") {
+          const weekdayNames = options.filter((option) => option !== "Other");
+          const weekdayMap = new Map(weekdayNames.map((day) => [day.toLocaleLowerCase(), day]));
+          const rangeMap = {
+            "monday-friday": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+            "monday-saturday": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+            "monday-sunday": weekdayNames,
+            "saturday-sunday": ["Saturday", "Sunday"],
+          };
+          const rangeDays = rangeMap[String(existing).trim().toLocaleLowerCase()];
+          const tokens = rangeDays || String(existing).split(",").map((day) => day.trim());
+          const selected = tokens.map((day) => weekdayMap.get(day.toLocaleLowerCase()));
+          if (selected.length && selected.every(Boolean)) return [[name, [...new Set(selected)].join(", ")]];
+          return [[name, "Other"], [`${name}_custom`, existing]];
+        }
         if (["available_days", "available_time"].includes(name) && existing
             && type === "select" && !options.includes(existing)) {
           return [[name, "Other"], [`${name}_custom`, existing]];
@@ -174,6 +203,11 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
                       }} />{option}
                     </label>;
                   })}
+                  {name === "available_days" && String(values[name] || "").split(",").map((day) => day.trim()).includes("Other") &&
+                    <input type="text" required={scheduleRequired} style={{ gridColumn: "1 / -1" }} aria-label="Custom days available"
+                      placeholder="e.g. Monday, Wednesday, Friday"
+                      value={values.available_days_custom || ""}
+                      onChange={(event) => setValues((current) => ({ ...current, available_days_custom: event.target.value }))} />}
                 </div>
               ) : (
                 <input type={type === "date" ? "date" : "text"} required={required || scheduleRequired}
@@ -286,9 +320,8 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
           {kind === "rooms" && <p className="muted">Room IDs are assigned sequentially when you add a room.</p>}
           <form className="inline-form dataset-editor-form" onSubmit={save}>
             {renderEditorFields()}
-            {kind === "rooms" && <div className="dataset-toolbar dataset-editor-import-tools">
+            {kind === "rooms" && !editing && <div className="dataset-toolbar dataset-editor-import-tools">
               <label>Import rooms from CSV <input type="file" accept=".csv,text/csv" onChange={importRooms} /></label>
-              <span className="muted">CSV: name, building, floor, room_type, capacity, equipment, status. Max 25,000 rows; IDs optional.</span>
             </div>}
             <div className="system-modal-actions">
               <button className="btn ghost" type="button" onClick={closeEditor}>Cancel</button>
