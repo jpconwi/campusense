@@ -361,16 +361,13 @@ export default function MyList({ kind, hideForm = false }) {
       {kind === "reservations" && <RoomDirectory onReserve={(room) => {
         const status = String(room.status || "").trim();
         const statusIsAvailable = status.toLocaleLowerCase() === "available";
-        const scheduleIsSet = Boolean(room.available_days?.trim() && room.available_time?.trim());
-        if (!status || !statusIsAvailable || !scheduleIsSet) {
+        if (!status || !statusIsAvailable) {
           setRoomNotice({
             room: room.name,
-            title: !status ? "Room availability is not set" : !statusIsAvailable ? "Room is not available" : "Room schedule is not set",
+            title: !status ? "Room availability is not set" : "Room is not available",
             message: !status
               ? "An administrator has not set this room’s availability yet. Please choose another room or contact the administrator."
-              : !statusIsAvailable
-                ? `This room is marked “${status}”. Reservation requests can only be made for rooms marked Available.`
-                : "This room is marked Available, but its available days and hours have not been set yet. Please contact the administrator.",
+              : `This room is marked “${status}”. Reservation requests can only be made for rooms marked Available.`,
           });
           return;
         }

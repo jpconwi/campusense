@@ -43,10 +43,6 @@ def create_reservation(db: Session, user, form):
                     f"{room.name} cannot be reserved because its availability has not been set yet.")
             raise common.ValidationError(
                 f"{room.name} cannot be reserved because it is marked {status}.")
-        if not room.available_days or not room.available_days.strip() \
-                or not room.available_time or not room.available_time.strip():
-            raise common.ValidationError(
-                f"{room.name} cannot be reserved because its available days and hours have not been set yet.")
     purpose = clean_text(form.get("purpose"), "Purpose", 300)
     date = clean_date(form.get("reservation_date"), "Date", allow_past=False)
     start = clean_time(form.get("start_time"), "Start time")
