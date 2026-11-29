@@ -32,7 +32,7 @@ async def transcribe_voice(audio: UploadFile = File(...), language: str = Form("
                            user: CurrentUser = Depends(login_required)):
     """Transcribe short Filipino/Bisaya/mixed voice notes without saving the audio locally."""
     if not config.GROQ_API_KEY:
-        raise HTTPException(503, "Multilingual voice transcription is not configured. Please choose English voice input.")
+        raise HTTPException(503, "Automatic voice transcription is not configured yet. Please type your message instead.")
     if _too_many(("voice", user.id), limit=15):
         raise HTTPException(429, "Too many voice requests. Please wait a moment and try again.")
     content_type = (audio.content_type or "").split(";", 1)[0].lower()

@@ -1,30 +1,34 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth.jsx";
 import Layout from "./components/Layout.jsx";
 import { AppSkeleton } from "./components/Skeletons.jsx";
-import AdminDashboard from "./pages/AdminDashboard.jsx";
-import AdminAccounts from "./pages/AdminAccounts.jsx";
-import AdminCampusData from "./pages/AdminCampusData.jsx";
-import AdminDataset from "./pages/AdminDataset.jsx";
-import AdminFaculty from "./pages/AdminFaculty.jsx";
-import AdminHelpMessages from "./pages/AdminHelpMessages.jsx";
-import AdminList from "./pages/AdminList.jsx";
-import AdminLogin from "./pages/AdminLogin.jsx";
-import AdminUsers from "./pages/AdminUsers.jsx";
-import SuperAdminFacultyFeedback from "./pages/SuperAdminFacultyFeedback.jsx";
-import SuperAdmin from "./pages/SuperAdmin.jsx";
-import Chat from "./pages/Chat.jsx";
-import Faculty from "./pages/Faculty.jsx";
-import Home from "./pages/Home.jsx";
-import Login from "./pages/Login.jsx";
-import MyList from "./pages/MyList.jsx";
-import NotFound from "./pages/NotFound.jsx";
-import Notifications from "./pages/Notifications.jsx";
-import NemsuRegister from "./pages/NemsuRegister.jsx";
-import Profile from "./pages/Profile.jsx";
-import { PublicHome, PrivacyPolicy, TermsOfService } from "./pages/PublicPages.jsx";
-import Register from "./pages/Register.jsx";
-import RoleSelect from "./pages/RoleSelect.jsx";
+
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard.jsx"));
+const AdminAccounts = lazy(() => import("./pages/AdminAccounts.jsx"));
+const AdminCampusData = lazy(() => import("./pages/AdminCampusData.jsx"));
+const AdminDataset = lazy(() => import("./pages/AdminDataset.jsx"));
+const AdminFaculty = lazy(() => import("./pages/AdminFaculty.jsx"));
+const AdminHelpMessages = lazy(() => import("./pages/AdminHelpMessages.jsx"));
+const AdminList = lazy(() => import("./pages/AdminList.jsx"));
+const AdminLogin = lazy(() => import("./pages/AdminLogin.jsx"));
+const AdminUsers = lazy(() => import("./pages/AdminUsers.jsx"));
+const SuperAdminFacultyFeedback = lazy(() => import("./pages/SuperAdminFacultyFeedback.jsx"));
+const SuperAdmin = lazy(() => import("./pages/SuperAdmin.jsx"));
+const Chat = lazy(() => import("./pages/Chat.jsx"));
+const Faculty = lazy(() => import("./pages/Faculty.jsx"));
+const Home = lazy(() => import("./pages/Home.jsx"));
+const Login = lazy(() => import("./pages/Login.jsx"));
+const MyList = lazy(() => import("./pages/MyList.jsx"));
+const NotFound = lazy(() => import("./pages/NotFound.jsx"));
+const Notifications = lazy(() => import("./pages/Notifications.jsx"));
+const NemsuRegister = lazy(() => import("./pages/NemsuRegister.jsx"));
+const Profile = lazy(() => import("./pages/Profile.jsx"));
+const PublicHome = lazy(() => import("./pages/PublicPages.jsx").then((m) => ({ default: m.PublicHome })));
+const PrivacyPolicy = lazy(() => import("./pages/PublicPages.jsx").then((m) => ({ default: m.PrivacyPolicy })));
+const TermsOfService = lazy(() => import("./pages/PublicPages.jsx").then((m) => ({ default: m.TermsOfService })));
+const Register = lazy(() => import("./pages/Register.jsx"));
+const RoleSelect = lazy(() => import("./pages/RoleSelect.jsx"));
 
 /** Signed in AND role chosen. `roles` limits who may open the page. */
 function Guard({ roles, children }) {
@@ -53,6 +57,7 @@ export default function App() {
   const person = ["student", "instructor"];
 
   return (
+    <Suspense fallback={<AppSkeleton />}>
     <Routes>
       <Route path="/about" element={<PublicHome />} />
       <Route path="/privacy-policy" element={<PrivacyPolicy />} />
@@ -95,5 +100,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </Suspense>
   );
 }

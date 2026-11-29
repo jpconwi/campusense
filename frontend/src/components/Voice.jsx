@@ -1,37 +1,26 @@
 /*
- * Voice input: English uses browser speech recognition; Filipino, Bisaya and mixed speech
- * use the server's multilingual transcription endpoint. Audio is not saved by this app.
+ * Voice input: all speech uses the server's multilingual transcription endpoint, which
+ * detects English, Filipino, Bisaya and mixed speech. Audio is not saved by this app.
  * Transcribed text stays in the composer for review and is never sent automatically.
  */
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 
-const Recognition = typeof window !== "undefined"
-  ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
-
-export const voiceSupported = () => Boolean(Recognition ||
-  (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined"));
-
-const VOICE_LANGUAGES = [
-  ["mixed", "Auto / mixed"],
-  ["en", "English"], ["fil", "Filipino"], ["ceb", "Bisaya"],
-  ["taglish", "Taglish"], ["bislish", "Bislish"],
-];
+export const voiceSupported = () => typeof navigator !== "undefined" &&
+  Boolean(navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined");
 
 const ERRORS = {
   "not-allowed": "Microphone access is blocked. Allow the microphone in your browser settings, or type instead.",
   "service-not-allowed": "Microphone access is blocked. Allow the microphone in your browser settings, or type instead.",
   "audio-capture": "No microphone was found.",
   "network": "Voice input needs an internet connection.",
-  "language-not-supported": "English voice recognition is not supported here. Choose another voice language and try again.",
 };
 
-export function useVoice(value, onChange, onListeningChange, language) {
+export function useVoice(value, onChange, onListeningChange) {
   const [listening, setListening] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [error, setError] = useState("");
   const [elapsed, setElapsed] = useState(0);
-  const speech = useRef(null);
   const recorder = useRef(null);
   const stream = useRef(null);
   const silenceMonitor = useRef(null);
@@ -43,15 +32,6 @@ export function useVoice(value, onChange, onListeningChange, language) {
   latest.current = { value, onChange, onListeningChange };
 
   function stop() {
-    if (speech.current) {
-      const active = speech.current;
-      try { active.stop(); }
-      catch {
-        if (speech.current === active) speech.current = null;
-        setListening(false);
-      }
-      return;
-    }
     if (recorder.current?.state === "recording") {
       try { recorder.current.stop(); }
       catch { setListening(false); }
@@ -59,41 +39,10 @@ export function useVoice(value, onChange, onListeningChange, language) {
   }
 
   async function start() {
-    if (!voiceSupported() || speech.current || recorder.current || starting.current || transcribing) return;
+    if (!voiceSupported() || recorder.current || starting.current || transcribing) return;
     setError("");
     setElapsed(0);
     base.current = latest.current.value ? latest.current.value.replace(/\s+$/, "") + " " : "";
-
-    if (language === "en" && Recognition) {
-      const recognition = new Recognition();
-      recognition.lang = "en-PH";
-      recognition.continuous = false;
-      recognition.interimResults = true;
-      recognition.onresult = (event) => {
-        let transcript = "";
-        for (let i = 0; i < event.results.length; i++) transcript += event.results[i][0].transcript;
-        latest.current.onChange((base.current + transcript.trim()).slice(0, 2000));
-      };
-      recognition.onerror = (event) => {
-        if (event.error !== "no-speech" && event.error !== "aborted") {
-          setError(ERRORS[event.error] || "Voice input stopped. Please try again or type.");
-        }
-      };
-      recognition.onend = () => {
-        if (speech.current === recognition) speech.current = null;
-        setListening(false);
-      };
-      try {
-        speech.current = recognition;
-        recognition.start();
-        setListening(true);
-      } catch {
-        speech.current = null;
-        setListening(false);
-        setError("Could not start the microphone. Check microphone permission and try again.");
-      }
-      return;
-    }
 
     starting.current = true;
     setListening(true);
@@ -126,7 +75,8 @@ export function useVoice(value, onChange, onListeningChange, language) {
           const extension = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
           const form = new FormData();
           form.append("audio", blob, `voice.${extension}`);
-          form.append("language", language);
+          // Whisper detects English, Filipino, Cebuano/Bisaya and mixed speech automatically.
+          form.append("language", "mixed");
           const result = await api("/api/voice/transcribe", { method: "POST", form });
           const transcript = String(result.text || "").trim();
           if (!cancelled.current && transcript) latest.current.onChange((base.current + transcript).slice(0, 2000));
@@ -191,7 +141,6 @@ export function useVoice(value, onChange, onListeningChange, language) {
     cancelled.current = true;
     window.clearInterval(silenceMonitor.current);
     audioContext.current?.close().catch(() => {});
-    if (speech.current) speech.current.abort();
     if (recorder.current?.state === "recording") recorder.current.stop();
     stream.current?.getTracks().forEach((track) => track.stop());
   }, []);
@@ -207,20 +156,11 @@ export function useVoice(value, onChange, onListeningChange, language) {
 }
 
 export default function MicButton({ value, onChange, onListeningChange, disabled, compact }) {
-  // Prefer Whisper's language detection so Tagalog, Cebuano/Bisaya, and
-  // code-switching are not forced through the browser's English recognizer.
-  const [language, setLanguage] = useState("mixed");
-  const v = useVoice(value, onChange, onListeningChange, language);
+  const v = useVoice(value, onChange, onListeningChange);
   if (!v.supported) return null;
   const time = `${String(Math.floor(v.elapsed / 60)).padStart(2, "0")}:${String(v.elapsed % 60).padStart(2, "0")}`;
   return (
     <span className={"mic-wrap" + (compact ? " compact" : "") + (v.active ? " is-listening" : "")}>
-      <select className="voice-lang" aria-label="Voice recognition language"
-              title="Auto / mixed detects Tagalog, Bisaya, English, and code-switching. Audio is sent for transcription and is not saved by NEMSAI."
-              value={language} disabled={disabled || v.active}
-              onChange={(event) => setLanguage(event.target.value)}>
-        {VOICE_LANGUAGES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select>
       {v.active && <span className="voice-live" role="status"
                           aria-label={v.transcribing ? "Transcribing voice" : `Listening, ${time}`}>
         <span className="voice-listening-label">{v.transcribing ? "Transcribing" : "Listening"}</span>

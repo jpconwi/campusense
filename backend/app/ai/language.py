@@ -62,6 +62,12 @@ _WORD = re.compile(r"[^\W\d_']+(?:'[^\W\d_]+)?", re.UNICODE)
 def detect(text):
     """'en', 'tl' (Tagalog), 'ceb' (Bisaya) or 'other'."""
     words = [w.lower() for w in _WORD.findall(text or "")]
+    # Speech transcription sometimes joins short Cebuano words (for example,
+    # "kinsa ka" -> "kinsaka" or "unsa ni" -> "unsan"). Normalize these
+    # common joins for language detection without changing the user's question.
+    speech_joins = {"kinsaka": ("kinsa", "ka"), "unsan": ("unsa", "ni"),
+                    "kabay": ("ka", "bay")}
+    words = [part for word in words for part in speech_joins.get(word, (word,))]
     if not words:
         return "en"
     # A language name by itself is commonly a request to continue in that language.
