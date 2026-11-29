@@ -30,9 +30,11 @@ export default function AdminFaculty() {
               <tr key={r.id}>
                 <td data-label="Faculty"><strong>{r.instructor}</strong><small className="faculty-report-id">#{padId(r.id)}</small><small>{r.instructor_email}</small></td>
                 <td className="desc" data-label="Reason">{r.reason}</td>
-                <td data-label="Absent">{r.start_date}</td><td data-label="Return">{r.expected_return}</td><td data-label="Submitted">{r.submitted_at}</td>
+                <td className="faculty-report-date" data-label="Absent">{r.start_date}</td>
+                <td className="faculty-report-date" data-label="Return">{r.expected_return}</td>
+                <td data-label="Submitted"><DateTimeCell value={r.submitted_at} /></td>
                 <td data-label="Review"><span className={"badge s-" + slug(r.review_status || "Approved")}>{r.review_status || "Approved"}</span>
-                  {r.reviewed_at && <small className="muted">{r.reviewed_at}</small>}
+                  {r.reviewed_at && <small className="muted"><DateTimeCell value={r.reviewed_at} /></small>}
                   {r.review_note && <small>{r.review_note}</small>}
                   <small className="faculty-report-reviewer">Handled by: {r.reviewed_by
                     ? <a href={`mailto:${r.reviewed_by}`}>{r.reviewed_by}</a> : "-"}</small></td>
@@ -49,4 +51,9 @@ export default function AdminFaculty() {
       ) : <p className="empty">No faculty reports yet.</p>}
     </div>
   );
+}
+
+function DateTimeCell({ value }) {
+  const [date, ...time] = String(value || "").split(" ");
+  return <span className="faculty-report-date-time"><span>{date}</span>{time.length > 0 && <span>{time.join(" ")}</span>}</span>;
 }

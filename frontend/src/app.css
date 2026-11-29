@@ -891,9 +891,9 @@ h2.page-title { letter-spacing: -.01em; }
 .faculty-reports-table { width: 100%; min-width: 0; table-layout: fixed; font-size: .84rem; }
 .faculty-reports-table th { white-space: normal; overflow-wrap: anywhere; }
 .faculty-reports-table th:nth-child(1) { width: 16%; }
-.faculty-reports-table th:nth-child(2) { width: 17%; }
-.faculty-reports-table th:nth-child(3), .faculty-reports-table th:nth-child(4) { width: 8%; }
-.faculty-reports-table th:nth-child(5) { width: 13%; }
+.faculty-reports-table th:nth-child(2) { width: 16%; }
+.faculty-reports-table th:nth-child(3), .faculty-reports-table th:nth-child(4) { width: 9%; }
+.faculty-reports-table th:nth-child(5) { width: 12%; }
 .faculty-reports-table th:nth-child(6) { width: 16%; }
 .faculty-reports-table th:nth-child(7) { width: 12%; white-space: nowrap; overflow-wrap: normal; }
 .faculty-reports-table th:nth-child(8) { width: 10%; }
@@ -904,10 +904,10 @@ h2.page-title { letter-spacing: -.01em; }
 .faculty-reports-table .faculty-report-reviewer a { color: inherit; overflow-wrap: anywhere; text-decoration: none; }
 .faculty-reports-table .faculty-report-reviewer a:hover { color: var(--blue); text-decoration: underline; }
 .faculty-reports-table td[data-label="Availability"] .badge { white-space: nowrap; }
-@media (min-width: 721px) {
-  .faculty-reports-table td[data-label="Absent"], .faculty-reports-table td[data-label="Return"],
-  .faculty-reports-table td[data-label="Submitted"] { white-space: nowrap; }
-}
+.faculty-reports-table td.faculty-report-date { white-space: nowrap; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.faculty-report-date-time { display: block; font-variant-numeric: tabular-nums; }
+.faculty-report-date-time > span { display: block; }
+.faculty-report-date-time > span + span { margin-top: 3px; color: var(--muted); font-size: .92em; }
 .faculty-report-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
 .faculty-report-actions .inline { flex-wrap: wrap; gap: 4px; }
 .faculty-report-actions .btn.small { margin: 0; padding: 6px 8px; font-size: .78rem; }
