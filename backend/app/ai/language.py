@@ -60,10 +60,20 @@ _WORD = re.compile(r"[^\W\d_']+(?:'[^\W\d_]+)?", re.UNICODE)
 
 
 def normalize_speech(text):
-    """Repair a high-confidence Cebuano phrase commonly mangled by speech recognition."""
+    """Repair a few high-confidence Cebuano phrases commonly mangled by speech recognition."""
     text = str(text or "")
-    return re.sub(r"\bkesebut\s+ka\s+uggisaya\b", "kasabot ka ug bisaya", text,
-                  flags=re.IGNORECASE)
+    fixes = (
+        (r"\bkesebut\s+ka\s+uggisaya\b", "kasabot ka ug bisaya"),
+        (r"\bmota\s+bang\b", "motabang"),
+        (r"\bkong\s+asa\b", "kung asa"),
+        (r"\bo\s+concern\b", "ug concern"),
+        (r"\bpilei\s+akyurit\s+n[ií]mo\b", "pila ka accurate nimo"),
+        (r"\bpilei\s+accurate\s+n[ií]mo\b", "pila ka accurate nimo"),
+        (r"\bpilei\s+accurate\s+nemu\b", "pila ka accurate nimo"),
+    )
+    for pattern, replacement in fixes:
+        text = re.sub(pattern, replacement, text, flags=re.IGNORECASE)
+    return text
 
 
 def detect(text):

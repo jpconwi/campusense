@@ -898,7 +898,7 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         return response.message(
             "I'm sorry you're dealing with that. I can listen or help you think through what to "
             "say to her. If you meant a concern about something on campus, tell me what happened.")
-    if name in ("about_me", "about_system", "languages", "thanks", "friends", "how_are_you", "ack"):
+    if name in ("about_me", "about_system", "about_accuracy", "languages", "thanks", "friends", "how_are_you", "ack"):
         return response.message(texts.en(name))
 
     if knowledge_service.wants_article_text(question):      # "give me the text of that news"

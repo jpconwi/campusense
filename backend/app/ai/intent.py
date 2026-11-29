@@ -470,6 +470,9 @@ LANGUAGE_ASK = ["kasabot ka", "kasabut ka", "makasabot ka", "makasabut ka", "kab
                 "naiintindihan mo", "naiintindihan mo ba", "marunong ka", "nakakaintindi ka",
                 "what languages", "which languages", "unsa nga language", "anong wika",
                 "anong lenggwahe", "unsang pinulongan"]
+ACCURACY_ASK = ["how accurate are you", "how accurate is this", "are you accurate",
+                "how reliable are you", "pila ka accurate", "pila ka katiyak",
+                "accurate ba ka", "kasaligan ba ka"]
 SYSTEM_WORDS = ["this system", "ni nga system", "ning system", "kini nga system", "ito nga system",
                 "system na ito", "this website", "this app", "this chatbot", "this bot", "nemsai"]
 SYSTEM_ASK = ["para asa", "para saan", "what is", "whats", "what does", "unsa", "ano", "purpose",
@@ -710,6 +713,9 @@ def detect(db, question, role):
     # "kasabot ka ug tagalog ug bisaya?", "do you speak Tagalog?"
     if has(q, *LANGUAGE_WORDS) and (has(q, *LANGUAGE_ASK) or len(q.split()) <= 2):
         return {"intent": "languages"}
+
+    if has(q, *ACCURACY_ASK):
+        return {"intent": "about_accuracy"}
 
     # "para asa ni nga system?", "what is this system?"
     if has(q, *SYSTEM_WORDS) and has(q, *SYSTEM_ASK):

@@ -159,6 +159,13 @@ TEXTS = {
         "Yes. I understand English, Tagalog, and Bisaya, and I can reply in those languages.",
         "Oo. Naiintindihan ko ang English, Tagalog, at Bisaya, at makasasagot ako sa mga wikang ito.",
         "Oo. Makasabot ko sa English, Tagalog, ug Bisaya, ug makatubag ko niining mga pinulongana."),
+    "about_accuracy": (
+        "I try to answer accurately using the NEMSU information available to me, but I can make mistakes. "
+        "Please confirm important details with the relevant NEMSU office.",
+        "Sinisikap kong sumagot nang tama gamit ang impormasyong mayroon ako tungkol sa NEMSU, pero maaari pa rin akong magkamali. "
+        "Pakikumpirma sa kaukulang tanggapan ng NEMSU ang mahahalagang detalye.",
+        "Maningkamot ko nga motubag og tukma gamit ang NEMSU nga impormasyon nga naa nako, pero mahimo gihapon ko masayop. "
+        "Palihog kumpirmaha sa angay nga opisina sa NEMSU ang importanteng detalye."),
     "help_ask": (
         "Sure, I'm happy to help! What help do you need? You can ask about campus locations, "
         "rooms, facilities and equipment, report a concern or a lost item, send feedback, or "
