@@ -1853,6 +1853,10 @@ button.send:disabled { background: #c4d2df; box-shadow: none; }
 .dataset-editor-modal-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .dataset-editor-modal-heading h3 { margin: 0; }
 .dataset-editor-modal .dataset-editor-form { max-width: none; margin-top: 14px; }
+.dataset-editor-import-tools { grid-template-columns: minmax(180px, auto) minmax(190px, 260px) minmax(220px, 1fr); }
+@media (max-width: 680px) {
+  .dataset-editor-import-tools { grid-template-columns: 1fr; }
+}
 .admin-dataset-page .card h3,
 .admin-dataset-page .inline-form h3 { margin-bottom: 6px; font-size: 1rem; }
 .admin-dataset-page .inline-form { max-width: none; }

@@ -1421,7 +1421,8 @@ def registration_help_resolve(message_id: int, _me: CurrentUser = Depends(super_
 
 # ------------------------------------------------------ rooms / campus
 ROOM_FIELDS = [["room_id", "Room ID", True], ["name", "Name", True],
-               ["building", "Building", False, "select", []], ["floor", "Floor", False],
+               ["building", "Building", False, "select", []],
+               ["floor", "Floor", False, "select", ["1st floor", "2nd floor", "3rd floor"]],
                ["room_type", "Type", False, "select", ["Classroom", "Computer Laboratory", "Laboratory", "Lecture Hall", "Office", "Conference Room", "Other"]],
                ["capacity", "Capacity", False, "select", ["1-10", "11-20", "21-30", "31-40", "40-50", "51-100", "100+" ]],
                ["equipment", "Equipment", False, "multiselect", ["Projector", "Computers", "TV Screen", "Air Conditioning", "Whiteboard", "Sound System", "None", "Other"]],

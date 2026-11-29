@@ -66,8 +66,11 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
 
   function edit(row) {
     setEditing(row);
+    const floorOptions = fields.find(([name]) => name === "floor")?.[4] || [];
+    const existingFloor = String(row.floor ?? "").trim().toLocaleLowerCase();
+    const floor = floorOptions.find((option) => option.toLocaleLowerCase() === existingFloor) || "";
     setValues(Object.fromEntries(fields.filter(([name]) => name !== "room_id")
-      .map(([name]) => [name, row[name] ?? ""])));
+      .map(([name]) => [name, name === "floor" ? floor : row[name] ?? ""])));
     setEditorOpen(true);
   }
 
@@ -131,7 +134,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
               ? { value: option, label: option } : option;
             return [normalized.value, normalized];
           })).values()] : [];
-          if (type === "select" && values[name]
+          if (type === "select" && name !== "floor" && values[name]
               && !selectOptions.some((option) => option.value === values[name])) {
             selectOptions.push({ value: values[name], label: values[name] });
           }
@@ -254,11 +257,6 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
           {editing && <button className="btn secondary" style={{ margin: "14px 0 0 8px" }} type="button" onClick={() => { setEditing(null); setValues({}); }}>Cancel</button>}
         </form>
         </>}
-        {kind === "rooms" && <div className="dataset-toolbar" style={{ marginTop: 16 }}>
-          <button className="btn secondary" type="button" onClick={loadBundledRooms}>Load bundled Excel dataset</button>
-          <label>Import rooms from CSV <input type="file" accept=".csv,text/csv" onChange={importRooms} /></label>
-          <span className="muted">CSV columns: name, building, floor, room_type, capacity, equipment, status. Room IDs are generated if omitted. Up to 25,000 rows per import.</span>
-        </div>}
       </div>
 
       {modalEditor && editorOpen && <div className="system-modal-backdrop" onMouseDown={(event) => {
@@ -275,6 +273,11 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
           {kind === "rooms" && <p className="muted">Room IDs are assigned sequentially when you add a room.</p>}
           <form className="inline-form dataset-editor-form" onSubmit={save}>
             {renderEditorFields()}
+            {kind === "rooms" && <div className="dataset-toolbar dataset-editor-import-tools">
+              <button className="btn secondary" type="button" onClick={loadBundledRooms}>Load bundled Excel dataset</button>
+              <label>Import rooms from CSV <input type="file" accept=".csv,text/csv" onChange={importRooms} /></label>
+              <span className="muted">CSV columns: name, building, floor, room_type, capacity, equipment, status. Room IDs are generated if omitted. Up to 25,000 rows per import.</span>
+            </div>}
             <div className="system-modal-actions">
               <button className="btn ghost" type="button" onClick={closeEditor}>Cancel</button>
               <button className="btn" type="submit">{editing ? "Save changes" : "Add"}</button>
