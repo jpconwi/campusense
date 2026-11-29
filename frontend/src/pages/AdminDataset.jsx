@@ -35,8 +35,13 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
   async function save(e) {
     e.preventDefault();
     try {
+      const payload = { ...values };
+      for (const name of ["available_days", "available_time"]) {
+        if (payload[name] === "Other") payload[name] = String(payload[`${name}_custom`] || "").trim();
+        delete payload[`${name}_custom`];
+      }
       const r = await api(editing ? `/api/admin/${kind}/${editing.id}` : `/api/admin/${kind}`, {
-        method: editing ? "PUT" : "POST", json: values,
+        method: editing ? "PUT" : "POST", json: payload,
       });
       setFlash({ text: r.message, kind: "info" });
       setValues({});
@@ -58,22 +63,20 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
     event.target.value = "";
   }
 
-  async function loadBundledRooms() {
-    try {
-      const result = await api("/api/admin/rooms/import-seed", { method: "POST" });
-      setFlash({ text: result.message, kind: "info" });
-      setPage(1);
-      load();
-    } catch (err) { setFlash({ text: err.message, kind: "error" }); }
-  }
-
   function edit(row) {
     setEditing(row);
     const floorOptions = fields.find(([name]) => name === "floor")?.[4] || [];
     const existingFloor = String(row.floor ?? "").trim().toLocaleLowerCase();
     const floor = floorOptions.find((option) => option.toLocaleLowerCase() === existingFloor) || "";
     setValues(Object.fromEntries(fields.filter(([name]) => name !== "room_id")
-      .map(([name]) => [name, name === "floor" ? floor : row[name] ?? ""])));
+      .flatMap(([name, , , type, options]) => {
+        const existing = row[name] ?? "";
+        if (["available_days", "available_time"].includes(name) && existing
+            && type === "select" && !options.includes(existing)) {
+          return [[name, "Other"], [`${name}_custom`, existing]];
+        }
+        return [[name, name === "floor" ? floor : existing]];
+      })));
     setEditorOpen(true);
   }
 
@@ -130,7 +133,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
             ...current,
             [name]: event.target.value,
             ...(name === "status" && event.target.value !== "Available"
-              ? { available_days: "", available_time: "" } : {}),
+              ? { available_days: "", available_time: "", available_days_custom: "", available_time_custom: "" } : {}),
           }));
           const selectOptions = type === "select" ? [...new Map((options || []).map((option) => {
             const normalized = typeof option === "string"
@@ -147,10 +150,17 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
               {type === "textarea" ? (
                 <textarea rows={4} required={required || scheduleRequired} value={values[name] || ""} onChange={set} />
               ) : type === "select" ? (
-                <select required={required || scheduleRequired} value={values[name] || ""} onChange={set}>
-                  <option value="">Choose...</option>
-                  {selectOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </select>
+                <>
+                  <select required={required || scheduleRequired} value={values[name] || ""} onChange={set}>
+                    <option value="">Choose...</option>
+                    {selectOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select>
+                  {["available_days", "available_time"].includes(name) && values[name] === "Other" &&
+                    <input type="text" required={scheduleRequired} aria-label={`Custom ${label.toLowerCase()}`}
+                      placeholder={name === "available_days" ? "e.g. Monday, Wednesday, Friday" : "e.g. 10:00 AM-2:00 PM"}
+                      value={values[`${name}_custom`] || ""}
+                      onChange={(event) => setValues((current) => ({ ...current, [`${name}_custom`]: event.target.value }))} />}
+                </>
               ) : type === "multiselect" ? (
                 <div className="equipment-options">
                   {[...new Set([...(options || []), ...String(values[name] || "").split(",").map((item) => item.trim()).filter((item) => item && !(options || []).includes(item))])].map((option) => {
@@ -277,9 +287,8 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
           <form className="inline-form dataset-editor-form" onSubmit={save}>
             {renderEditorFields()}
             {kind === "rooms" && <div className="dataset-toolbar dataset-editor-import-tools">
-              <button className="btn secondary" type="button" onClick={loadBundledRooms}>Load bundled Excel dataset</button>
               <label>Import rooms from CSV <input type="file" accept=".csv,text/csv" onChange={importRooms} /></label>
-              <span className="muted">CSV columns: name, building, floor, room_type, capacity, equipment, status. Room IDs are generated if omitted. Up to 25,000 rows per import.</span>
+              <span className="muted">CSV: name, building, floor, room_type, capacity, equipment, status. Max 25,000 rows; IDs optional.</span>
             </div>}
             <div className="system-modal-actions">
               <button className="btn ghost" type="button" onClick={closeEditor}>Cancel</button>
