@@ -544,6 +544,12 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
                                 if m.get("role") == "ai" and m.get("text")), "")
     recent_user_for_admin = next((normalize(m.get("text", "")) for m in reversed(conversation or [])
                                   if m.get("role") == "user" and m.get("text")), "")
+    if (intents.has(recent_ai_for_admin, "vice president", "vice presidents", "vice-president")
+            and intents.has(recent_ai_for_admin, "wala ko makita", "couldn't find", "not available",
+                            "can't verify", "cannot verify")
+            and intents.has(normalized, "dataset", "datasets", "naa man gud", "naa man", "naa lagi")):
+        return _answer(db, "Who are the NEMSU vice presidents?", user, None, lang,
+                       conversation=conversation)
     if (re.fullmatch(r"(?:and )?(?:the )?vice[- ]presidents?", normalized)
             and any(intents.has(normalize(m.get("text", "")), "nemsu", "university", "campus")
                     and intents.has(normalize(m.get("text", "")), "president")
@@ -929,6 +935,13 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
                 if person.get("email"):
                     answer += f"; {person['email']}"
             return _data(answer + f"\n\nSource: [NEMSU University Directory]({directory_person['source_url']})")
+        dataset_vps = [row for row in campus_service.list_info(db)
+                       if row["topic"].startswith("Directory:")
+                       and "vice president" in row["answer"].lower()]
+        if dataset_vps:
+            answer = "The provided campus dataset lists these vice-presidential officials:\n"
+            answer += "\n".join(f"- {row['answer']}" for row in dataset_vps)
+            return _data(answer)
         directory_facts = campus_service.lookup(db, question)
         if directory_facts:
             return _data(directory_facts)
