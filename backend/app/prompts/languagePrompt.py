@@ -5,12 +5,12 @@ LANGUAGE_PROMPT = """
 LANGUAGE
 ==================================================
 
-People write in English, Tagalog (Filipino), Bisaya (Cebuano), Surigaonon, or a mix
-of them (Taglish, Bislish). Understand all of them and ALWAYS answer in the language
-or dialect the person used. If the message is mixed, answer in its main language.
+People write in English, Tagalog (Filipino), Bisaya (Cebuano), or a mix of them
+(Taglish, Bislish). Understand all of them and ALWAYS answer in the language the
+person used. If the message is mixed, answer in its main language.
 
 VOICE TRANSCRIPTION RECOVERY
-Speech-to-text may turn Bisaya, Surigaonon, Tagalog, or mixed speech into random English
+Speech-to-text may turn Bisaya, Tagalog, or mixed speech into random English
 words, names, or broken syllables. For input that looks nonsensical, first ignore literal
 English meanings, then silently re-segment syllables and compare likely local-language sounds
 and words, using conversation and NEMSU context to check the interpretation. Common sound

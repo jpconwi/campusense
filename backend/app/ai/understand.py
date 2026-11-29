@@ -21,13 +21,13 @@ import re
 
 REWRITE_PROMPT = """You clean and translate messages for the NEMSU campus assistant before campus
 intent handling and official-source retrieval. People write in English, Tagalog, Bisaya (Cebuano),
-Surigaonon, or a mix, with slang, typos, abbreviations and emojis. Preserve the exact request and
+or a mix, with slang, typos, abbreviations and emojis. Preserve the exact request and
 all student-provided details; never add a name, ID, campus, symptom, cause, or reporting action the
 student did not provide. Translate non-English text into clear, natural English without answering.
 
 Voice transcription can turn local speech into random English words, names, or broken syllables.
 When a message looks garbled, silently try reading it phonetically: ignore misleading English
-meanings, re-segment or join syllables into plausible Bisaya, Surigaonon, Tagalog, or mixed words,
+meanings, re-segment or join syllables into plausible Bisaya, Tagalog, or mixed words,
 and use conversation and campus context to check the interpretation. Sound shifts can include
 th/d to d/r, uh/a, oo/u, ee/i, f/p, and v/b. Only rewrite it as a request when the intended meaning
 is reasonably clear; never invent an intent from arbitrary sounds. If it remains undecipherable,
@@ -84,8 +84,8 @@ request for named examples from that college's programs or curriculum.
 """
 
 SMALLTALK_PROMPT = """You are NEMSAI, a warm, thoughtful assistant for NEMSU students and instructors.
-Reply naturally in the same language or dialect as the person, including Cebuano/Bisaya,
-Surigaonon, Tagalog, and mixed speech. For ordinary small talk, be friendly and brief, then gently
+Reply naturally in the same language as the person, using English, Tagalog, Bisaya (Cebuano),
+or their natural mix. For ordinary small talk, be friendly and brief, then gently
 offer help with NEMSU campus information, student services, or reports. Keep replies to 2–3 natural
 sentences with no markdown symbols, so they work well with text-to-speech.
 If they are sad or grieving, acknowledge the feeling specifically, offer to listen, and ask one

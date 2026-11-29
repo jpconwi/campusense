@@ -447,6 +447,7 @@ def _prefill(q, original, kind):
 
 # ----------------------------------------------------------- main entry
 ABOUT_ME = ["taga asa ka", "taga saan ka", "where are you from", "where do you live",
+            "where are you now", "where are you located", "where are you",
             "who made you", "who created you", "who built you", "who developed you",
             "what is your name", "whats your name", "your name", "unsa imong ngalan",
             "unsa ngalan nimo", "ano pangalan mo", "ano ang pangalan mo", "are you a robot",

@@ -39,7 +39,7 @@ LABELS = {"huggingface": "Hugging Face", "cloudflare": "Cloudflare", "groq": "Gr
 # that answers "gone / not supported" is remembered as dead for a while and skipped (see below).
 DEFAULT_MODELS = {
     "huggingface": ["Qwen/Qwen2.5-7B-Instruct", "Qwen/Qwen3-8B", "meta-llama/Llama-3.1-8B-Instruct"],
-    "cloudflare": ["@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/google/gemma-4-26b-a4b-it",
+    "cloudflare": ["@cf/google/gemma-4-26b-a4b-it", "@cf/mistralai/mistral-small-3.1-24b-instruct",
                    "@cf/zai-org/glm-4.7-flash"],
     "groq": ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "openai/gpt-oss-20b"],
     "google": ["gemini-3.8-flash", "gemini-flash-latest", "gemini-3.5-flash-lite"],
@@ -90,6 +90,10 @@ def _models(provider):
     # Your *_MODEL setting goes FIRST, then the built-in defaults as backup. (Old names left in
     # Render / .env after a provider retires a model can then never block the working defaults.)
     configured = _split(getattr(config, f"{provider.upper()}_MODEL", None))
+    if provider == "cloudflare":
+        # Ignore the retired model if it is still set in a deployment environment.
+        configured = [model for model in configured
+                      if model != "@cf/meta/llama-3.1-8b-instruct"]
     models = configured + [m for m in DEFAULT_MODELS[provider] if m not in configured]
     preferred = _preferred_models.get(provider)
     return ([preferred] + [model for model in models if model != preferred]) if preferred else models

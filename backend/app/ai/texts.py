@@ -127,17 +127,12 @@ TEXTS = {
         "Main Campus. Unsa akong ikatabang nimo karon? Makatabang ko sa mga lokasyon, kwarto, "
         "pasilidad ug kagamitan."),
     "about_me": (
-        "I'm NEMSAI, the NEMSU Tandag Main Campus assistant. I'm an AI, so I'm not from "
-        "anywhere, but I live right here on the campus website. Ask me about campus locations, "
-        "rooms, facilities, equipment, concerns, reports, feedback or instructor availability.",
-        "Ako si NEMSAI, ang assistant ng NEMSU Tandag Main Campus. Isa akong AI, kaya wala akong "
-        "pinanggalingan, pero nandito lang ako sa website ng campus. Magtanong ka tungkol sa mga "
-        "lokasyon sa campus, kwarto, pasilidad, kagamitan, concern, report, feedback o "
-        "availability ng instructor.",
-        "Ako si NEMSAI, ang assistant sa NEMSU Tandag Main Campus. AI ko, mao nga wala koy "
-        "gigikanan, pero naa ra ko diri sa website sa campus. Pangutana ra mahitungod sa mga "
-        "lokasyon sa campus, kwarto, pasilidad, kagamitan, concern, report, feedback o "
-        "availability sa instructor."),
+        "I'm NEMSAI, an AI assistant in this chat. I don't have a physical location, but I can "
+        "help with NEMSU campus questions.",
+        "Ako si NEMSAI, isang AI assistant sa chat na ito. Wala akong pisikal na lokasyon, pero "
+        "makakatulong ako sa mga tanong tungkol sa NEMSU.",
+        "Ako si NEMSAI, usa ka AI assistant dinhi sa chat. Wala koy pisikal nga lokasyon, pero "
+        "makatabang ko sa mga pangutana bahin sa NEMSU."),
     "about_user": (
         "I can follow what you've shared in this chat, but I don't know you personally. Tell me "
         "what you'd like me to know, and I'll keep it in mind as we talk.",
@@ -161,13 +156,9 @@ TEXTS = {
         "gamit, mopadala ug feedback ug (alang sa mga instructor) mo-request ug reserbasyon sa "
         "kwarto."),
     "languages": (
-        "Yes! I understand English, Tagalog and Bisaya, and I reply in the language you use. "
-        "You can also write in another language and I'll do my best to help.",
-        "Oo! Naiintindihan ko ang English, Tagalog at Bisaya, at sasagot ako sa wikang ginagamit "
-        "mo. Pwede ka ring sumulat sa ibang wika at gagawin ko ang makakaya ko para makatulong.",
-        "Oo! Makasabot ko ug English, Tagalog ug Bisaya, ug motubag ko sa pinulongan nga imong "
-        "gigamit. Pwede ka pud mosulat sa lain nga pinulongan ug buhaton nako ang akong labing "
-        "maayo aron makatabang."),
+        "Yes. I understand English, Tagalog, and Bisaya, and I can reply in those languages.",
+        "Oo. Naiintindihan ko ang English, Tagalog, at Bisaya, at makasasagot ako sa mga wikang ito.",
+        "Oo. Makasabot ko sa English, Tagalog, ug Bisaya, ug makatubag ko niining mga pinulongana."),
     "help_ask": (
         "Sure, I'm happy to help! What help do you need? You can ask about campus locations, "
         "rooms, facilities and equipment, report a concern or a lost item, send feedback, or "

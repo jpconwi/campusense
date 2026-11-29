@@ -461,7 +461,7 @@ def ask_ai(db, question, user, earlier=None, conversation=None):
     the same language). Any other language is translated to English, answered, and translated
     back. A friendly emoji is added only sometimes (see ai/style.py).
     """
-    question = str(question or "").strip()[:500]
+    question = language.normalize_speech(str(question or "").strip()[:500])
     if not question:
         return response.message(texts.en("enter_question"))
     lang = language.detect(question)

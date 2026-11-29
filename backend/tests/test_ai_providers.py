@@ -224,7 +224,8 @@ def test_vision_chain_has_cloudflare_and_the_same_order():
     assert all(systemAi.DEFAULT_VISION_MODELS[p] for p in ORDER)
     assert "qwen/qwen3.8-27b" in systemAi.DEFAULT_VISION_MODELS["groq"]            # llama-4-scout is gone
     assert not any("2.5-flash" in m for m in systemAi.DEFAULT_MODELS["google"] + systemAi.DEFAULT_VISION_MODELS["google"])
-    assert "@cf/meta/llama-3.1-8b-instruct" not in systemAi.DEFAULT_MODELS["cloudflare"]     # 410 Gone
+    assert systemAi.DEFAULT_MODELS["cloudflare"][0] == "@cf/google/gemma-4-26b-a4b-it"
+    assert "@cf/meta/llama-3.1-8b-instruct" not in systemAi.DEFAULT_MODELS["cloudflare"]
 
 
 def test_google_models_are_discovered_when_the_names_are_gone(monkeypatch):
@@ -259,12 +260,13 @@ def test_discovered_models_are_tried_after_the_defaults_are_gone(monkeypatch):
     systemAi.reset_cooldowns()
 
 
-def test_old_model_settings_cannot_block_the_defaults(monkeypatch):
-    """Render still had CLOUDFLARE_MODEL=@cf/meta/llama-3.1-8b-instruct (retired, 410) set."""
+def test_retired_cloudflare_setting_uses_gemma_default(monkeypatch):
+    """A retired Cloudflare model in deployment config no longer takes first priority."""
     monkeypatch.setattr(config, "CLOUDFLARE_MODEL", "@cf/meta/llama-3.1-8b-instruct")
     monkeypatch.setattr(config, "GOOGLE_MODEL", "gemini-2.5-flash,gemini-flash-latest")
     cf = systemAi._models("cloudflare")
-    assert cf[0] == "@cf/meta/llama-3.1-8b-instruct"                       # yours first
+    assert cf[0] == "@cf/google/gemma-4-26b-a4b-it"
+    assert "@cf/meta/llama-3.1-8b-instruct" not in cf
     assert set(systemAi.DEFAULT_MODELS["cloudflare"]) <= set(cf)           # defaults still there
     google = systemAi._models("google")
     assert google[:2] == ["gemini-2.5-flash", "gemini-flash-latest"] and "gemini-3.8-flash" in google

@@ -1,6 +1,6 @@
 /*
  * Voice input: all speech uses the server's multilingual transcription endpoint, which
- * detects English, Filipino, Bisaya and mixed speech. Audio is not saved by this app.
+ * detects English, Tagalog, Bisaya and mixed speech. Audio is not saved by this app.
  * Transcribed text stays in the composer for review and is never sent automatically.
  */
 import { useEffect, useRef, useState } from "react";
@@ -75,7 +75,7 @@ export function useVoice(value, onChange, onListeningChange) {
           const extension = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
           const form = new FormData();
           form.append("audio", blob, `voice.${extension}`);
-          // Whisper detects English, Filipino, Cebuano/Bisaya and mixed speech automatically.
+          // Whisper detects English, Tagalog, Cebuano/Bisaya and mixed speech automatically.
           form.append("language", "mixed");
           const result = await api("/api/voice/transcribe", { method: "POST", form });
           const transcript = String(result.text || "").trim();

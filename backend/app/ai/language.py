@@ -59,9 +59,16 @@ SPANISH = {"hola", "donde", "dónde", "está", "estan", "gracias", "quiero", "pu
 _WORD = re.compile(r"[^\W\d_']+(?:'[^\W\d_]+)?", re.UNICODE)
 
 
+def normalize_speech(text):
+    """Repair a high-confidence Cebuano phrase commonly mangled by speech recognition."""
+    text = str(text or "")
+    return re.sub(r"\bkesebut\s+ka\s+uggisaya\b", "kasabot ka ug bisaya", text,
+                  flags=re.IGNORECASE)
+
+
 def detect(text):
     """'en', 'tl' (Tagalog), 'ceb' (Bisaya) or 'other'."""
-    words = [w.lower() for w in _WORD.findall(text or "")]
+    words = [w.lower() for w in _WORD.findall(normalize_speech(text))]
     # Speech transcription sometimes joins short Cebuano words (for example,
     # "kinsa ka" -> "kinsaka" or "unsa ni" -> "unsan"). Normalize these
     # common joins for language detection without changing the user's question.
