@@ -9,6 +9,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
   const [data, setData] = useState(null);
   const [values, setValues] = useState({});
   const [editing, setEditing] = useState(null);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
@@ -22,7 +23,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
     const suffix = query ? `?${query}` : "";
     api(`/api/admin/${kind}${suffix}`).then(setData).catch(() => {});
   }, [kind, page, search]);
-  useEffect(() => { setData(null); setValues({}); setSearch(""); setPage(1); }, [kind]);
+  useEffect(() => { setData(null); setValues({}); setEditing(null); setEditorOpen(false); setSearch(""); setPage(1); }, [kind]);
   useEffect(() => { const timer = setTimeout(load, kind === "rooms" ? 250 : 0); return () => clearTimeout(timer); }, [load, kind]);
   useEffect(() => {
     if (data) document.title = `${tabs ? "Campus Data" : data.title} | NEMSU`;
@@ -37,6 +38,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
       setFlash({ text: r.message, kind: "info" });
       setValues({});
       setEditing(null);
+      if (tabs && ["rooms", "campus"].includes(kind)) setEditorOpen(false);
     } catch (err) { setFlash({ text: err.message, kind: "error" }); }
     load();
   }
@@ -66,8 +68,29 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
     setEditing(row);
     setValues(Object.fromEntries(fields.filter(([name]) => name !== "room_id")
       .map(([name]) => [name, row[name] ?? ""])));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setEditorOpen(true);
   }
+
+  function openAdd() {
+    setEditing(null);
+    setValues({});
+    setEditorOpen(true);
+  }
+
+  const closeEditor = useCallback(() => {
+    setEditorOpen(false);
+    setEditing(null);
+    setValues({});
+  }, []);
+
+  useEffect(() => {
+    if (!editorOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") closeEditor();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [editorOpen, closeEditor]);
 
   async function remove(row) {
     if (!window.confirm("Delete this row?")) return;
@@ -83,11 +106,69 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
   const rows = data?.rows || [];
   const empty = data?.empty || "No entries yet.";
   const searchable = kind === "rooms" || kind === "campus";
+  const modalEditor = Boolean(tabs) && (kind === "rooms" || kind === "campus");
   const visibleRows = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     return rows.filter((row) => !query || fields.some(([field]) =>
       String(row[field] ?? "").toLocaleLowerCase().includes(query)));
   }, [rows, fields, search]);
+
+  function renderEditorFields() {
+    return <div className="admin-dataset-form-grid">
+      {fields.filter(([name]) => name !== "room_id"
+        && (!["available_days", "available_time"].includes(name) || values.status === "Available"))
+        .map(([name, label, required, type, options, placeholder]) => {
+          const scheduleRequired = values.status === "Available"
+            && ["available_days", "available_time"].includes(name);
+          const set = (event) => setValues((current) => ({
+            ...current,
+            [name]: event.target.value,
+            ...(name === "status" && event.target.value !== "Available"
+              ? { available_days: "", available_time: "" } : {}),
+          }));
+          const selectOptions = type === "select" ? [...new Map((options || []).map((option) => {
+            const normalized = typeof option === "string"
+              ? { value: option, label: option } : option;
+            return [normalized.value, normalized];
+          })).values()] : [];
+          if (type === "select" && values[name]
+              && !selectOptions.some((option) => option.value === values[name])) {
+            selectOptions.push({ value: values[name], label: values[name] });
+          }
+          return (
+            <div key={name} style={type === "textarea" || type === "multiselect" ? { gridColumn: "1 / -1" } : undefined}>
+              <label>{label}{required || scheduleRequired ? " *" : ""}</label>
+              {type === "textarea" ? (
+                <textarea rows={4} required={required || scheduleRequired} value={values[name] || ""} onChange={set} />
+              ) : type === "select" ? (
+                <select required={required || scheduleRequired} value={values[name] || ""} onChange={set}>
+                  <option value="">Choose...</option>
+                  {selectOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+              ) : type === "multiselect" ? (
+                <div className="equipment-options">
+                  {[...new Set([...(options || []), ...String(values[name] || "").split(",").map((item) => item.trim()).filter((item) => item && !(options || []).includes(item))])].map((option) => {
+                    const selected = String(values[name] || "").split(",").map((item) => item.trim()).filter(Boolean);
+                    return <label className="equipment-option" key={option}>
+                      <input type="checkbox" checked={selected.includes(option)} onChange={(event) => {
+                        const next = event.target.checked
+                          ? option === "None" ? [option] : [...selected.filter((item) => item !== "None"), option]
+                          : selected.filter((item) => item !== option);
+                        setValues((current) => ({ ...current, [name]: next.join(", ") }));
+                      }} />{option}
+                    </label>;
+                  })}
+                </div>
+              ) : (
+                <input type={type === "date" ? "date" : "text"} required={required || scheduleRequired}
+                  placeholder={placeholder || ""} value={values[name] || ""} onChange={set} />
+              )}
+            </div>
+          );
+        })}
+    </div>;
+  }
+
   if (!data) return <Loading label="Loading..." wide={1300} />;
   // announcements carry a computed Active / Scheduled / Expired status (rooms already have their own field)
   const extraStatus = rows.length > 0 && rows[0].status !== undefined && !fields.some(([n]) => n === "status");
@@ -104,6 +185,15 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
         ))}
       </div>}
       <div className="card">
+        {modalEditor ? <div className="dataset-editor-launch">
+          <div>
+            <h3>{kind === "rooms" ? "Room management" : "Campus information"}</h3>
+            {kind === "rooms" && <p className="muted">Room IDs are assigned sequentially when you add a room.</p>}
+          </div>
+          <button className="btn" type="button" onClick={openAdd}>
+            {kind === "rooms" ? "Add room" : "Add campus information"}
+          </button>
+        </div> : <>
         <h3>{editing ? "Edit room" : "Add"}</h3>
         {kind === "rooms" && <p className="muted">Room IDs are assigned sequentially when you add a room.</p>}
         <form className="inline-form" style={{ width: "100%" }} onSubmit={save}>
@@ -163,12 +253,35 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
           <button className="btn" style={{ marginTop: 14 }} type="submit">{editing ? "Save changes" : "Add"}</button>
           {editing && <button className="btn secondary" style={{ margin: "14px 0 0 8px" }} type="button" onClick={() => { setEditing(null); setValues({}); }}>Cancel</button>}
         </form>
+        </>}
         {kind === "rooms" && <div className="dataset-toolbar" style={{ marginTop: 16 }}>
           <button className="btn secondary" type="button" onClick={loadBundledRooms}>Load bundled Excel dataset</button>
           <label>Import rooms from CSV <input type="file" accept=".csv,text/csv" onChange={importRooms} /></label>
           <span className="muted">CSV columns: name, building, floor, room_type, capacity, equipment, status. Room IDs are generated if omitted. Up to 25,000 rows per import.</span>
         </div>}
       </div>
+
+      {modalEditor && editorOpen && <div className="system-modal-backdrop" onMouseDown={(event) => {
+        if (event.target === event.currentTarget) closeEditor();
+      }}>
+        <section className="system-modal dataset-editor-modal" role="dialog" aria-modal="true"
+          aria-labelledby="dataset-editor-title" onMouseDown={(event) => event.stopPropagation()}>
+          <div className="dataset-editor-modal-heading">
+            <h3 id="dataset-editor-title">{editing
+              ? `Edit ${kind === "rooms" ? "room" : "campus information"}`
+              : `Add ${kind === "rooms" ? "room" : "campus information"}`}</h3>
+            <button className="report-dialog-close" type="button" aria-label="Close form" onClick={closeEditor}>{"\u00d7"}</button>
+          </div>
+          {kind === "rooms" && <p className="muted">Room IDs are assigned sequentially when you add a room.</p>}
+          <form className="inline-form dataset-editor-form" onSubmit={save}>
+            {renderEditorFields()}
+            <div className="system-modal-actions">
+              <button className="btn ghost" type="button" onClick={closeEditor}>Cancel</button>
+              <button className="btn" type="submit">{editing ? "Save changes" : "Add"}</button>
+            </div>
+          </form>
+        </section>
+      </div>}
 
       {searchable && (
         <section className="card dataset-list-card">
