@@ -464,7 +464,7 @@ def change_status(kind: str, row_id: int, body: StatusBody, me: CurrentUser = De
     if notification is not None:
         message += gmail_notification_service.notification_notice(notification)
     return {"success": True, "message": message, "status": row.status,
-            "resolution_image_filename": row.resolution_image_filename}
+            "resolution_image_filename": getattr(row, "resolution_image_filename", None)}
 
 
 @router.post("/records/{kind}/{row_id}/resolve")
