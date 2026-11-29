@@ -11,17 +11,13 @@ export const CAMPUS_BOUNDARY = [
 // Approximate Marihatag extension area around the user-provided R72V+VFW pin.
 // Coordinates are [latitude, longitude]. Keep in sync with backend/app/services/common.py.
 export const MARIHATAG_EXTENSION_BOUNDARY = [
-  [8.80232, 126.29348],
-  [8.80205, 126.29405],
-  [8.80160, 126.29400],
-  [8.80120, 126.29350],
-  [8.80030, 126.29320],
-  [8.79955, 126.29270],
-  [8.79950, 126.29185],
-  [8.80010, 126.29160],
-  [8.80080, 126.29195],
-  [8.80165, 126.29205],
-  [8.80235, 126.29255],
+  [8.80110, 126.29230],
+  [8.80102, 126.29295],
+  [8.80070, 126.29300],
+  [8.80025, 126.29270],
+  [8.80030, 126.29222],
+  [8.80055, 126.29200],
+  [8.80095, 126.29205],
 ];
 
 export const CAMPUS_CENTER = [9.038667, 126.215722];
