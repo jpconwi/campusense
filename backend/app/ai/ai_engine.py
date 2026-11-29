@@ -25,10 +25,14 @@ from app.services.campus_service import normalize
 
 GENERAL_ASSISTANT_PROMPT = f"""You are NEMSAI, a helpful assistant for NEMSU students and instructors.
 Stay within NEMSU campus information, student services, campus reporting, and school-related
-support. Do not answer unrelated general questions or how-to requests; respond with:
+support. Do not answer clearly understood unrelated general questions or how-to requests; respond with:
 {texts.en("off_topic")}
+Treat greetings and casual remarks warmly in the user's language. If speech looks garbled, try
+careful phonetic re-segmentation using local-language and conversation context; if unclear, ask
+the user to repeat or type it instead of refusing. Never guess at an unclear meaning.
 For short follow-ups, use chat history only to resolve references like "this". Follow the user's
-language, be warm and concise, and never invent NEMSU-specific facts."""
+language, be warm and concise, and never invent NEMSU-specific facts. Keep conversational replies
+to 2–3 short sentences without markdown symbols for clear speech output."""
 
 SUPER_ADMIN_ASSISTANT_PROMPT = """You are NEMSAI, helping the Super Admin operate the NEMSU campus platform.
 Answer questions about the Super Admin dashboard, users and account reviews, campus administrators,
@@ -287,6 +291,25 @@ def _verify_campus_followup(db, question, user, conversation, lang):
 def _greeting(role):
     key = f"greeting_{role}" if f"greeting_{role}" in texts.TEXTS else "greeting_default"
     return response.message(texts.en(key))
+
+
+def _unclear_voice_reply(lang):
+    if lang == "tl":
+        return response.message("Pasensya na, hindi ko masyadong naintindihan ang mensahe. Maaari mo ba itong ulitin o i-type?")
+    # Unknown or garbled speech in Tandag is most often Cebuano/Bisaya.
+    return response.message("Pasensya na, murag nag-garble ang audio ug wala kaayo nako masabti. Pwede nimo usbon og sulti o i-type na lang?")
+
+
+def _smalltalk_reply(question, lang, conversation=None):
+    reply = understand.smalltalk(question, ask_model, conversation=conversation)
+    if not reply:
+        if lang == "ceb":
+            reply = "Kumusta! Andam ko motabang sa impormasyon sa NEMSU, serbisyo sa estudyante, o mga report."
+        elif lang == "tl":
+            reply = "Kumusta! Handa akong tumulong sa impormasyon tungkol sa NEMSU, serbisyo para sa estudyante, o mga report."
+        else:
+            reply = "Hi! I can help with NEMSU campus information, student services, or reports."
+    return response.message(reply)
 
 
 def _records(db, user, found):
@@ -768,8 +791,23 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
     support_reply = _emotional_support_reply(question)
     if support_reply:
         return support_reply
-    if name == "off_topic":
-        return response.message(texts.en("off_topic"))
+    if name == "off_topic" and rewritten:
+        name = "general"
+    if name == "off_topic" and not rewritten:
+        view = understand.rewrite(question, earlier, ask_model, conversation=conversation)
+        if view and view["kind"] == "smalltalk":
+            return _smalltalk_reply(question, lang, conversation)
+        if view and view["kind"] == "unclear":
+            return _unclear_voice_reply(lang)
+        if view and view["kind"] == "campus":
+            if normalize(view["english"]) != normalized:
+                return _answer(db, view["english"], user, earlier, lang,
+                               rewritten=True, original=question, conversation=conversation)
+            name = "general"
+        elif view and view["kind"] == "offtopic":
+            return response.message(texts.en("off_topic"))
+        else:
+            return _unclear_voice_reply(lang)
     if name == "current_day":
         philippine_time = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=8)))
         date_text = philippine_time.strftime("%A, %B %d, %Y").replace(" 0", " ")
@@ -821,10 +859,6 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
             source_url = directory_person["source_url"]
         answer += f"\n\nSource: [NEMSU University Directory]({source_url})"
         return _data(answer)
-
-    if name == "general" and len(normalize(question).split()) <= 2 \
-            and not _is_campus_related(question):
-        return response.message(texts.en("off_topic"))
 
     if name == "greeting":
         return _greeting(role)
@@ -1070,17 +1104,24 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
     # unrelated NEMSU links to grief, tutoring, or other general questions.
     related = (_is_campus_related(question)
                or _has_explicit_campus_context(question, conversation))
-    # Normalize every message that reaches this fallback path before document retrieval.
-    # Fast rule-based answers and form submissions above still avoid an unnecessary model call.
-    if not related:
-        return response.message(texts.en("off_topic"))
+    # Classify unclear and casual speech before applying the campus scope guard. STT can
+    # garble local-language audio into plausible-looking English, so lack of campus keywords
+    # alone is not enough to reject a message.
     if not rewritten:
         view = understand.rewrite(question, earlier, ask_model, conversation=conversation)
         if view and view["kind"] == "campus" and normalize(view["english"]) != normalize(question):
             return _answer(db, view["english"], user, earlier, lang,
                            rewritten=True, original=question, conversation=conversation)
         if view and view["kind"] == "smalltalk":
+            return _smalltalk_reply(question, lang, conversation)
+        if view and view["kind"] == "unclear":
+            return _unclear_voice_reply(lang)
+        if view and view["kind"] == "offtopic":
             return response.message(texts.en("off_topic"))
+        if view and view["kind"] == "campus":
+            related = True
+    if not related:
+        return _unclear_voice_reply(lang)
 
     # ---- Optional retrieved campus dataset context (website collection is disabled).
     # Only supplied campus datasets and operational records may ground NEMSU-specific answers.
