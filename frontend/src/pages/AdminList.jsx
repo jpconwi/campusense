@@ -508,8 +508,8 @@ function ReportStatusProgress({ status }) {
     <div className="report-status-copy"><strong>Progress</strong><span>Current step: {status || "Pending"}</span></div>
     <div className="report-status-steps">
       <div className="report-status-track"><span style={{ width: `${active / (steps.length - 1) * 100}%` }} /></div>
-      <ol>{steps.map((step, index) => <li key={step} className={index < active ? "complete" : index === active ? "current" : ""}>
-        <span className="report-status-node">{index < active ? "✓" : index === active ? "●" : ""}</span><span>{step}</span>
+      <ol>{steps.map((step, index) => <li key={step} className={(index < active || (status === "Resolved" && index === active)) ? "complete" : index === active ? "current" : ""}>
+        <span className="report-status-node">{(index < active || (status === "Resolved" && index === active)) ? "✓" : index === active ? "●" : ""}</span><span>{step}</span>
       </li>)}</ol>
     </div>
   </section>;
