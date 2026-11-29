@@ -11,17 +11,15 @@ export const CAMPUS_BOUNDARY = [
 // Approximate Marihatag extension area around the user-provided R72V+VFW pin.
 // Coordinates are [latitude, longitude]. Keep in sync with backend/app/services/common.py.
 export const MARIHATAG_EXTENSION_BOUNDARY = [
-  [8.80110, 126.29230],
-  [8.80102, 126.29295],
-  [8.80070, 126.29300],
-  [8.80025, 126.29270],
-  [8.80030, 126.29222],
-  [8.80055, 126.29200],
-  [8.80095, 126.29205],
+  [8.80258, 126.29312],
+  [8.80248, 126.29330],
+  [8.80205, 126.29328],
+  [8.80199, 126.29313],
+  [8.80210, 126.29300],
 ];
 
 export const CAMPUS_CENTER = [9.038667, 126.215722];
-export const MARIHATAG_EXTENSION_CENTER = [8.800573, 126.292663];
+export const MARIHATAG_EXTENSION_CENTER = [8.80229, 126.29315];
 export const CAMPUS_MAP_BOUNDS = [[8.7988, 126.2100], [9.0412, 126.2950]];
 export const CAMPUS_SITES = [
   { name: "Tandag Main", center: CAMPUS_CENTER },

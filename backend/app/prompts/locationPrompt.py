@@ -26,7 +26,7 @@ OTHER_CAMPUSES = {
     "lianga": ("NEMSU Lianga Campus", "Lianga", 8.6339419, 126.0936177),
     "san miguel": ("NEMSU San Miguel Campus", "San Miguel", 8.9653061, 125.9600723),
     "cagwait": ("NEMSU Cagwait Campus", "Cagwait", 8.9152674, 126.3006748),
-    "marihatag": ("NEMSU Tandag Main Campus - Marihatag Extension", "Marihatag", 8.800573, 126.292663),
+    "marihatag": ("NEMSU Tandag Main Campus - Marihatag Extension", "Marihatag", 8.80229, 126.29315),
 }
 
 
