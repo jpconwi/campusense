@@ -351,19 +351,23 @@ export default function Chat() {
 
   const canPhoto = !["admin", "super_admin"].includes(user.role);
   const extra = user.role === "super_admin"
-    ? ["Show pending reports", "Show pending concerns", "How do I review pending accounts?"]
+    ? ["Show pending reports", "Show pending concerns", "How do I review pending accounts?",
+      "Recommend ways to improve NEMSAI workflows", "How do I troubleshoot a system issue?"]
     : user.role === "admin"
-      ? ["Show pending reports", "Show pending concerns"] : ["Show my pending concerns"];
+      ? ["Show pending reports", "Show pending concerns", "How do I review a pending account?",
+        "Recommend ways to improve campus support", "How do I troubleshoot an assigned report?"]
+      : ["Show my pending concerns"];
+  const suggestions = ["admin", "super_admin"].includes(user.role) ? extra : [...QUICK, ...extra];
   const CARDS = user.role === "super_admin" ? [
     ["Manage users", "How do I manage users and review accounts?"],
     ["Update campus data", "How do I add or edit rooms and campus information?"],
-    ["System settings", "Where can I manage NEMSAI system settings?"],
-    ["Review reports", "Show pending reports and concerns"],
+    ["Improve workflows", "Recommend ways to improve NEMSAI workflows"],
+    ["Troubleshoot system", "How do I troubleshoot a system issue?"],
   ] : user.role === "admin" ? [
     ["Review assigned work", "How do I review my assigned reports and concerns?"],
     ["Review accounts", "How do I review a pending account?"],
-    ["Faculty availability", "How do I review a faculty availability report?"],
-    ["Post an announcement", "How do I post a campus announcement?"],
+    ["Improve campus support", "Recommend ways to improve campus support"],
+    ["Troubleshoot a report", "How do I troubleshoot an assigned report?"],
   ] : [
     ...(user.role === "instructor" ? [["Reserve a facility", RESERVE_QUICK]] : []),
     ["Report a concern", "How do I report a broken facility?"],
@@ -409,7 +413,7 @@ export default function Chat() {
         <div className="composer">
           <div className="composer-inner">
             <div className="chips-row" aria-label="Suggested questions">
-              {[...QUICK, ...extra].map((q) => (
+              {suggestions.map((q) => (
                 <button key={q} className="chip" type="button" onClick={() => send(q)}>{q}</button>
               ))}
             </div>

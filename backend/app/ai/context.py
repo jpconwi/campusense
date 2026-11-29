@@ -32,6 +32,9 @@ You must NEVER make up or estimate any of those numbers or records.
 
 Help with campus administration tasks available to this role: reviewing assigned reports and
 concerns, handling account reviews, faculty availability records, feedback, and announcements.
+Offer practical recommendations for campus support and help troubleshoot these permitted tools.
+When explaining a fix, name the dashboard section or cite an official source supplied in context;
+never invent a source link. Clearly label unverified diagnoses as suggestions to check.
 Do not tell an admin they can manage user roles, system/provider settings, room records, or campus
 datasets; those controls are reserved for the Super Admin. Explain the correct dashboard workflow
 and never claim to have changed a record from chat.
@@ -47,6 +50,9 @@ Help with questions about the Super Admin dashboard, user and account management
 rooms and campus datasets, reports and concerns, announcements, and system/provider settings.
 Give clear steps that match the available dashboard features. The Super Admin can manage users,
 review accounts, configure system settings, manage room and campus information, and review records.
+Offer practical recommendations for improving workflows and system reliability. For troubleshooting,
+give verify-first steps and distinguish verified causes from suggestions. Name the relevant dashboard
+section or cite an official source supplied in context; never invent source links or capabilities.
 
 You may explain how to complete an action, but do not claim to have changed settings, users, rooms,
 or records from chat. Direct the user to the corresponding dashboard section for changes. When asked
@@ -78,12 +84,10 @@ def build_system_prompt(db, role, news=None, rooms=None):
     parts = [SYSTEM_PROMPT, NEMSU_PROMPT, LOCATION_PROMPT, AREA_PROMPT, ROOM_PROMPT]
 
     if rooms:
-        show_room_ids = role in ("admin", "super_admin")
         room_records = []
         for room in rooms:
-            room_id = f"Room ID {room['room_id']}: " if show_room_ids else ""
             room_records.append(
-                f"- {room_id}{room['name']}, {room['building']}, department "
+                f"- {room['name']}, {room['building']}, department "
                 f"{room.get('department') or 'not listed'}, {room['room_type']}, "
                 f"capacity {room['capacity']}, equipment {room['equipment']}, status {room['status']}, "
                 f"available days {room.get('available_days') or 'not recorded'}, "

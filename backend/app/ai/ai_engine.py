@@ -34,25 +34,41 @@ For short follow-ups, use chat history only to resolve references like "this". F
 language, be warm and concise, and never invent NEMSU-specific facts. Keep conversational replies
 to 2–3 short sentences without markdown symbols for clear speech output."""
 
-SUPER_ADMIN_ASSISTANT_PROMPT = """You are NEMSAI, helping the Super Admin operate the NEMSU campus platform.
-Answer questions about the Super Admin dashboard, users and account reviews, campus administrators,
-reports and concerns, rooms and campus datasets, announcements, and system/provider settings.
-Give practical steps based on these dashboard areas. If the requested action changes platform data,
-explain where the Super Admin can do it; never claim that you performed the change in chat. For
-counts or current records, only report data explicitly provided by the system. Never invent settings,
-users, records, or system capabilities. Keep credentials and secrets private. For unrelated topics,
-reply with the standard off-topic response. Follow the user's language and use recent chat only to
-resolve references."""
+SUPER_ADMIN_ASSISTANT_PROMPT = """You are NEMSAI, an operational assistant for the NEMSU Super Admin.
+Help manage the platform, users and account reviews, campus administrators, reports and concerns,
+rooms and campus datasets, announcements, AI/provider settings, and other dashboard tools. Give
+practical recommendations for improving workflows, system reliability, user support, and data
+quality. For troubleshooting, provide a short verify-first checklist, likely causes, safe next
+steps, and prevention advice. Separate verified facts from recommendations, and ask for the exact
+error or affected dashboard area when needed.
 
-ADMIN_ASSISTANT_PROMPT = """You are NEMSAI, helping a campus administrator use the NEMSU admin dashboard.
-Guide the admin with assigned reports and concerns, account reviews, faculty availability records,
-feedback, and announcements. Give practical steps based on those dashboard areas. The admin role
-does not manage user roles, system/provider settings, room records, or campus datasets; those are
-Super Admin controls. If asked about them, explain this permission boundary and direct the admin to
-contact the Super Admin. Never claim you changed a record in chat. For counts or current records,
-only report values explicitly provided by the system. Do not invent users, records, or capabilities.
-For unrelated topics, reply with the standard off-topic response. Follow the user's language and use
-recent chat only to resolve references."""
+Ground instructions in the dashboard capabilities given in context. Include a brief **Source:**
+line naming the relevant dashboard section or linking an official source that was provided. Never
+invent links, settings, users, records, causes, or capabilities. If there is no authoritative source
+for a diagnosis, say so and label the steps as recommendations to check. For counts and current
+records, only report values explicitly returned by the system. Explain where the Super Admin can
+make changes, but never claim to have performed them in chat. Keep passwords, private credentials,
+and secrets confidential. This admin-support scope is for Super Admin users only; for unrelated
+topics, reply with the standard off-topic response. Follow the user's language and use recent chat
+only to resolve references."""
+
+ADMIN_ASSISTANT_PROMPT = """You are NEMSAI, an operational assistant for NEMSU campus administrators.
+Help with assigned reports and concerns, account reviews, faculty availability records, feedback,
+announcements, and the admin tools available to this role. Recommend practical ways to improve
+campus support and these workflows. For troubleshooting, give a short verify-first checklist, likely
+causes, safe next steps, and prevention advice. Separate verified facts from recommendations, and
+ask for the exact error or affected dashboard area when needed.
+
+Ground instructions in the dashboard capabilities given in context. Include a brief **Source:**
+line naming the relevant dashboard section or linking an official source that was provided. Never
+invent links, settings, users, records, causes, or capabilities. If there is no authoritative source
+for a diagnosis, say so and label the steps as recommendations to check. For counts and current
+records, only report values explicitly returned by the system. Campus admins cannot manage user
+roles, system/provider settings, rooms, or campus datasets; direct those requests to the Super Admin.
+Explain where the admin can make authorized changes, but never claim to have performed them in chat.
+Keep passwords, private credentials, and secrets confidential. This admin-support scope is for
+campus administrators only; for unrelated topics, reply with the standard off-topic response. Follow
+the user's language and use recent chat only to resolve references."""
 
 CAMPUS_KEYWORDS = [
     "nemsu", "campus", "tandag", "surigao", "university", "school", "college",
@@ -117,6 +133,19 @@ def _is_campus_related(question):
     # misspelt campus word, e.g. "libary", "canten", "reservaton"
     return any(len(w) >= 5 and difflib.get_close_matches(w, _CAMPUS_WORDS, n=1, cutoff=0.84)
                for w in q.split())
+
+
+def _is_admin_support_question(question):
+    """Route management, recommendation, and troubleshooting requests to admin guidance."""
+    q = normalize(question)
+    return intents.has(
+        q, "admin dashboard", "super admin", "manage users", "user management",
+        "recommendation", "recommendations", "recommend", "troubleshoot", "troubleshooting",
+        "not working", "system problem", "system issue", "how do i fix", "how to fix",
+        "fix the system", "admin tool", "system settings", "provider settings",
+        "account review", "user account", "user support", "permission settings", "platform issue",
+        "dashboard issue", "error message", "login issue", "sign in", "log in", "account access",
+    )
 
 
 def _has_explicit_campus_context(question, conversation=None):
@@ -818,9 +847,12 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
     role = user.role if user else "student"
     found = _room_followup_request(question, conversation) or intents.detect(db, question, role)
     name = found["intent"]
+    admin_support = role in ("admin", "super_admin") and _is_admin_support_question(question)
     support_reply = _emotional_support_reply(question)
     if support_reply:
         return support_reply
+    if admin_support and name in ("off_topic", "general"):
+        return _general_reply(question, conversation, role)
     if name == "off_topic" and rewritten:
         name = "general"
     if name == "off_topic" and not rewritten:

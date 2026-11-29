@@ -495,12 +495,8 @@ def retrieve_rooms(db: Session, question, limit=5):
 
 
 def _room_title(room, include_id=False):
-    name = (room.get("name") or "").strip()
-    room_id = str(room.get("room_id") or "").strip()
-    if include_id and room_id:
-        room_label = room_id if room_id.lower().startswith("room ") else f"Room {room_id}"
-        return f"{name} ({room_label})" if name else room_label
-    return name or "Room"
+    # Room IDs are internal directory keys and should never appear in chat answers.
+    return (room.get("name") or "").strip() or "Room"
 
 
 def room_location_reply(room, include_id=False):
