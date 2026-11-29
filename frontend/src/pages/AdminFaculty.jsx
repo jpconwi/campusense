@@ -34,7 +34,8 @@ export default function AdminFaculty() {
                 <td data-label="Review"><span className={"badge s-" + slug(r.review_status || "Approved")}>{r.review_status || "Approved"}</span>
                   {r.reviewed_at && <small className="muted">{r.reviewed_at}</small>}
                   {r.review_note && <small>{r.review_note}</small>}
-                  <small className="faculty-report-reviewer">Handled by: {r.reviewed_by || "-"}</small></td>
+                  <small className="faculty-report-reviewer">Handled by: {r.reviewed_by
+                    ? <a href={`mailto:${r.reviewed_by}`}>{r.reviewed_by}</a> : "-"}</small></td>
                 <td data-label="Availability"><span className={"badge s-" + slug(r.status)}>{r.status}</span></td>
                 <td data-label="Actions"><div className="faculty-report-actions"><a href={`/api/pdf/faculty/${r.id}`} target="_blank" rel="noopener noreferrer">PDF</a>
                 {r.review_status === "Pending" ? <div className="inline">

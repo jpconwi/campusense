@@ -291,9 +291,12 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
   const emailKey = ["reporter_email", "email", "requester_email"].find((key) => row[key] !== undefined);
   const details = columns.filter(([, key]) => !["id", "created_at", "status", "assigned_admin_email",
     nameKey, emailKey, "submitter_role"].includes(key) && row[key]);
-  return <article className={`record-card${row.record_kind === "concern" ? " report-concern-card" : ""}`}>
+  const isReservation = kind === "reservations";
+  const reviewDetails = isReservation ? details.filter(([, key]) => ["reviewed_by", "reviewed_at", "review_note"].includes(key)) : [];
+  const requestDetails = isReservation ? details.filter(([, key]) => !["reviewed_by", "reviewed_at", "review_note"].includes(key)) : details;
+  return <article className={`record-card${row.record_kind === "concern" ? " report-concern-card" : ""}${isReservation ? " reservation-record-card" : ""}`}>
     <div className="record-card-head">
-      <div><span className={`badge record-kind-badge ${row.record_kind === "concern" || kind === "concerns" ? "record-kind-concern" : "record-kind-problem"}`}>{row.record_kind === "concern" || kind === "concerns" ? "Concern" : "Problem"}</span><strong>{reference}</strong><DateCell value={row.created_at} /></div>
+      <div>{!isReservation && <span className={`badge record-kind-badge ${row.record_kind === "concern" || kind === "concerns" ? "record-kind-concern" : "record-kind-problem"}`}>{row.record_kind === "concern" || kind === "concerns" ? "Concern" : "Problem"}</span>}<strong>{reference}</strong><DateCell value={row.created_at} /></div>
       <span className={"badge s-" + slug(row.status)}>{row.status}</span>
     </div>
     <div className="record-card-person">
@@ -317,12 +320,17 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
       </span></div>}
       {row.ai.observations?.length > 0 && <div className="record-card-long"><b>Photo notes</b><span>{row.ai.observations.join(" · ")}</span></div>}
     </div>}
-    <div className="record-card-fields">
-      {details.map(([label, key]) => <div className={LONG_TEXT.includes(key) ? "record-card-long" : ""} key={key}>
+    <div className={`record-card-fields${isReservation ? " reservation-request-fields" : ""}`}>
+      {requestDetails.map(([label, key]) => <div className={LONG_TEXT.includes(key) || (isReservation && key === "additional_info") ? "record-card-long" : ""} key={key}>
         <b>{label}</b>
         <span>{key === "feedback_scope" ? scopeLabels[row[key]] || row[key] : row[key]}</span>
       </div>)}
     </div>
+    {reviewDetails.length > 0 && <div className="reservation-review-fields" aria-label="Review details">
+      {reviewDetails.map(([label, key]) => <div className={key === "review_note" ? "reservation-review-note" : ""} key={key}>
+        <b>{label}</b><span>{row[key]}</span>
+      </div>)}
+    </div>}
     {(kind === "concerns" || kind === "reports") && <div className="report-workflow-controls">
       <div><label>Assigned department or administrator</label><AssignmentForm row={row} kind={kind} assignees={assignees} onChanged={onChanged} /></div>
       <AdminUpdateForm row={row} kind={kind} onChanged={onChanged} />
@@ -724,7 +732,7 @@ export default function AdminList({ kind }) {
           })()}
         </>
       ) : (
-        <section className="record-card-list" aria-label={spec.title}>
+        <section className={`record-card-list${kind === "reservations" ? " reservation-record-list" : ""}`} aria-label={spec.title}>
           {rows.map((row) => <RecordCard key={row.id} row={row} columns={columns} kind={kind}
             spec={spec} statuses={visibleStatuses} assignees={assignees} onChanged={load} />)}
         </section>

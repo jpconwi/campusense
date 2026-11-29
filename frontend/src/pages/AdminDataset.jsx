@@ -465,7 +465,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
                         .map(([name, label]) => (
                           <div className={name === "equipment" ? "admin-room-detail-equipment" : ""} key={name}>
                             <dt>{label.split(" (")[0]}</dt>
-                            <dd>{r[name] || "-"}</dd>
+                            <dd>{r[name] || "Not set"}</dd>
                           </div>
                         ))}
                     </dl>

@@ -692,6 +692,32 @@ h2.page-title { letter-spacing: -.01em; }
 .report-card-actions form.inline select { min-width: 150px; max-width: 260px; }
 .report-card-detail { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .record-card-list, .admin-user-card-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; margin: 10px 0 22px; }
+.reservation-record-list { grid-template-columns: minmax(0, 1fr); }
+.record-card.reservation-record-card { padding: 18px 20px; }
+.reservation-record-card .record-card-person { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.reservation-record-card .record-card-person > strong { flex: 0 0 100%; }
+.reservation-record-card .record-card-person > a { font-size: .9rem; }
+.reservation-record-card .record-card-person > small { color: var(--muted); font-size: .82rem; }
+.reservation-record-card .reservation-request-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 18px; padding: 15px 0 12px; }
+.reservation-record-card .reservation-request-fields .record-card-long { grid-column: 1 / -1; }
+.reservation-review-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; margin: 0 0 12px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+.reservation-review-fields > div { display: grid; align-content: start; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.reservation-review-fields b { color: var(--muted); font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; }
+.reservation-review-fields span { font-size: .84rem; }
+.reservation-record-card .record-card-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; }
+.reservation-record-card .record-card-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.reservation-record-card .record-card-status label { color: var(--muted); font-size: .82rem; font-weight: 650; }
+.reservation-record-card .record-card-status form.inline { display: flex; align-items: center; gap: 7px; }
+.reservation-record-card .record-card-status select { min-width: 160px; max-width: 240px; }
+@media (max-width: 760px) {
+  .reservation-record-card .reservation-request-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 14px; }
+  .reservation-review-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reservation-review-fields .reservation-review-note { grid-column: 1 / -1; }
+  .reservation-record-card .record-card-footer { align-items: stretch; }
+  .reservation-record-card .record-card-status { width: 100%; }
+  .reservation-record-card .record-card-status form.inline { flex: 1; }
+  .reservation-record-card .record-card-status select { flex: 1; min-width: 0; max-width: none; }
+}
 .record-card { min-width: 0; padding: 17px 19px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 1px 2px rgba(21,22,58,.04); }
 .record-card h3 { margin: 3px 0 0; font-size: 1.45rem; color: var(--blue-deep); }
 .page > h3 { margin: 22px 0 8px; color: var(--blue-deep); }
@@ -868,13 +894,20 @@ h2.page-title { letter-spacing: -.01em; }
 .faculty-reports-table th:nth-child(2) { width: 17%; }
 .faculty-reports-table th:nth-child(3), .faculty-reports-table th:nth-child(4) { width: 8%; }
 .faculty-reports-table th:nth-child(5) { width: 13%; }
-.faculty-reports-table th:nth-child(6) { width: 17%; }
-.faculty-reports-table th:nth-child(7) { width: 9%; }
-.faculty-reports-table th:nth-child(8) { width: 12%; }
+.faculty-reports-table th:nth-child(6) { width: 16%; }
+.faculty-reports-table th:nth-child(7) { width: 12%; white-space: nowrap; overflow-wrap: normal; }
+.faculty-reports-table th:nth-child(8) { width: 10%; }
 .faculty-reports-table td { min-width: 0; overflow-wrap: anywhere; vertical-align: top; }
 .faculty-reports-table td[data-label="Faculty"] > strong { display: block; color: var(--blue-deep); }
 .faculty-reports-table td[data-label="Faculty"] > small, .faculty-reports-table td[data-label="Review"] > small { display: block; margin-top: 3px; font-size: .76rem; }
 .faculty-reports-table .faculty-report-id, .faculty-reports-table .faculty-report-reviewer { color: var(--muted); }
+.faculty-reports-table .faculty-report-reviewer a { color: inherit; overflow-wrap: anywhere; text-decoration: none; }
+.faculty-reports-table .faculty-report-reviewer a:hover { color: var(--blue); text-decoration: underline; }
+.faculty-reports-table td[data-label="Availability"] .badge { white-space: nowrap; }
+@media (min-width: 721px) {
+  .faculty-reports-table td[data-label="Absent"], .faculty-reports-table td[data-label="Return"],
+  .faculty-reports-table td[data-label="Submitted"] { white-space: nowrap; }
+}
 .faculty-report-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
 .faculty-report-actions .inline { flex-wrap: wrap; gap: 4px; }
 .faculty-report-actions .btn.small { margin: 0; padding: 6px 8px; font-size: .78rem; }
@@ -1920,34 +1953,44 @@ button.send:disabled { background: #c4d2df; box-shadow: none; }
 .admin-dataset-page .dataset-count { padding: 3px 8px; font-size: .72rem; }
 .admin-room-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 12px;
   width: 100%;
 }
 .admin-room-card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
   min-width: 0;
-  padding: 10px;
+  padding: 15px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 12px;
   background: #fff;
 }
-.admin-room-card-header { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+.admin-room-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-width: 0; }
 .admin-room-card-header > div:first-child { min-width: 0; }
-.admin-room-card-header h4 { color: var(--blue-deep); font-size: .82rem; overflow-wrap: anywhere; }
+.admin-room-card-header h4 { margin: 0 0 4px; color: var(--blue-deep); font-size: .96rem; overflow-wrap: anywhere; }
 .admin-room-card-header p,
-.admin-room-card-header small { display: block; color: var(--muted); font-size: .68rem; overflow-wrap: anywhere; }
-.admin-room-card .dataset-actions { display: flex; flex: none; gap: 4px; }
+.admin-room-card-header small { display: block; margin-top: 3px; color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
+.admin-room-card-header p { margin: 0; color: var(--muted); font-size: .84rem; overflow-wrap: anywhere; }
+.admin-room-card .dataset-actions { display: flex; flex: none; align-items: flex-start; gap: 6px; white-space: normal; }
+.admin-room-card .dataset-actions .btn + .btn { margin-left: 0; }
+.admin-room-card .dataset-actions .btn.small { min-height: 34px; padding: 6px 10px; font-size: .78rem; line-height: 1.2; }
 .admin-room-details {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px 8px;
-  margin-top: 8px;
+  gap: 12px 14px;
+  margin: 0;
 }
 .admin-room-details > div { min-width: 0; overflow-wrap: anywhere; }
-.admin-room-details dt { color: var(--muted); font-size: .62rem; font-weight: 700; text-transform: uppercase; }
-.admin-room-details dd { font-size: .7rem; }
+.admin-room-details dt { margin-bottom: 3px; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .025em; text-transform: uppercase; }
+.admin-room-details dd { margin: 0; font-size: .86rem; line-height: 1.4; }
 .admin-room-details .admin-room-detail-equipment { grid-column: 1 / -1; }
 @media (max-width: 520px) {
+  .admin-room-card { padding: 13px; }
+  .admin-room-card-header { flex-wrap: wrap; }
+  .admin-room-card .dataset-actions { width: 100%; }
+  .admin-room-card .dataset-actions .btn.small { flex: 0 0 auto; }
   .admin-room-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
