@@ -745,10 +745,12 @@ h2.page-title { letter-spacing: -.01em; }
 .admin-section-note { margin: -5px 0 12px; color: var(--muted); font-size: .9rem; }
 .admin-user-card-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
 .admin-user-card { min-width: 0; padding: 17px 19px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 1px 2px rgba(21,22,58,.04); }
+.admin-user-card-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .admin-user-card-head h3 { color: var(--blue-deep); font-family: var(--serif); font-size: 1.12rem; }
 .admin-user-card-head > div:first-child { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .admin-user-card-head > div:first-child h3 { overflow-wrap: break-word; }
-.admin-user-card-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.admin-user-card-badges { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; min-width: 0; }
+.admin-user-card-badges .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; }
 .admin-user-card-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 12px 0; }
 .admin-user-card-meta span { display: grid; gap: 3px; overflow-wrap: anywhere; }
 .admin-user-card-documents { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -787,8 +789,7 @@ h2.page-title { letter-spacing: -.01em; }
   .report-card-actions > div, .report-card-actions form.inline, .report-card-actions form.inline select { width: 100%; max-width: none; }
   .report-workflow-controls { grid-template-columns: 1fr; }
   .record-card, .admin-user-card { padding: 14px; }
-  .admin-user-card-head { flex-direction: column; }
-  .admin-user-card-badges { justify-content: flex-start; }
+  .admin-user-card-head { grid-template-columns: 1fr; }
   .admin-user-card .admin-user-actions { align-items: stretch; flex-direction: column; }
 }
 .table-wrap { border: 1px solid var(--line); border-radius: 12px; background: var(--card); }

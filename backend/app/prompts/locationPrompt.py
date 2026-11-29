@@ -26,7 +26,7 @@ OTHER_CAMPUSES = {
     "lianga": ("NEMSU Lianga Campus", "Lianga", 8.6339419, 126.0936177),
     "san miguel": ("NEMSU San Miguel Campus", "San Miguel", 8.9653061, 125.9600723),
     "cagwait": ("NEMSU Cagwait Campus", "Cagwait", 8.9152674, 126.3006748),
-    "marihatag": ("NEMSU Marihatag Extension Campus", "Marihatag", 8.8021993, 126.293691),
+    "marihatag": ("NEMSU Tandag Main Campus - Marihatag Extension", "Marihatag", 8.8021993, 126.293691),
 }
 
 
@@ -34,7 +34,11 @@ def other_campus_map(key):
     """(answer text, title, map url, embed url) for one of the other campuses."""
     title, town, lat, lng = OTHER_CAMPUSES[key]
     url, embed = _map_urls(lat, lng)
-    text = f"{title} is in {town}, Surigao del Sur, Philippines. Here is the map:"
+    if key == "marihatag":
+        text = ("NEMSU Tandag Main Campus also has an extension site in Marihatag, "
+                "Surigao del Sur, Philippines. Here is the map:")
+    else:
+        text = f"{title} is in {town}, Surigao del Sur, Philippines. Here is the map:"
     return text, title, url, embed
 
 
