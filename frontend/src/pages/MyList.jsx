@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, apiUrl, slug } from "../api.js";
 import RecordForm, { SuccessCard } from "../components/RecordForm.jsx";
@@ -211,7 +211,6 @@ export default function MyList({ kind, hideForm = false }) {
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [selectedRoom, setSelectedRoom] = useState(null);
   const [roomNotice, setRoomNotice] = useState(null);
-  const reservationFormRef = useRef(null);
   const combined = kind === "reports";
   const autoRefresh = combined || kind === "feedback";
   const pageTitle = kind === "feedback" ? (hideForm ? "My Feedback" : "Feedback & Suggestions") : "";
@@ -232,10 +231,13 @@ export default function MyList({ kind, hideForm = false }) {
   useEffect(() => { setData(null); setOpen(false); setResult(null); setQ(""); load(); }, [load]);
   useEffect(() => { if (data) document.title = `${pageTitle || data.spec.title} | NEMSU`; }, [data, pageTitle]);
   useEffect(() => {
-    if (kind === "reservations" && open && selectedRoom) {
-      reservationFormRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  }, [kind, open, selectedRoom]);
+    if (kind !== "reservations" || !open) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") { setOpen(false); setSelectedRoom(null); }
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [kind, open]);
   useEffect(() => {
     if (!autoRefresh) return undefined;
     const refreshWhenVisible = () => {
@@ -269,12 +271,8 @@ export default function MyList({ kind, hideForm = false }) {
       {!hideForm && kind !== "reservations" && <p><button className="btn" type="button" onClick={() => setOpen((o) => !o)}>
         {open ? "Close form" : combined ? "New report" : kind === "feedback" ? "New feedback or suggestion" : `New ${spec.form}`}
       </button></p>}
-      {!hideForm && open && (
-        <div className="card" ref={reservationFormRef} tabIndex={-1} style={{ marginTop: 14 }}>
-          {kind === "reservations" && <p><button className="btn ghost" type="button" onClick={() => {
-            setOpen(false);
-            setSelectedRoom(null);
-          }}>Close reservation form</button></p>}
+      {!hideForm && open && kind !== "reservations" && (
+        <div className="card" style={{ marginTop: 14 }}>
           {combined && <div style={{ maxWidth: 420, marginBottom: 14 }}>
             <label htmlFor="record-kind">Submit as</label>
             <select id="record-kind" value={formKind} onChange={(e) => setFormKind(e.target.value)}>
@@ -282,7 +280,6 @@ export default function MyList({ kind, hideForm = false }) {
               <option value="report">Problem &mdash; incident or safety/security issue</option>
             </select>
           </div>}
-          {selectedRoom && kind === "reservations" && <p className="muted">Selected room: <strong>{selectedRoom.name}</strong></p>}
           <RecordForm key={`${combined ? formKind : kind}-${selectedRoom?.name || ""}-${selectedRoom?.building || ""}-${selectedRoom?.floor || ""}`}
             kind={combined ? formKind : spec.form}
             prefill={selectedRoom && kind === "reservations" ? { facility: selectedRoom.name } : undefined}
@@ -391,6 +388,24 @@ export default function MyList({ kind, hideForm = false }) {
           <div className="system-modal-actions">
             <button className="btn" type="button" autoFocus onClick={() => setRoomNotice(null)}>Okay</button>
           </div>
+        </section>
+      </div>}
+      {kind === "reservations" && open && selectedRoom && <div className="system-modal-backdrop"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) { setOpen(false); setSelectedRoom(null); }
+        }}>
+        <section className="system-modal reservation-form-modal" role="dialog" aria-modal="true"
+          aria-labelledby="reservation-modal-title" onMouseDown={(event) => event.stopPropagation()}>
+          <div className="dataset-editor-modal-heading">
+            <h3 id="reservation-modal-title">Reserve this room</h3>
+            <button className="report-dialog-close" type="button" aria-label="Close reservation form"
+              onClick={() => { setOpen(false); setSelectedRoom(null); }}>×</button>
+          </div>
+          <p className="muted">{selectedRoom.name}{[selectedRoom.building, selectedRoom.floor].filter(Boolean).length
+            ? ` · ${[selectedRoom.building, selectedRoom.floor].filter(Boolean).join(" · ")}` : ""}</p>
+          <RecordForm key={`reservation-${selectedRoom.name}-${selectedRoom.building || ""}-${selectedRoom.floor || ""}`}
+            kind="reservation" prefill={{ facility: selectedRoom.name }} onSuccess={done} />
+          {result && <div style={{ marginTop: 12 }}><SuccessCard result={result} /><p className="desc">Reloading your list...</p></div>}
         </section>
       </div>}
       {selectedRecord && <UserReportDetails row={selectedRecord} onClose={() => setSelectedRecord(null)} />}
