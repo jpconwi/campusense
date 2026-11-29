@@ -1436,9 +1436,10 @@ CAMPUS_FIELDS = [["topic", "Topic", True], ["keywords", "Keywords (use ; between
 
 @router.get("/rooms")
 def rooms(page: int = Query(1, ge=1), page_size: int = Query(100, ge=1, le=250),
-          search: str = "", department: str = "",
+          search: str = "", department: str = "", building: str = "",
           _me: CurrentUser = Depends(super_admin_required), db: Session = Depends(get_db)):
-    rows, total = room_service.list_rooms_page(db, page, page_size, search[:120], department[:120])
+    rows, total = room_service.list_rooms_page(
+        db, page, page_size, search[:120], department[:120], building[:120])
     fields = [field.copy() for field in ROOM_FIELDS]
     department_options = room_service.list_department_options(db)
     next(field for field in fields if field[0] == "department")[4] = department_options

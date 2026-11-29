@@ -29,6 +29,7 @@ TANDAG_DEPARTMENTS = [
     ("GS", "Graduate Studies"),
 ]
 TANDAG_BUILDINGS = [
+    "ICT",
     "ICT Building",
     "CITE",
     "CBM",
@@ -87,7 +88,7 @@ def list_building_options(db: Session):
     return options
 
 
-def list_rooms_page(db: Session, page=1, page_size=100, search="", department=""):
+def list_rooms_page(db: Session, page=1, page_size=100, search="", department="", building=""):
     query = select(Room)
     if department:
         selected = department.strip().casefold()
@@ -95,7 +96,17 @@ def list_rooms_page(db: Session, page=1, page_size=100, search="", department=""
         for code, name in TANDAG_DEPARTMENTS:
             if selected in {code.casefold(), name.casefold()}:
                 aliases.update((code.casefold(), name.casefold()))
-        query = query.where(func.lower(func.trim(Room.department)).in_(aliases))
+        # Numbered units (for example CAS1) belong under their base department.
+        department_matches = [func.lower(func.trim(Room.department)).in_(aliases),
+                              func.lower(func.trim(Room.building)).in_(aliases)]
+        department_matches.extend(
+            func.lower(func.trim(column)).like(f"{alias}%")
+            for column in (Room.department, Room.building)
+            for alias in aliases
+        )
+        query = query.where(or_(*department_matches))
+    if building:
+        query = query.where(func.lower(func.trim(Room.building)) == building.strip().casefold())
     if search:
         term = f"%{search.strip().lower()}%"
         query = query.where(or_(*(func.lower(cast(getattr(Room, field), String)).like(term)

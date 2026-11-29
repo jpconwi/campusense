@@ -12,6 +12,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
   const [editorOpen, setEditorOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState("");
+  const [building, setBuilding] = useState("");
   const [page, setPage] = useState(1);
 
   const load = useCallback(() => {
@@ -20,12 +21,13 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
       params.set("page", String(page)); params.set("page_size", "100");
       if (search.trim()) params.set("search", search.trim());
       if (department) params.set("department", department);
+      if (building) params.set("building", building);
     }
     const query = params.toString();
     const suffix = query ? `?${query}` : "";
     api(`/api/admin/${kind}${suffix}`).then(setData).catch(() => {});
-  }, [kind, page, search, department]);
-  useEffect(() => { setData(null); setValues({}); setEditing(null); setEditorOpen(false); setSearch(""); setDepartment(""); setPage(1); }, [kind]);
+  }, [kind, page, search, department, building]);
+  useEffect(() => { setData(null); setValues({}); setEditing(null); setEditorOpen(false); setSearch(""); setDepartment(""); setBuilding(""); setPage(1); }, [kind]);
   useEffect(() => { const timer = setTimeout(load, kind === "rooms" ? 250 : 0); return () => clearTimeout(timer); }, [load, kind]);
   useEffect(() => {
     if (data) document.title = `${tabs ? "Campus Data" : data.title} | NEMSU`;
@@ -299,7 +301,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
             </div>
             <span className="dataset-count">{kind === "rooms" ? data.pagination?.total ?? rows.length : `${visibleRows.length} of ${rows.length}`}</span>
           </div>
-          <div className="dataset-toolbar">
+          <div className={`dataset-toolbar${kind === "rooms" ? " dataset-room-filters" : ""}`}>
             {kind === "rooms" && <label className="dataset-department-filter">
               <span className="sr-only">Filter rooms by department</span>
               <select value={department} onChange={(event) => { setDepartment(event.target.value); setPage(1); }}>
@@ -309,15 +311,24 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
                 ))}
               </select>
             </label>}
+            {kind === "rooms" && <label className="dataset-department-filter">
+              <span className="sr-only">Filter rooms by building</span>
+              <select value={building} onChange={(event) => { setBuilding(event.target.value); setPage(1); }}>
+                <option value="">All buildings</option>
+                {(data.building_options || []).map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>}
             <label className="dataset-search">
               <span className="sr-only">{kind === "rooms" ? "Search rooms" : "Search campus information"}</span>
               <input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }}
                 placeholder={kind === "rooms" ? "Search room name or ID..." : "Search topics, keywords, or answers..."} />
             </label>
-            {(search || department) && <button className="btn secondary dataset-clear" type="button"
-              onClick={() => { setSearch(""); setDepartment(""); setPage(1); }}>Clear filters</button>}
+            {(search || department || building) && <button className="btn secondary dataset-clear" type="button"
+              onClick={() => { setSearch(""); setDepartment(""); setBuilding(""); setPage(1); }}>Clear filters</button>}
           </div>
-          {rows.length === 0 ? <p className="empty">{kind === "rooms" && (search || department)
+          {rows.length === 0 ? <p className="empty">{kind === "rooms" && (search || department || building)
             ? "No rooms match these filters." : empty}</p>
             : visibleRows.length === 0 ? <p className="empty">No entries match this search.</p>
               : kind === "rooms" ? <div className="admin-room-grid">
