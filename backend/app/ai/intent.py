@@ -476,7 +476,7 @@ ACCURACY_ASK = ["how accurate are you", "how accurate is this", "are you accurat
 SYSTEM_WORDS = ["this system", "ni nga system", "ning system", "kini nga system", "ito nga system",
                 "system na ito", "this website", "this app", "this chatbot", "this bot", "nemsai"]
 SYSTEM_ASK = ["para asa", "para saan", "what is", "whats", "what does", "unsa", "ano", "purpose",
-              "gamit", "used for", "for what"]
+              "gamit", "used for", "for what", "uses of", "other uses", "what can", "what else can"]
 THANKS = ["thanks", "thank you", "thank u", "salamat", "maraming salamat", "daghang salamat",
           "salamat kaayo", "ty", "thanks po", "salamat po"]
 HOURS_WORDS = ["open", "opened", "opening", "close", "closed", "closing", "abri", "abli", "abre",

@@ -25,13 +25,13 @@ or a mix, with slang, typos, abbreviations and emojis. Preserve the exact reques
 all student-provided details; never add a name, ID, campus, symptom, cause, or reporting action the
 student did not provide. Translate non-English text into clear, natural English without answering.
 
-Voice transcription can turn local speech into random English words, names, or broken syllables.
-When a message looks garbled, silently try reading it phonetically: ignore misleading English
+Voice transcription and informal typing can turn local-language words into misleading text or broken
+syllables. When a message looks garbled, silently try reading it phonetically: ignore misleading English
 meanings, re-segment or join syllables into plausible Bisaya, Tagalog, or mixed words,
 and use conversation and campus context to check the interpretation. Sound shifts can include
 th/d to d/r, uh/a, oo/u, ee/i, f/p, and v/b. Only rewrite it as a request when the intended meaning
 is reasonably clear; never invent an intent from arbitrary sounds. If it remains undecipherable,
-return kind "unclear" and English "The voice message was unclear; ask the person to repeat it or type it."
+return kind "unclear" and English "The message was unclear; ask the person to rephrase it or add a little context."
 
 Return ONLY one JSON object, nothing else:
 {"kind": "campus" | "smalltalk" | "offtopic" | "unclear", "english": "<what the person wants, as one clear English message>"}

@@ -293,11 +293,12 @@ def _greeting(role):
     return response.message(texts.en(key))
 
 
-def _unclear_voice_reply(lang):
+def _unclear_message_reply(lang):
     if lang == "tl":
-        return response.message("Pasensya na, hindi ko masyadong naintindihan ang mensahe. Maaari mo ba itong ulitin o i-type?")
-    # Unknown or garbled speech in Tandag is most often Cebuano/Bisaya.
-    return response.message("Pasensya na, murag nag-garble ang audio ug wala kaayo nako masabti. Pwede nimo usbon og sulti o i-type na lang?")
+        return response.message("Pasensya na, hindi ko naintindihan ang mensahe. Maaari mo bang sabihin sa ibang paraan o dagdagan ng kaunting detalye?")
+    if lang == "ceb":
+        return response.message("Pasayloa ko, wala nako masabti ang imong mensahe. Pwede nimo isulti sa laing paagi o dugangan og gamayng detalye?")
+    return response.message("Sorry, I didn't understand that. Could you rephrase it or add a little context?")
 
 
 def _smalltalk_reply(question, lang, conversation=None):
@@ -827,7 +828,7 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         if view and view["kind"] == "smalltalk":
             return _smalltalk_reply(question, lang, conversation)
         if view and view["kind"] == "unclear":
-            return _unclear_voice_reply(lang)
+            return _unclear_message_reply(lang)
         if view and view["kind"] == "campus":
             if normalize(view["english"]) != normalized:
                 return _answer(db, view["english"], user, earlier, lang,
@@ -836,7 +837,7 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         elif view and view["kind"] == "offtopic":
             return response.message(texts.en("off_topic"))
         else:
-            return _unclear_voice_reply(lang)
+            return _unclear_message_reply(lang)
     if name == "current_day":
         philippine_time = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=8)))
         date_text = philippine_time.strftime("%A, %B %d, %Y").replace(" 0", " ")
@@ -1140,9 +1141,8 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
     # unrelated NEMSU links to grief, tutoring, or other general questions.
     related = (_is_campus_related(question)
                or _has_explicit_campus_context(question, conversation))
-    # Classify unclear and casual speech before applying the campus scope guard. STT can
-    # garble local-language audio into plausible-looking English, so lack of campus keywords
-    # alone is not enough to reject a message.
+    # Classify unclear and casual messages before applying the campus scope guard. Ambiguous
+    # wording in any language should not be rejected based only on missing campus keywords.
     if not rewritten:
         view = understand.rewrite(question, earlier, ask_model, conversation=conversation)
         if view and view["kind"] == "campus" and normalize(view["english"]) != normalize(question):
@@ -1151,13 +1151,13 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         if view and view["kind"] == "smalltalk":
             return _smalltalk_reply(question, lang, conversation)
         if view and view["kind"] == "unclear":
-            return _unclear_voice_reply(lang)
+            return _unclear_message_reply(lang)
         if view and view["kind"] == "offtopic":
             return response.message(texts.en("off_topic"))
         if view and view["kind"] == "campus":
             related = True
     if not related:
-        return _unclear_voice_reply(lang)
+        return _unclear_message_reply(lang)
 
     # ---- Optional retrieved campus dataset context (website collection is disabled).
     # Only supplied campus datasets and operational records may ground NEMSU-specific answers.
