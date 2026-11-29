@@ -860,6 +860,30 @@ h2.page-title { letter-spacing: -.01em; }
 .data-table th, .data-table td { padding: 8px 9px; }
 .data-table td.when { white-space: nowrap; }
 .data-table td.when small { font-size: .78rem; }
+.faculty-reports-page { width: 100%; max-width: none; }
+.faculty-reports-wrap { width: 100%; max-width: 100%; overflow-x: hidden; }
+.faculty-reports-table { width: 100%; min-width: 0; table-layout: fixed; font-size: .84rem; }
+.faculty-reports-table th { white-space: normal; overflow-wrap: anywhere; }
+.faculty-reports-table th:nth-child(1) { width: 16%; }
+.faculty-reports-table th:nth-child(2) { width: 17%; }
+.faculty-reports-table th:nth-child(3), .faculty-reports-table th:nth-child(4) { width: 8%; }
+.faculty-reports-table th:nth-child(5) { width: 13%; }
+.faculty-reports-table th:nth-child(6) { width: 17%; }
+.faculty-reports-table th:nth-child(7) { width: 9%; }
+.faculty-reports-table th:nth-child(8) { width: 12%; }
+.faculty-reports-table td { min-width: 0; overflow-wrap: anywhere; vertical-align: top; }
+.faculty-reports-table td[data-label="Faculty"] > strong { display: block; color: var(--blue-deep); }
+.faculty-reports-table td[data-label="Faculty"] > small, .faculty-reports-table td[data-label="Review"] > small { display: block; margin-top: 3px; font-size: .76rem; }
+.faculty-reports-table .faculty-report-id, .faculty-reports-table .faculty-report-reviewer { color: var(--muted); }
+.faculty-report-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
+.faculty-report-actions .inline { flex-wrap: wrap; gap: 4px; }
+.faculty-report-actions .btn.small { margin: 0; padding: 6px 8px; font-size: .78rem; }
+@media (max-width: 720px) {
+  .faculty-reports-table td[data-label="Faculty"], .faculty-reports-table td[data-label="Review"] { display: block; text-align: left; }
+  .faculty-reports-table td[data-label="Faculty"]::before, .faculty-reports-table td[data-label="Review"]::before { display: block; max-width: none; margin-bottom: 4px; }
+  .faculty-reports-table td[data-label="Actions"] { display: block; text-align: left; }
+  .faculty-report-actions { align-items: center; }
+}
 .admin-users-table { width: 100%; min-width: 0; table-layout: fixed; }
 .admin-users-table th { white-space: normal; overflow-wrap: anywhere; }
 .admin-users-table th:nth-child(1), .admin-users-table td:nth-child(1) { width: 9%; }
