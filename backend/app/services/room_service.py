@@ -87,8 +87,15 @@ def list_building_options(db: Session):
     return options
 
 
-def list_rooms_page(db: Session, page=1, page_size=100, search=""):
+def list_rooms_page(db: Session, page=1, page_size=100, search="", department=""):
     query = select(Room)
+    if department:
+        selected = department.strip().casefold()
+        aliases = {selected}
+        for code, name in TANDAG_DEPARTMENTS:
+            if selected in {code.casefold(), name.casefold()}:
+                aliases.update((code.casefold(), name.casefold()))
+        query = query.where(func.lower(func.trim(Room.department)).in_(aliases))
     if search:
         term = f"%{search.strip().lower()}%"
         query = query.where(or_(*(func.lower(cast(getattr(Room, field), String)).like(term)
@@ -424,6 +431,16 @@ _ROOM_RETRIEVAL_STOPWORDS = {
 }
 _ROOM_SYNONYMS = {
     "labs": {"lab", "laboratory"}, "lab": {"laboratory"}, "laboratories": {"laboratory", "lab"},
+    "restroom": {"restrooms", "comfort", "cr", "toilet", "washroom", "bathroom"},
+    "restrooms": {"restroom", "comfort", "cr", "toilet", "washroom", "bathroom"},
+    "comfort": {"restroom", "restrooms", "cr", "toilet", "washroom", "bathroom"},
+    "cr": {"restroom", "restrooms", "comfort", "toilet", "washroom", "bathroom"},
+    "toilet": {"toilets", "restroom", "restrooms", "comfort", "cr", "washroom", "bathroom"},
+    "toilets": {"toilet", "restroom", "restrooms", "comfort", "cr", "washroom", "bathroom"},
+    "washroom": {"restroom", "restrooms", "comfort", "cr", "toilet", "bathroom"},
+    "washrooms": {"restroom", "restrooms", "comfort", "cr", "toilet", "bathroom"},
+    "bathroom": {"bathrooms", "restroom", "restrooms", "comfort", "cr", "toilet", "washroom"},
+    "bathrooms": {"bathroom", "restroom", "restrooms", "comfort", "cr", "toilet", "washroom"},
     "computers": {"computer", "pcs", "pc"}, "computer": {"computers", "pcs"},
     "projectors": {"projector"}, "projector": {"projectors"}, "ac": {"air conditioning", "aircon"},
     "aircon": {"ac", "air conditioning"}, "air": {"aircon", "ac"},

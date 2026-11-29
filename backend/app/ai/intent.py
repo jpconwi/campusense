@@ -248,7 +248,10 @@ def rooms_request(q, original):
     """Room listing and count questions, such as 'how many rooms are recorded?'"""
     if _looks_like_form(q) or room_service.extract_room_code(original):
         return None
-    if not has(q, "room", "rooms", "classroom", "classrooms"):
+    restroom_terms = ("restroom", "restrooms", "comfort room", "comfort rooms", "cr",
+                      "toilet", "toilets", "washroom", "washrooms", "bathroom", "bathrooms")
+    is_restroom = has(q, *restroom_terms)
+    if not has(q, "room", "rooms", "classroom", "classrooms") and not is_restroom:
         return None
     count = has(q, "how many", "pila", "kabuok", "ka daghan", "count", "number", "total")
     if not count and not has(q, "available", "availability", "vacant", "free", "list", "show", "what",
@@ -256,6 +259,7 @@ def rooms_request(q, original):
         return None
     return {"words": q.split(),
             "count": count,
+            "category": "restroom" if is_restroom else None,
             "available": has(q, "available", "availability", "vacant", "free",
                              "open", "unoccupied")}
 

@@ -995,6 +995,13 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
                 matched_rooms = room_service.filter_rooms(room_service.list_rooms(db), words)
                 total = len(matched_rooms)
                 scope = " ".join(words).upper()
+                if found.get("category") == "restroom":
+                    if not total:
+                        return _data("I don't have any restroom or comfort-room locations recorded in NEMSAI's room directory yet.")
+                    return _data(
+                        f"There {'is' if total == 1 else 'are'} **{total} restroom location{'s' if total != 1 else ''} "
+                        "recorded in NEMSAI's room directory. This counts recorded locations only."
+                    )
                 if not total:
                     return _data(f"I couldn't find any room records matching **{scope}** in NEMSAI's room database.")
                 by_type = {}

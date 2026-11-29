@@ -1421,6 +1421,7 @@ def registration_help_resolve(message_id: int, _me: CurrentUser = Depends(super_
 
 # ------------------------------------------------------ rooms / campus
 ROOM_FIELDS = [["room_id", "Room ID", True], ["name", "Name", True],
+               ["department", "Department", False, "select", []],
                ["building", "Building", False, "select", []],
                ["floor", "Floor", False, "select", ["1st floor", "2nd floor", "3rd floor"]],
                ["room_type", "Type", False, "select", ["Classroom", "Computer Laboratory", "Laboratory", "Lecture Hall", "Office", "Conference Room", "Other"]],
@@ -1435,16 +1436,19 @@ CAMPUS_FIELDS = [["topic", "Topic", True], ["keywords", "Keywords (use ; between
 
 @router.get("/rooms")
 def rooms(page: int = Query(1, ge=1), page_size: int = Query(100, ge=1, le=250),
-          search: str = "",
+          search: str = "", department: str = "",
           _me: CurrentUser = Depends(super_admin_required), db: Session = Depends(get_db)):
-    rows, total = room_service.list_rooms_page(db, page, page_size, search[:120])
+    rows, total = room_service.list_rooms_page(db, page, page_size, search[:120], department[:120])
     fields = [field.copy() for field in ROOM_FIELDS]
+    department_options = room_service.list_department_options(db)
+    next(field for field in fields if field[0] == "department")[4] = department_options
     building_options = room_service.list_building_options(db)
     next(field for field in fields if field[0] == "building")[4] = building_options
     return {"title": "Rooms", "fields": fields, "rows": rows,
             "pagination": {"page": page, "page_size": page_size, "total": total,
                            "pages": max(1, (total + page_size - 1) // page_size)},
             "building_options": building_options,
+            "department_options": department_options,
             "empty": "No rooms yet. Add the real rooms so the AI never has to guess."}
 
 
