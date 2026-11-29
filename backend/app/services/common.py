@@ -147,11 +147,15 @@ def inside_nemsu_tandag(latitude, longitude):
 # Approximate Marihatag extension area around the user-provided R72V+VFW pin.
 # Keep in sync with frontend/src/components/campusBoundary.js.
 NEMSU_MARIHATAG_BOUNDARY = (
-    (8.80258, 126.29312),
-    (8.80248, 126.29330),
-    (8.80205, 126.29328),
-    (8.80199, 126.29313),
-    (8.80210, 126.29300),
+    (8.80258, 126.29337),
+    (8.80248, 126.29366),
+    (8.80232, 126.29365),
+    (8.80203, 126.29353),
+    (8.80190, 126.29349),
+    (8.80199, 126.29334),
+    (8.80200, 126.29310),
+    (8.80229, 126.29308),
+    (8.80242, 126.29325),
 )
 
 
