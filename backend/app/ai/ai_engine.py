@@ -537,6 +537,10 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         return response.message(texts.en("emoji_only"))
     normalized = normalize(question)
     role = user.role if user else "student"
+    if (lang == "ceb"
+            and intents.has(normalized, "saimong pag bisaya", "imong pag bisaya", "pag bisaya nako")):
+        return response.message(
+            "Pasayloa ko. Sulayan nako paggamit og mas sayon nga Bisaya. Pwede sab ko motubag sa English o Tagalog.")
     truth_followup = _verify_campus_followup(db, question, user, conversation, lang)
     if truth_followup is not None:
         return truth_followup
@@ -544,6 +548,25 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
                                 if m.get("role") == "ai" and m.get("text")), "")
     recent_user_for_admin = next((normalize(m.get("text", "")) for m in reversed(conversation or [])
                                   if m.get("role") == "user" and m.get("text")), "")
+    if (intents.has(recent_ai_for_admin, "vice president", "vice presidents", "vice-presidential")
+            and normalized):
+        for row in campus_service.list_info(db):
+            if not row["topic"].startswith("Directory:"):
+                continue
+            person_name = row["topic"].removeprefix("Directory:").strip()
+            surname = normalize(person_name).split()[-1] if person_name else ""
+            if len(surname) < 4 or not intents.has(normalized, surname):
+                continue
+            person = knowledge_service.directory_lookup(db, person_name)
+            if person and not person.get("matches"):
+                designation = person["designation"]
+                if lang == "ceb":
+                    return response.message(
+                        f"Dili. Si {person['name']} kay gilista nga {designation} sa NEMSU directory. "
+                        "Wala siya gilista isip vice president.")
+                return _data(
+                    f"No. {person['name']} is listed as {designation} in the NEMSU University Directory, "
+                    "not as a vice president.")
     if (intents.has(recent_ai_for_admin, "vice president", "vice presidents", "vice-president")
             and intents.has(recent_ai_for_admin, "wala ko makita", "couldn't find", "not available",
                             "can't verify", "cannot verify")

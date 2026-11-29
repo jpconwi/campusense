@@ -135,7 +135,10 @@ TO_ENGLISH = ("Translate the user's message into English. It is a question to a 
               "codes and acronyms unchanged.")
 FROM_ENGLISH = ("Translate the following chat reply into natural {language}, matching the person's "
                 "message: \"{sample}\". Use everyday wording, not a word-for-word translation. "
-                "For Bisaya, use Cebuano/Bisaya and do not switch to Tagalog. Keep official names, "
+                "For Bisaya, use simple, everyday Cebuano as spoken in Mindanao. Do not switch to "
+                "Tagalog or use stiff/formal wording. Keep official names, job titles, and technical "
+                "terms in English when that is clearer than a forced translation. Do not add greetings, "
+                "offers, explanations, or facts that are not in the original reply. "
                 "room codes, acronyms, numbers, line breaks, URLs and markdown links exactly as they are. "
                 "Output ONLY the translation.")
 MAX_TRANSLATE = 4000
