@@ -698,6 +698,15 @@ h2.page-title { letter-spacing: -.01em; }
 .reservation-record-card .record-card-person > strong { flex: 0 0 100%; }
 .reservation-record-card .record-card-person > a { font-size: .9rem; }
 .reservation-record-card .record-card-person > small { color: var(--muted); font-size: .82rem; }
+.reservation-card-quick { display: grid; grid-template-columns: minmax(150px, .7fr) minmax(0, 1.3fr); gap: 12px 20px; padding: 12px 0; }
+.reservation-card-quick > div { display: grid; align-content: start; gap: 3px; min-width: 0; }
+.reservation-card-quick b { color: var(--muted); font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; }
+.reservation-card-quick span { overflow-wrap: anywhere; }
+.reservation-card-details { padding: 10px 0 0; border-top: 1px solid var(--line); }
+.reservation-card-details summary { width: fit-content; color: var(--blue-deep); font-size: .86rem; font-weight: 700; cursor: pointer; }
+.reservation-card-details[open] summary { margin-bottom: 10px; }
+.reservation-record-card .reservation-card-details .reservation-request-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; padding: 0 0 12px; }
+.reservation-card-details .reservation-review-fields { margin-bottom: 0; }
 .reservation-record-card .reservation-request-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 18px; padding: 15px 0 12px; }
 .reservation-record-card .reservation-request-fields .record-card-long { grid-column: 1 / -1; }
 .reservation-review-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; margin: 0 0 12px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
@@ -891,12 +900,12 @@ h2.page-title { letter-spacing: -.01em; }
 .faculty-reports-table { width: 100%; min-width: 0; table-layout: fixed; font-size: .84rem; }
 .faculty-reports-table th { white-space: normal; overflow-wrap: anywhere; }
 .faculty-reports-table th:nth-child(1) { width: 16%; }
-.faculty-reports-table th:nth-child(2) { width: 16%; }
-.faculty-reports-table th:nth-child(3), .faculty-reports-table th:nth-child(4) { width: 9%; }
+.faculty-reports-table th:nth-child(2) { width: 15%; }
+.faculty-reports-table th:nth-child(3), .faculty-reports-table th:nth-child(4) { width: 10%; }
 .faculty-reports-table th:nth-child(5) { width: 12%; }
 .faculty-reports-table th:nth-child(6) { width: 16%; }
 .faculty-reports-table th:nth-child(7) { width: 12%; white-space: nowrap; overflow-wrap: normal; }
-.faculty-reports-table th:nth-child(8) { width: 10%; }
+.faculty-reports-table th:nth-child(8) { width: 9%; }
 .faculty-reports-table td { min-width: 0; overflow-wrap: anywhere; vertical-align: top; }
 .faculty-reports-table td[data-label="Faculty"] > strong { display: block; color: var(--blue-deep); }
 .faculty-reports-table td[data-label="Faculty"] > small, .faculty-reports-table td[data-label="Review"] > small { display: block; margin-top: 3px; font-size: .76rem; }
@@ -904,7 +913,7 @@ h2.page-title { letter-spacing: -.01em; }
 .faculty-reports-table .faculty-report-reviewer a { color: inherit; overflow-wrap: anywhere; text-decoration: none; }
 .faculty-reports-table .faculty-report-reviewer a:hover { color: var(--blue); text-decoration: underline; }
 .faculty-reports-table td[data-label="Availability"] .badge { white-space: nowrap; }
-.faculty-reports-table td.faculty-report-date { white-space: nowrap; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.faculty-reports-table td.faculty-report-date { white-space: nowrap; font-size: .78rem; font-variant-numeric: tabular-nums; }
 .faculty-report-date-time { display: block; font-variant-numeric: tabular-nums; }
 .faculty-report-date-time > span { display: block; }
 .faculty-report-date-time > span + span { margin-top: 3px; color: var(--muted); font-size: .92em; }

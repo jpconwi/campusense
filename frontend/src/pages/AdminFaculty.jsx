@@ -30,8 +30,8 @@ export default function AdminFaculty() {
               <tr key={r.id}>
                 <td data-label="Faculty"><strong>{r.instructor}</strong><small className="faculty-report-id">#{padId(r.id)}</small><small>{r.instructor_email}</small></td>
                 <td className="desc" data-label="Reason">{r.reason}</td>
-                <td className="faculty-report-date" data-label="Absent">{r.start_date}</td>
-                <td className="faculty-report-date" data-label="Return">{r.expected_return}</td>
+                <td className="faculty-report-date" data-label="Absent"><ShortDateCell value={r.start_date} /></td>
+                <td className="faculty-report-date" data-label="Return"><ShortDateCell value={r.expected_return} /></td>
                 <td data-label="Submitted"><DateTimeCell value={r.submitted_at} /></td>
                 <td data-label="Review"><span className={"badge s-" + slug(r.review_status || "Approved")}>{r.review_status || "Approved"}</span>
                   {r.reviewed_at && <small className="muted"><DateTimeCell value={r.reviewed_at} /></small>}
@@ -55,5 +55,17 @@ export default function AdminFaculty() {
 
 function DateTimeCell({ value }) {
   const [date, ...time] = String(value || "").split(" ");
-  return <span className="faculty-report-date-time"><span>{date}</span>{time.length > 0 && <span>{time.join(" ")}</span>}</span>;
+  return <span className="faculty-report-date-time"><span>{formatFacultyDate(date)}</span>{time.length > 0 && <span>{time.join(" ")}</span>}</span>;
+}
+
+function ShortDateCell({ value }) {
+  return formatFacultyDate(value);
+}
+
+function formatFacultyDate(value) {
+  const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return value || "-";
+  const [, year, month, day] = match;
+  return new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
+    .format(new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))));
 }

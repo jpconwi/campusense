@@ -294,6 +294,7 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
   const isReservation = kind === "reservations";
   const reviewDetails = isReservation ? details.filter(([, key]) => ["reviewed_by", "reviewed_at", "review_note"].includes(key)) : [];
   const requestDetails = isReservation ? details.filter(([, key]) => !["reviewed_by", "reviewed_at", "review_note"].includes(key)) : details;
+  const extraReservationDetails = requestDetails.filter(([, key]) => !["facility", "reservation_date", "time_range"].includes(key));
   return <article className={`record-card${row.record_kind === "concern" ? " report-concern-card" : ""}${isReservation ? " reservation-record-card" : ""}`}>
     <div className="record-card-head">
       <div>{!isReservation && <span className={`badge record-kind-badge ${row.record_kind === "concern" || kind === "concerns" ? "record-kind-concern" : "record-kind-problem"}`}>{row.record_kind === "concern" || kind === "concerns" ? "Concern" : "Problem"}</span>}<strong>{reference}</strong><DateCell value={row.created_at} /></div>
@@ -320,15 +321,25 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
       </span></div>}
       {row.ai.observations?.length > 0 && <div className="record-card-long"><b>Photo notes</b><span>{row.ai.observations.join(" · ")}</span></div>}
     </div>}
-    <div className={`record-card-fields${isReservation ? " reservation-request-fields" : ""}`}>
-      {requestDetails.map(([label, key]) => <div className={LONG_TEXT.includes(key) || (isReservation && key === "additional_info") ? "record-card-long" : ""} key={key}>
-        <b>{label}</b>
-        <span>{key === "feedback_scope" ? scopeLabels[row[key]] || row[key] : row[key]}</span>
-      </div>)}
-    </div>
-    {reviewDetails.length > 0 && <div className="reservation-review-fields" aria-label="Review details">
-      {reviewDetails.map(([label, key]) => <div className={key === "review_note" ? "reservation-review-note" : ""} key={key}>
-        <b>{label}</b><span>{row[key]}</span>
+    {isReservation && <div className="reservation-card-quick">
+      <div><b>Room</b><span>{row.facility || "Not specified"}</span></div>
+      <div><b>Date and time</b><span>{row.reservation_date || "Date not set"}{row.time_range ? ` · ${row.time_range}` : ""}</span></div>
+    </div>}
+    {isReservation ? (extraReservationDetails.length > 0 || reviewDetails.length > 0) && <details className="reservation-card-details">
+      <summary>See details</summary>
+      {extraReservationDetails.length > 0 && <div className="record-card-fields reservation-request-fields">
+        {extraReservationDetails.map(([label, key]) => <div className={LONG_TEXT.includes(key) ? "record-card-long" : ""} key={key}>
+          <b>{label}</b><span>{row[key]}</span>
+        </div>)}
+      </div>}
+      {reviewDetails.length > 0 && <div className="reservation-review-fields" aria-label="Review details">
+        {reviewDetails.map(([label, key]) => <div className={key === "review_note" ? "reservation-review-note" : ""} key={key}>
+          <b>{label}</b><span>{row[key]}</span>
+        </div>)}
+      </div>}
+    </details> : <div className="record-card-fields">
+      {requestDetails.map(([label, key]) => <div className={LONG_TEXT.includes(key) ? "record-card-long" : ""} key={key}>
+        <b>{label}</b><span>{key === "feedback_scope" ? scopeLabels[row[key]] || row[key] : row[key]}</span>
       </div>)}
     </div>}
     {(kind === "concerns" || kind === "reports") && <div className="report-workflow-controls">
