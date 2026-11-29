@@ -3,6 +3,38 @@ import { api } from "../api.js";
 import { useAuth } from "../auth.jsx";
 import { Loading } from "../components/Ui.jsx";
 
+function normalizeRoomDays(value, weekdayOptions) {
+  const rangeMap = {
+    "monday-friday": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    "monday-saturday": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    "monday-sunday": weekdayOptions,
+    "saturday-sunday": ["Saturday", "Sunday"],
+  };
+  const rangeDays = rangeMap[String(value).trim().toLocaleLowerCase()];
+  const tokens = rangeDays || String(value).split(",").map((day) => day.trim()).filter(Boolean);
+  const dayMap = new Map(weekdayOptions.map((day) => [day.toLocaleLowerCase(), day]));
+  const selected = tokens.map((day) => dayMap.get(day.toLocaleLowerCase()));
+  if (selected.length && selected.every(Boolean)) return { selected: [...new Set(selected)], custom: "" };
+  const knownDays = selected.filter(Boolean);
+  const customDays = tokens.filter((day) => !dayMap.has(day.toLocaleLowerCase())).join(", ");
+  return { selected: [...new Set([...knownDays, "Other"])], custom: customDays || String(value) };
+}
+
+function parseRoomTimes(value, customDays = "") {
+  const entries = String(value || "").split(";").map((item) => item.trim()).filter(Boolean);
+  const weekdaySet = new Set(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]);
+  const customDaySet = new Set(String(customDays).split(",").map((day) => day.trim().toLocaleLowerCase()).filter(Boolean));
+  const parsed = entries.map((entry) => {
+    const match = entry.match(/^([^:]+):\s*(.+)$/);
+    if (!match) return null;
+    const days = match[1].split(",").map((day) => day.trim());
+    return days.length && days.every((day) => weekdaySet.has(day.toLocaleLowerCase()) || customDaySet.has(day.toLocaleLowerCase()))
+      ? [days, match[2].trim()] : null;
+  });
+  if (!parsed.length || !parsed.every(Boolean)) return null;
+  return Object.fromEntries(parsed.flatMap(([days, time]) => days.map((day) => [day, time])));
+}
+
 /** Rooms, Campus Information and Announcements: add a row, list rows, delete a row. */
 export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "rooms" | "campus" | "announcements"
   const { setFlash } = useAuth();
@@ -36,23 +68,35 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
     e.preventDefault();
     if (kind === "rooms" && values.status === "Available") {
       const selectedDays = String(values.available_days || "").split(",").map((day) => day.trim()).filter(Boolean);
-      if (!selectedDays.length || (selectedDays.includes("Other") && !String(values.available_days_custom || "").trim())) {
-        setFlash({ text: "Choose at least one available day.", kind: "error" });
+      const customDays = String(values.available_days_custom || "").trim();
+      const dayKeys = selectedDays.filter((day) => day !== "Other");
+      if (selectedDays.includes("Other")) dayKeys.push("Other");
+      const missingTime = dayKeys.some((day) => {
+        const time = values[`available_time_${day}`];
+        return !time || (time === "Other" && !String(values[`available_time_custom_${day}`] || "").trim());
+      });
+      if (!selectedDays.length || (selectedDays.includes("Other") && !customDays) || missingTime) {
+        setFlash({ text: "Choose the available days and set a time for each day.", kind: "error" });
         return;
       }
     }
     try {
       const payload = { ...values };
       const selectedDays = String(payload.available_days || "").split(",").map((day) => day.trim()).filter(Boolean);
-      if (selectedDays.includes("Other")) {
-        const customDays = String(payload.available_days_custom || "").trim();
-        payload.available_days = [...selectedDays.filter((day) => day !== "Other"), customDays].filter(Boolean).join(", ");
-      }
-      for (const name of ["available_days", "available_time"]) {
-        if (name === "available_time" && payload[name] === "Other") {
-          payload[name] = String(payload[`${name}_custom`] || "").trim();
-        }
-        delete payload[`${name}_custom`];
+      const customDays = String(payload.available_days_custom || "").trim();
+      const dayKeys = selectedDays.filter((day) => day !== "Other");
+      if (selectedDays.includes("Other")) dayKeys.push("Other");
+      payload.available_days = [...selectedDays.filter((day) => day !== "Other"),
+        ...(selectedDays.includes("Other") && customDays ? [customDays] : [])].join(", ");
+      payload.available_time = dayKeys.map((day) => {
+        const label = day === "Other" ? customDays : day;
+        const selectedTime = payload[`available_time_${day}`];
+        const time = selectedTime === "Other"
+          ? String(payload[`available_time_custom_${day}`] || "").trim() : selectedTime;
+        return `${label}: ${time}`;
+      }).join("; ");
+      for (const key of Object.keys(payload)) {
+        if (key === "available_days_custom" || key.startsWith("available_time_")) delete payload[key];
       }
       const r = await api(editing ? `/api/admin/${kind}/${editing.id}` : `/api/admin/${kind}`, {
         method: editing ? "PUT" : "POST", json: payload,
@@ -82,23 +126,29 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
     const floorOptions = fields.find(([name]) => name === "floor")?.[4] || [];
     const existingFloor = String(row.floor ?? "").trim().toLocaleLowerCase();
     const floor = floorOptions.find((option) => option.toLocaleLowerCase() === existingFloor) || "";
+    const weekdayOptions = (fields.find(([name]) => name === "available_days")?.[4] || [])
+      .filter((option) => option !== "Other");
+    const existingDays = normalizeRoomDays(row.available_days, weekdayOptions);
+    const timeOptions = fields.find(([name]) => name === "available_time")?.[4] || [];
+    const parsedTimes = parseRoomTimes(row.available_time, existingDays.custom);
     setValues(Object.fromEntries(fields.filter(([name]) => name !== "room_id")
       .flatMap(([name, , , type, options]) => {
         const existing = row[name] ?? "";
         if (name === "available_days" && existing && type === "multiselect") {
-          const weekdayNames = options.filter((option) => option !== "Other");
-          const weekdayMap = new Map(weekdayNames.map((day) => [day.toLocaleLowerCase(), day]));
-          const rangeMap = {
-            "monday-friday": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-            "monday-saturday": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-            "monday-sunday": weekdayNames,
-            "saturday-sunday": ["Saturday", "Sunday"],
-          };
-          const rangeDays = rangeMap[String(existing).trim().toLocaleLowerCase()];
-          const tokens = rangeDays || String(existing).split(",").map((day) => day.trim());
-          const selected = tokens.map((day) => weekdayMap.get(day.toLocaleLowerCase()));
-          if (selected.length && selected.every(Boolean)) return [[name, [...new Set(selected)].join(", ")]];
-          return [[name, "Other"], [`${name}_custom`, existing]];
+          return [[name, existingDays.selected.join(", ")],
+            ...(existingDays.selected.includes("Other") ? [[`${name}_custom`, existingDays.custom]] : [])];
+        }
+        if (name === "available_time" && existing) {
+          const dayKeys = existingDays.selected.filter((day) => day !== "Other");
+          if (existingDays.selected.includes("Other")) dayKeys.push("Other");
+          return dayKeys.flatMap((day) => {
+            const saved = parsedTimes
+              ? parsedTimes[day] || (day === "Other" ? parsedTimes[existingDays.custom] : "")
+              : existing;
+            if (!saved) return [];
+            if (timeOptions.includes(saved)) return [[`available_time_${day}`, saved]];
+            return [[`available_time_${day}`, "Other"], [`available_time_custom_${day}`, saved]];
+          });
         }
         if (["available_days", "available_time"].includes(name) && existing
             && type === "select" && !options.includes(existing)) {
@@ -158,11 +208,16 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
         .map(([name, label, required, type, options, placeholder]) => {
           const scheduleRequired = values.status === "Available"
             && ["available_days", "available_time"].includes(name);
+          const selectedDays = String(values.available_days || "").split(",").map((day) => day.trim()).filter(Boolean);
+          const timeDayKeys = selectedDays.filter((day) => day !== "Other");
+          if (selectedDays.includes("Other")) timeDayKeys.push("Other");
           const set = (event) => setValues((current) => ({
             ...current,
             [name]: event.target.value,
             ...(name === "status" && event.target.value !== "Available"
-              ? { available_days: "", available_time: "", available_days_custom: "", available_time_custom: "" } : {}),
+              ? { available_days: "", available_days_custom: "",
+                ...Object.fromEntries(Object.keys(current).filter((key) => key.startsWith("available_time_"))
+                  .map((key) => [key, ""])) } : {}),
           }));
           const selectOptions = type === "select" ? [...new Map((options || []).map((option) => {
             const normalized = typeof option === "string"
@@ -175,6 +230,26 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
           }
           return (
             <div key={name} style={type === "textarea" || type === "multiselect" ? { gridColumn: "1 / -1" } : undefined}>
+              {name === "available_time" ? <>
+                <label>{label}{scheduleRequired ? " *" : ""}</label>
+                {timeDayKeys.length ? timeDayKeys.map((day) => {
+                  const dayLabel = day === "Other" ? values.available_days_custom || "Other days" : day;
+                  const timeKey = `available_time_${day}`;
+                  return <div key={day} className="room-day-time-row">
+                    <label>{dayLabel}</label>
+                    <select required={scheduleRequired} aria-label={`Available time for ${dayLabel}`}
+                      value={values[timeKey] || ""}
+                      onChange={(event) => setValues((current) => ({ ...current, [timeKey]: event.target.value }))}>
+                      <option value="">Choose a time...</option>
+                      {selectOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </select>
+                    {values[timeKey] === "Other" && <input type="text" required={scheduleRequired}
+                      aria-label={`Custom available time for ${dayLabel}`} placeholder="e.g. 10:00 AM-2:00 PM"
+                      value={values[`available_time_custom_${day}`] || ""}
+                      onChange={(event) => setValues((current) => ({ ...current, [`available_time_custom_${day}`]: event.target.value }))} />}
+                  </div>;
+                }) : <p className="muted">Select available days to set a time for each day.</p>}
+              </> : <>
               <label>{label}{required || scheduleRequired ? " *" : ""}</label>
               {type === "textarea" ? (
                 <textarea rows={4} required={required || scheduleRequired} value={values[name] || ""} onChange={set} />
@@ -184,9 +259,9 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
                     <option value="">Choose...</option>
                     {selectOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>
-                  {["available_days", "available_time"].includes(name) && values[name] === "Other" &&
+                  {name === "available_days" && values[name] === "Other" &&
                     <input type="text" required={scheduleRequired} aria-label={`Custom ${label.toLowerCase()}`}
-                      placeholder={name === "available_days" ? "e.g. Monday, Wednesday, Friday" : "e.g. 10:00 AM-2:00 PM"}
+                      placeholder="e.g. Monday, Wednesday, Friday"
                       value={values[`${name}_custom`] || ""}
                       onChange={(event) => setValues((current) => ({ ...current, [`${name}_custom`]: event.target.value }))} />}
                 </>
@@ -213,6 +288,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
                 <input type={type === "date" ? "date" : "text"} required={required || scheduleRequired}
                   placeholder={placeholder || ""} value={values[name] || ""} onChange={set} />
               )}
+              </>}
             </div>
           );
         })}
