@@ -1234,11 +1234,24 @@ def _system_storage(db: Session):
             # Some Cloudinary plans return zero for storage usage even when the
             # product environment contains assets. Sum the sizes from the Admin API
             # as a fallback so the dashboard doesn't report a false empty account.
-            if not used and (usage.get("resources") or 0) > 0:
+            if not used:
                 resource_bytes = 0
                 for resource_type in ("image", "video", "raw"):
-                    page = cloudinary.api.resources(resource_type=resource_type, max_results=500)
-                    resource_bytes += sum(int(item.get("bytes") or 0) for item in page.get("resources", []))
+                    # Our app stores report photos as authenticated assets; query
+                    # each delivery type because the Admin API defaults to "upload".
+                    for delivery_type in ("upload", "private", "authenticated"):
+                        cursor = None
+                        while True:
+                            options = {"resource_type": resource_type, "type": delivery_type,
+                                       "max_results": 500}
+                            if cursor:
+                                options["next_cursor"] = cursor
+                            page = cloudinary.api.resources(**options)
+                            resource_bytes += sum(int(item.get("bytes") or 0)
+                                                  for item in page.get("resources", []))
+                            cursor = page.get("next_cursor")
+                            if not cursor:
+                                break
                 if resource_bytes:
                     used = resource_bytes
             limit = limit or config.CLOUDINARY_STORAGE_LIMIT_BYTES

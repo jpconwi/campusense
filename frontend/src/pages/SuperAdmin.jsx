@@ -127,7 +127,6 @@ export default function SuperAdmin() {
     return `${(bytes / (1024 ** unit)).toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
   };
   const storage = data.storage || {};
-  const diskPercent = storage.disk_total_bytes ? Math.min(100, Math.round(storage.disk_used_bytes * 100 / storage.disk_total_bytes)) : 0;
   const capacityCard = (title, used, limit, available, note) => {
     const hasCapacity = available && Number.isFinite(used) && Number.isFinite(limit) && limit > 0;
     const percent = hasCapacity ? Math.min(100, Math.round(used * 100 / limit)) : 0;
@@ -208,15 +207,14 @@ export default function SuperAdmin() {
       <article className="record-card"><strong>Uploaded files</strong><h3>{formatBytes(storage.uploads_bytes)}</h3></article>
       <article className="record-card"><strong>Generated reports</strong><h3>{formatBytes(storage.generated_files_bytes)}</h3></article>
       <article className="record-card"><strong>Database</strong><h3>{formatBytes(storage.database_bytes)}</h3></article>
-      <article className="record-card"><strong>Registration files in database</strong><h3>{formatBytes(storage.registration_database_file_bytes)}</h3></article>
-      <article className="record-card"><strong>Registration files offloaded</strong><h3>{storage.registration_offloaded_file_count} / {storage.registration_file_count}</h3></article>
-      <article className="record-card"><strong>Server disk free</strong><h3>{formatBytes(storage.disk_free_bytes)}</h3></article>
     </section>
+    {/*
     <section className="card" aria-label="Server disk capacity">
       <strong>Server disk usage</strong><p>{formatBytes(storage.disk_used_bytes)} used of {formatBytes(storage.disk_total_bytes)} ({diskPercent}%)</p>
       <progress max="100" value={diskPercent} style={{ width: "100%" }} aria-label={`Server disk ${diskPercent}% used`} />
       {storage.cloud_storage_note && <p className="muted">{storage.cloud_storage_note}</p>}
     </section>
+    */}
 
     <section className="card system-export-card" aria-labelledby="system-export-title">
       <div className="ai-integrations-heading"><h3 id="system-export-title">Transfer data to USB or SD card</h3>
