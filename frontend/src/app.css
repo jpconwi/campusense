@@ -2406,6 +2406,19 @@ html[data-theme="dark"] .home .tile2.wide .tile-ico { background: #233e5b; color
 .login-page .registration-help[open] .registration-help-chevron { transform: rotate(225deg) translate(-2px, -1px); }
 .login-page .registration-help-summary:focus-visible { outline: 3px solid #80b5f5; outline-offset: -3px; border-radius: 12px; }
 .login-page .registration-help[open] .registration-form { margin: 0 12px 12px; padding-top: 11px; border-top: 1px solid #e6edf5; }
+.login-page .registration-help .registration-form label { color: #263c56; }
+.login-page .registration-help .registration-form input:not([type="file"]):not([type="checkbox"]),
+.login-page .registration-help .registration-form select,
+.login-page .registration-help .registration-form textarea {
+  border: 1px solid #cbd6e3;
+  border-radius: 8px;
+  background: #fff;
+  color: #17283e;
+  color-scheme: light;
+}
+.login-page .registration-help .registration-form input:focus,
+.login-page .registration-help .registration-form select:focus,
+.login-page .registration-help .registration-form textarea:focus { outline: 2px solid #74a9e5; outline-offset: 1px; }
 html[data-theme="dark"] body:has(.login-page),
 html[data-theme="dark"] body:has(.login-page) .login-page { background-color: #eaf2fb; color: #182f49; color-scheme: light; }
 html[data-theme="dark"] body:has(.login-page) .center-wrap.login-page {

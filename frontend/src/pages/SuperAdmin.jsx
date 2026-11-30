@@ -209,14 +209,6 @@ export default function SuperAdmin() {
         <small className="muted">Submitted reports and concerns</small>
       </article>
       <article className="record-card">
-        <strong>Uploaded report images</strong>
-        <h3>{formatBytes(storage.report_image_bytes)} / {formatBytes(storage.report_image_limit_bytes)}</h3>
-        {storage.report_image_bytes != null && <progress max={storage.report_image_limit_bytes || 1}
-          value={Math.min(storage.report_image_bytes, storage.report_image_limit_bytes || 1)}
-          style={{ width: "100%" }} aria-label={`${formatBytes(storage.report_image_bytes)} of 1 GB image storage used`} />}
-        <small className="muted">{storage.report_image_count ?? 0} images across reports and concerns · 1 GB app limit</small>
-      </article>
-      <article className="record-card">
         <strong>Total users</strong><h3>{storage.total_users ?? "Unavailable"}</h3>
       </article>
     </section>
