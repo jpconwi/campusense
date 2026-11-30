@@ -203,10 +203,22 @@ export default function SuperAdmin() {
         !storage.is_neon ? "This deployment is not connected to Neon." : !storage.neon_storage_limit_bytes
           ? "Set NEON_STORAGE_LIMIT_BYTES to show capacity status." : null)}
     </section>
-    <section className="record-card-list" aria-label="Storage usage">
-      <article className="record-card"><strong>Uploaded files</strong><h3>{formatBytes(storage.uploads_bytes)}</h3></article>
-      <article className="record-card"><strong>Generated reports</strong><h3>{formatBytes(storage.generated_files_bytes)}</h3></article>
-      <article className="record-card"><strong>Database</strong><h3>{formatBytes(storage.database_bytes)}</h3></article>
+    <section className="record-card-list" aria-label="Application usage totals">
+      <article className="record-card">
+        <strong>Generated reports</strong><h3>{storage.submitted_report_count ?? "Unavailable"}</h3>
+        <small className="muted">Submitted reports and concerns</small>
+      </article>
+      <article className="record-card">
+        <strong>Uploaded report images</strong>
+        <h3>{formatBytes(storage.report_image_bytes)} / {formatBytes(storage.report_image_limit_bytes)}</h3>
+        {storage.report_image_bytes != null && <progress max={storage.report_image_limit_bytes || 1}
+          value={Math.min(storage.report_image_bytes, storage.report_image_limit_bytes || 1)}
+          style={{ width: "100%" }} aria-label={`${formatBytes(storage.report_image_bytes)} of 1 GB image storage used`} />}
+        <small className="muted">{storage.report_image_count ?? 0} images across reports and concerns · 1 GB app limit</small>
+      </article>
+      <article className="record-card">
+        <strong>Total users</strong><h3>{storage.total_users ?? "Unavailable"}</h3>
+      </article>
     </section>
     {/*
     <section className="card" aria-label="Server disk capacity">

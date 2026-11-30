@@ -19,7 +19,7 @@ from fastapi import APIRouter, BackgroundTasks, Body, Depends, File, HTTPExcepti
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from zoneinfo import ZoneInfo
 
 from app import config
@@ -1198,7 +1198,7 @@ def system_integrations_health(_me: CurrentUser = Depends(super_admin_required))
 
 
 def _system_storage(db: Session):
-    """Report local uploads, generated files, database size, and local disk headroom."""
+    """Report provider capacity and the app's submitted report and image totals."""
     def folder_size(folder):
         if not folder.exists():
             return 0
@@ -1213,6 +1213,61 @@ def _system_storage(db: Session):
 
     uploads = folder_size(config.UPLOAD_DIR)
     reports = folder_size(config.REPORTS_DIR)
+    submitted_report_count = (db.scalar(select(func.count(Report.id))) or 0) + \
+        (db.scalar(select(func.count(Concern.id))) or 0)
+    total_users = db.scalar(select(func.count(User.id)).where(User.deleted_at.is_(None))) or 0
+    image_names = set()
+    for model in (Report, Concern):
+        for column in (model.image_filename, model.resolution_image_filename):
+            image_names.update(name for name in db.scalars(
+                select(column).where(column.is_not(None))) if name)
+
+    report_image_bytes = None
+    if image_names:
+        local_sizes = {}
+        for name in image_names:
+            try:
+                local_path = config.UPLOAD_DIR / name
+                if local_path.is_file():
+                    local_sizes[name] = local_path.stat().st_size
+            except OSError:
+                pass
+        if all((config.CLOUDINARY_CLOUD_NAME, config.CLOUDINARY_API_KEY,
+                config.CLOUDINARY_API_SECRET)):
+            import time
+            cached_images = getattr(_system_storage, "_cloudinary_report_images_cache", None)
+            if cached_images and time.monotonic() - cached_images[0] < 300:
+                cloudinary_image_sizes = cached_images[1]
+            else:
+                try:
+                    import cloudinary.api
+                    upload_service._cloudinary()
+                    cloudinary_image_sizes = {}
+                    cursor = None
+                    while True:
+                        options = {"resource_type": "image", "type": "authenticated",
+                                   "max_results": 500}
+                        if cursor:
+                            options["next_cursor"] = cursor
+                        page = cloudinary.api.resources(**options)
+                        cloudinary_image_sizes.update({
+                            item.get("public_id"): int(item.get("bytes") or 0)
+                            for item in page.get("resources", []) if item.get("public_id")
+                        })
+                        cursor = page.get("next_cursor")
+                        if not cursor:
+                            break
+                    _system_storage._cloudinary_report_images_cache = (time.monotonic(), cloudinary_image_sizes)
+                except Exception:
+                    cloudinary_image_sizes = None
+            if cloudinary_image_sizes is not None:
+                report_image_bytes = sum(
+                    cloudinary_image_sizes.get(name.rsplit(".", 1)[0], local_sizes.get(name, 0))
+                    for name in image_names)
+        else:
+            report_image_bytes = sum(local_sizes.values())
+    else:
+        report_image_bytes = 0
     cloud_storage_configured = all((config.CLOUDINARY_CLOUD_NAME, config.CLOUDINARY_API_KEY,
                                     config.CLOUDINARY_API_SECRET))
     cloudinary_usage = {"configured": cloud_storage_configured, "used_bytes": None,
@@ -1309,6 +1364,11 @@ def _system_storage(db: Session):
     return {
         "uploads_bytes": uploads,
         "generated_files_bytes": reports,
+        "submitted_report_count": submitted_report_count,
+        "report_image_count": len(image_names),
+        "report_image_bytes": report_image_bytes,
+        "report_image_limit_bytes": 1024 ** 3,
+        "total_users": total_users,
         "database_bytes": database_bytes,
         "is_neon": bool(engine.url.host and "neon.tech" in engine.url.host.lower()),
         "neon_storage_limit_bytes": config.NEON_STORAGE_LIMIT_BYTES or None,
