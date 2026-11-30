@@ -1231,6 +1231,17 @@ def _system_storage(db: Session):
             storage_usage = usage.get("storage") or {}
             used = storage_usage.get("usage")
             limit = storage_usage.get("limit")
+            # Some Cloudinary plans return zero for storage usage even when the
+            # product environment contains assets. Sum the sizes from the Admin API
+            # as a fallback so the dashboard doesn't report a false empty account.
+            if not used and (usage.get("resources") or 0) > 0:
+                resource_bytes = 0
+                for resource_type in ("image", "video", "raw"):
+                    page = cloudinary.api.resources(resource_type=resource_type, max_results=500)
+                    resource_bytes += sum(int(item.get("bytes") or 0) for item in page.get("resources", []))
+                if resource_bytes:
+                    used = resource_bytes
+            limit = limit or config.CLOUDINARY_STORAGE_LIMIT_BYTES
             cloudinary_usage = {
                 "configured": True,
                 "used_bytes": int(used) if used is not None else None,
@@ -1249,7 +1260,8 @@ def _system_storage(db: Session):
     try:
         if db.bind.dialect.name == "postgresql":
             database_bytes = int(db.execute(text(
-                "SELECT pg_database_size(current_database())")).scalar_one())
+                "SELECT COALESCE(SUM(pg_database_size(datname)), 0) FROM pg_database"
+            )).scalar_one())
         elif db.bind.dialect.name == "sqlite":
             db_path = db.bind.url.database
             if db_path and db_path != ":memory:":

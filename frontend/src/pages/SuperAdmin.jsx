@@ -197,7 +197,8 @@ export default function SuperAdmin() {
       {capacityCard("Cloudinary", storage.cloudinary_usage?.used_bytes, storage.cloudinary_usage?.limit_bytes,
         storage.cloudinary_usage?.status === "available", storage.cloudinary_usage?.status === "not_configured"
           ? "Cloudinary is not configured." : storage.cloudinary_usage?.status === "unavailable"
-            ? "Could not read Cloudinary usage." : null)}
+            ? "Could not read Cloudinary usage." : !storage.cloudinary_usage?.limit_bytes
+              ? "Set CLOUDINARY_STORAGE_LIMIT_BYTES if your plan limit is not returned." : null)}
       {capacityCard("Neon database", storage.is_neon ? storage.database_bytes : null,
         storage.neon_storage_limit_bytes, storage.is_neon && storage.database_bytes != null,
         !storage.is_neon ? "This deployment is not connected to Neon." : !storage.neon_storage_limit_bytes
