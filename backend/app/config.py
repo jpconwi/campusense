@@ -56,6 +56,8 @@ def _database_url():
 
 
 DATABASE_URL = _database_url()
+# Optional Neon storage allowance (bytes), set to the plan limit for capacity alerts.
+NEON_STORAGE_LIMIT_BYTES = int(os.getenv("NEON_STORAGE_LIMIT_BYTES", "0") or 0)
 
 # ------------------------------------------------------------- settings
 # ---- AI providers, tried in this order: Hugging Face > Cloudflare > Groq > Google > OpenRouter

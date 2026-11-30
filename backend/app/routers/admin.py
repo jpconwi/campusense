@@ -1215,6 +1215,33 @@ def _system_storage(db: Session):
     reports = folder_size(config.REPORTS_DIR)
     cloud_storage_configured = all((config.CLOUDINARY_CLOUD_NAME, config.CLOUDINARY_API_KEY,
                                     config.CLOUDINARY_API_SECRET))
+    cloudinary_usage = {"configured": cloud_storage_configured, "used_bytes": None,
+                        "limit_bytes": None, "status": "not_configured", "checked_at": None}
+    # Cloudinary's Admin API is rate limited. Cache its usage response for five minutes
+    # instead of issuing a provider request on every dashboard refresh.
+    import time
+    cached = getattr(_system_storage, "_cloudinary_usage_cache", None)
+    if cloud_storage_configured and cached and time.monotonic() - cached[0] < 300:
+        cloudinary_usage = cached[1]
+    elif cloud_storage_configured:
+        try:
+            import cloudinary.api
+            upload_service._cloudinary()
+            usage = cloudinary.api.usage()
+            storage_usage = usage.get("storage") or {}
+            used = storage_usage.get("usage")
+            limit = storage_usage.get("limit")
+            cloudinary_usage = {
+                "configured": True,
+                "used_bytes": int(used) if used is not None else None,
+                "limit_bytes": int(limit) if limit not in (None, 0) else None,
+                "status": "available" if used is not None else "unavailable",
+                "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            }
+        except Exception:
+            cloudinary_usage = {"configured": True, "used_bytes": None, "limit_bytes": None,
+                                "status": "unavailable", "checked_at": None}
+        _system_storage._cloudinary_usage_cache = (time.monotonic(), cloudinary_usage)
     database_bytes = None
     registration_db_file_bytes = None
     registration_file_count = 0
@@ -1258,6 +1285,9 @@ def _system_storage(db: Session):
         "uploads_bytes": uploads,
         "generated_files_bytes": reports,
         "database_bytes": database_bytes,
+        "is_neon": bool(engine.url.host and "neon.tech" in engine.url.host.lower()),
+        "neon_storage_limit_bytes": config.NEON_STORAGE_LIMIT_BYTES or None,
+        "cloudinary_usage": cloudinary_usage,
         "registration_database_file_bytes": registration_db_file_bytes,
         "registration_file_count": registration_file_count,
         "registration_offloaded_file_count": registration_offloaded_count,

@@ -128,6 +128,26 @@ export default function SuperAdmin() {
   };
   const storage = data.storage || {};
   const diskPercent = storage.disk_total_bytes ? Math.min(100, Math.round(storage.disk_used_bytes * 100 / storage.disk_total_bytes)) : 0;
+  const capacityCard = (title, used, limit, available, note) => {
+    const hasCapacity = available && Number.isFinite(used) && Number.isFinite(limit) && limit > 0;
+    const percent = hasCapacity ? Math.min(100, Math.round(used * 100 / limit)) : 0;
+    const state = !hasCapacity ? "unknown" : percent >= 100 ? "full" : percent >= 80 ? "near" : "ok";
+    const color = { full: "#dc2626", near: "#f28c28", ok: "#16a34a", unknown: "#aab2bd" }[state];
+    const circumference = 2 * Math.PI * 45;
+    return <article className="capacity-card" key={title}>
+      <strong>{title}</strong>
+      <div className={`capacity-ring ${state}`} role="img" aria-label={hasCapacity ? `${title}: ${percent}% used` : `${title}: capacity unavailable`}>
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle className="capacity-ring-track" cx="50" cy="50" r="45" />
+          <circle className="capacity-ring-value" cx="50" cy="50" r="45"
+            style={{ stroke: color, strokeDasharray: `${circumference * percent / 100} ${circumference}` }} />
+        </svg>
+        <span>{hasCapacity ? `${percent}%` : "—"}</span>
+      </div>
+      <b>{available ? `${formatBytes(used)} used${limit ? ` of ${formatBytes(limit)}` : ""}` : "Usage unavailable"}</b>
+      <small>{note || (state === "unknown" ? "Capacity limit is not configured." : state === "full" ? "Full" : state === "near" ? "Almost full" : "Available")}</small>
+    </article>;
+  };
   const providerStatus = (provider) => {
     if (!provider.enabled) return ["Disabled", "off"];
     if (!provider.configured) return [provider.has_credentials ? "Disabled" : "Not configured", "muted"];
@@ -172,7 +192,17 @@ export default function SuperAdmin() {
     </table></div>
 
     <h3>Storage</h3>
-    <p className="muted">Monitor storage used by uploaded files, generated reports, and the database on this server.</p>
+    <p className="muted">Cloudinary and Neon capacity refresh with system data. Green means available, orange means at least 80% used, and red means full.</p>
+    <section className="capacity-grid" aria-label="Cloud storage capacity">
+      {capacityCard("Cloudinary", storage.cloudinary_usage?.used_bytes, storage.cloudinary_usage?.limit_bytes,
+        storage.cloudinary_usage?.status === "available", storage.cloudinary_usage?.status === "not_configured"
+          ? "Cloudinary is not configured." : storage.cloudinary_usage?.status === "unavailable"
+            ? "Could not read Cloudinary usage." : null)}
+      {capacityCard("Neon database", storage.is_neon ? storage.database_bytes : null,
+        storage.neon_storage_limit_bytes, storage.is_neon && storage.database_bytes != null,
+        !storage.is_neon ? "This deployment is not connected to Neon." : !storage.neon_storage_limit_bytes
+          ? "Set NEON_STORAGE_LIMIT_BYTES to show capacity status." : null)}
+    </section>
     <section className="record-card-list" aria-label="Storage usage">
       <article className="record-card"><strong>Uploaded files</strong><h3>{formatBytes(storage.uploads_bytes)}</h3></article>
       <article className="record-card"><strong>Generated reports</strong><h3>{formatBytes(storage.generated_files_bytes)}</h3></article>

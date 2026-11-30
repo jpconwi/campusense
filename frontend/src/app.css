@@ -1389,6 +1389,17 @@ button:focus-visible, a:focus-visible { outline-color: #6b9bc3; }
 .system-health-status.healthy { background: #e5f6ec; color: #176742; }
 .system-health-status.unavailable, .system-health-status.incomplete, .system-health-status.rate_limited { background: #fff0e8; color: #9d3e12; }
 .system-health-empty { margin: 0 0 18px; padding: 12px 14px; border: 1px dashed #cbd6e2; border-radius: 10px; color: var(--muted); font-size: .85rem; }
+.capacity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; margin: 10px 0 20px; }
+.capacity-card { display: grid; justify-items: center; gap: 8px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); text-align: center; }
+.capacity-card > strong { justify-self: stretch; text-align: left; color: var(--blue-deep); }
+.capacity-card > b { font-size: .9rem; }
+.capacity-card > small { min-height: 1.2em; color: var(--muted); }
+.capacity-ring { position: relative; width: 154px; height: 154px; display: grid; place-items: center; }
+.capacity-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.capacity-ring circle { fill: none; stroke-width: 7; }
+.capacity-ring-track { stroke: #f0f2f5; }
+.capacity-ring-value { stroke-linecap: round; transition: stroke-dasharray .35s ease; }
+.capacity-ring > span { color: var(--ink); font-size: 2rem; font-weight: 750; }
 .system-export-card { margin: 18px 0; }
 .system-export-card > .ai-integrations-heading { margin-top: 0; }
 .system-export-estimate { display: grid; gap: 6px; margin: 12px 0; padding: 13px 15px; border: 1px solid #cbd9eb; border-radius: 10px; background: #f5f8fd; color: var(--blue-deep); }
