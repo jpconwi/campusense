@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, apiUrl, slug } from "../api.js";
 import { useAuth } from "../auth.jsx";
@@ -12,6 +12,8 @@ function StatusForm({ kind, row, statuses, onChanged }) {
   const [value, setValue] = useState(row.status);
   const [resolutionPhoto, setResolutionPhoto] = useState(null);
   const [requiresResolutionPhoto, setRequiresResolutionPhoto] = useState(row.status !== "Resolved");
+  const cameraInput = useRef(null);
+  const uploadInput = useRef(null);
   useEffect(() => {
     setValue(row.status);
     setRequiresResolutionPhoto(row.status !== "Resolved");
@@ -68,13 +70,14 @@ function StatusForm({ kind, row, statuses, onChanged }) {
           Evidence photo {requiresResolutionPhoto ? "(required)" : "(optional replacement)"}
         </label>
         <div className="resolution-photo-picker">
-          <label htmlFor={`resolution-camera-${kind}-${row.id}`}>Take a picture</label>
-          <input id={`resolution-camera-${kind}-${row.id}`} name="image" type="file" accept="image/*"
-            capture="environment" required={requiresResolutionPhoto && !resolutionPhoto}
-            onChange={(e) => setResolutionPhoto(e.target.files?.[0] || null)} />
-          <label htmlFor={`resolution-photo-${kind}-${row.id}`}>Upload a picture</label>
-          <input id={`resolution-photo-${kind}-${row.id}`} name="upload_image" type="file" accept="image/*"
-            onChange={(e) => setResolutionPhoto(e.target.files?.[0] || null)} />
+          <div className="resolution-photo-options">
+            <button type="button" className="btn small ghost" onClick={() => cameraInput.current?.click()}>Take a photo</button>
+            <button type="button" className="btn small ghost" onClick={() => uploadInput.current?.click()}>Upload a photo</button>
+          </div>
+          <input ref={cameraInput} id={`resolution-camera-${kind}-${row.id}`} name="image" type="file" accept="image/*"
+            capture="environment" hidden onChange={(e) => setResolutionPhoto(e.target.files?.[0] || null)} />
+          <input ref={uploadInput} id={`resolution-photo-${kind}-${row.id}`} name="upload_image" type="file" accept="image/*"
+            hidden onChange={(e) => setResolutionPhoto(e.target.files?.[0] || null)} />
           {resolutionPhoto && <small className="resolution-photo-name">Selected: {resolutionPhoto.name}</small>}
         </div>
       </>}

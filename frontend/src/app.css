@@ -2521,6 +2521,7 @@ html[data-theme="dark"] .report-status-rejected { color: #ff9da3; }
 
 /* Compact admin controls on phone screens, including the native camera/file picker. */
 .resolution-photo-picker { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
+.resolution-photo-options { display: flex; flex-wrap: wrap; gap: 7px; }
 .resolution-photo-picker > label { color: var(--muted); font-size: .76rem; font-weight: 650; }
 .resolution-photo-picker input[type="file"] { width: 100%; min-width: 0; max-width: 100%; font-size: .8rem; }
 .resolution-photo-label { font-size: .78rem; line-height: 1.35; }
