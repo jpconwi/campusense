@@ -144,6 +144,13 @@ td select { padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px;
 .registration-success h2 { color: var(--blue-deep); font-family: var(--serif); }
 .registration-help { margin-top: 18px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, #fff); }
 .registration-help summary { color: var(--blue-deep); cursor: pointer; font-weight: 700; }
+.registration-help .registration-help-summary { display: flex; align-items: center; gap: 10px; list-style: none; }
+.registration-help .registration-help-summary::-webkit-details-marker { display: none; }
+.registration-help .registration-help-icon { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; background: #edf5ff; color: #2567a6; }
+.registration-help .registration-help-copy { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.registration-help .registration-help-copy small { color: var(--muted); font-size: .82em; font-weight: 500; }
+.registration-help .registration-help-chevron { width: 8px; height: 8px; flex: none; border-right: 1.7px solid currentColor; border-bottom: 1.7px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .16s; }
+.registration-help[open] .registration-help-chevron { transform: rotate(225deg) translate(-2px, -1px); }
 .registration-help[open] .registration-form { margin-top: 12px; }
 .registration-page { min-height: 0; flex-direction: column; justify-content: flex-start; align-items: center; gap: 0; }
 .registration-page > .register-card, .registration-page > .registration-help { flex: none; width: min(100%, 520px); }
