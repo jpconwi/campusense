@@ -46,6 +46,7 @@ function StatusForm({ kind, row, statuses, onChanged }) {
       if (needsPhoto) {
         setResolutionPhoto(null);
         formElement.elements.image.value = "";
+        formElement.elements.upload_image.value = "";
       }
     } catch (err) {
       setFlash({ text: err.message, kind: "error" });
@@ -64,11 +65,18 @@ function StatusForm({ kind, row, statuses, onChanged }) {
       </select>{" "}
       {["reports", "concerns"].includes(kind) && value === "Resolved" && <>
         <label className="muted" htmlFor={`resolution-photo-${kind}-${row.id}`}>
-          Completion photo {requiresResolutionPhoto ? "(required)" : "(optional replacement)"}
-        </label>{" "}
-        <input id={`resolution-photo-${kind}-${row.id}`} name="image" type="file" accept="image/png,image/jpeg,image/webp"
-          capture="environment" required={requiresResolutionPhoto}
-          onChange={(e) => setResolutionPhoto(e.target.files?.[0] || null)} />
+          Evidence photo {requiresResolutionPhoto ? "(required)" : "(optional replacement)"}
+        </label>
+        <div className="resolution-photo-picker">
+          <label htmlFor={`resolution-camera-${kind}-${row.id}`}>Take a picture</label>
+          <input id={`resolution-camera-${kind}-${row.id}`} name="image" type="file" accept="image/*"
+            capture="environment" required={requiresResolutionPhoto && !resolutionPhoto}
+            onChange={(e) => setResolutionPhoto(e.target.files?.[0] || null)} />
+          <label htmlFor={`resolution-photo-${kind}-${row.id}`}>Upload a picture</label>
+          <input id={`resolution-photo-${kind}-${row.id}`} name="upload_image" type="file" accept="image/*"
+            onChange={(e) => setResolutionPhoto(e.target.files?.[0] || null)} />
+          {resolutionPhoto && <small className="resolution-photo-name">Selected: {resolutionPhoto.name}</small>}
+        </div>
       </>}
       <button className="btn small" type="submit" disabled={value === row.status && !resolutionPhoto}>Save</button>
     </form>

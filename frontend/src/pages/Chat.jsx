@@ -356,7 +356,7 @@ export default function Chat() {
     : user.role === "admin"
       ? ["Show pending reports", "Show pending concerns", "How do I review a pending account?",
         "Recommend ways to improve campus support", "How do I troubleshoot an assigned report?"]
-      : ["Show my pending concerns"];
+      : ["Show my pending reports"];
   const suggestions = ["admin", "super_admin"].includes(user.role) ? extra : [...QUICK, ...extra];
   const CARDS = user.role === "super_admin" ? [
     ["Manage users", "How do I manage users and review accounts?"],
@@ -374,7 +374,7 @@ export default function Chat() {
     ["Find a campus location", "Where is the NEMSU Tandag campus?"],
   ...(user.role === "student" ? [
     ["Check faculty or instructor availability", "Is my instructor available today?"],
-    ["Track my concerns", "Show my pending concerns"],
+    ["Track my reports", "Show my pending reports"],
     ["Share campus feedback", "How do I share feedback about a campus facility?"],
   ] : []),
   ];

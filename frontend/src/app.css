@@ -2519,6 +2519,50 @@ html[data-theme="dark"] .report-status-progress li.current { color: #c6dcff; }
 html[data-theme="dark"] .report-status-progress li.current .report-status-node { background: #172438; color: #9fc5ff; }
 html[data-theme="dark"] .report-status-rejected { color: #ff9da3; }
 
+/* Compact admin controls on phone screens, including the native camera/file picker. */
+.resolution-photo-picker { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
+.resolution-photo-picker > label { color: var(--muted); font-size: .76rem; font-weight: 650; }
+.resolution-photo-picker input[type="file"] { width: 100%; min-width: 0; max-width: 100%; font-size: .8rem; }
+.resolution-photo-label { font-size: .78rem; line-height: 1.35; }
+.report-resolution-photo { display: grid; justify-items: start; gap: 7px; margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.report-resolution-photo h4 { margin: 0; font-size: .9rem; }
+.report-resolution-photo .report-photo-thumb { width: min(100%, 240px); height: auto; max-height: 220px; object-fit: cover; }
+@media (max-width: 600px) {
+  .main { min-width: 0; }
+  .page { width: 100%; min-width: 0; padding: 12px 10px 24px; }
+  .page-title { margin: 4px 0 10px; font-size: 1.18rem; line-height: 1.2; }
+  .report-manage-list, .record-card-list { gap: 8px; }
+  .report-manage-card, .record-card { min-width: 0; padding: 11px; border-radius: 10px; }
+  .report-manage-summary { gap: 7px; padding: 10px 8px; }
+  .report-manage-title { min-width: 0; }
+  .report-manage-title > b { font-size: .88rem; }
+  .report-manage-title > small { font-size: .78rem; line-height: 1.35; }
+  .report-manage-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: .8rem; }
+  .report-manage-meta > span { min-width: 0; overflow-wrap: anywhere; }
+  .report-manage-meta b { font-size: .65rem; }
+  .report-list-note, .record-card-fields, .report-detail { font-size: .84rem; line-height: 1.4; }
+  .report-filter-panel { padding: 10px; gap: 8px; }
+  .report-filter-panel .filters { gap: 5px; }
+  .report-filter-panel .filters a, .report-filter-panel .filters button { min-height: 34px; padding: 5px 8px; font-size: .72rem; }
+  .report-workflow-controls { grid-template-columns: minmax(0, 1fr); }
+  .record-card-footer, .record-card-status, .record-card-status form.inline { min-width: 0; }
+  .record-card-status form.inline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+  .record-card-status form.inline select { grid-column: 1 / -1; width: 100%; min-width: 0; max-width: none; }
+  .record-card-status form.inline input[type="file"] { width: 100%; min-width: 0; grid-column: 1 / -1; }
+  .record-card-status form.inline button { min-height: 40px; }
+  .report-dialog-backdrop { align-items: end; padding: 0; }
+  .report-dialog { width: 100%; max-width: none; max-height: 92dvh; border-radius: 16px 16px 0 0; }
+  .report-dialog-header { padding: 11px 13px; }
+  .report-dialog-header h3 { font-size: 1.05rem; }
+  .report-dialog-content { padding: 11px; }
+  .report-review-workflow { padding: 11px; }
+  .report-review-workflow h4, .report-detail h4 { font-size: .92rem; }
+  .report-resolution-photo { width: 100%; padding: 9px; }
+  .resolution-photo-picker { grid-column: 1 / -1; }
+  .resolution-photo-picker input[type="file"] { font-size: .75rem; }
+  .btn.small { min-height: 38px; padding: 7px 10px; font-size: .78rem; }
+}
+
 /* Dashboard summary cards and attention links. */
 .stat-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
