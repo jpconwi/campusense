@@ -1085,6 +1085,9 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
     if name == "private":
         return response.message(texts.en("private"))
 
+    if name == "my_records_ask":
+        return response.message(texts.say("my_records_ask", lang=lang))
+
     if name == "records":
         return _records(db, user, found)
 

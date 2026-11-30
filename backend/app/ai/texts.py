@@ -29,6 +29,10 @@ TEXTS = {
         "Pindutin ang isa sa ibaba, o sabihin ulit ang tanong mo nang mas detalyado.",
         "Dili ko sigurado nga nasabtan tika. Kini ba ang imong gipasabot?\n\n"
         "Pislita ang usa sa ubos, o isulti pag-usab ang imong pangutana nga mas detalyado."),
+    "my_records_ask": (
+        "I can show your reports or concerns. Which one do you mean?",
+        "Maipapakita ko ang mga report o concern mo. Alin dito ang ibig mong sabihin?",
+        "Mapakita nako ang imong mga report o concern. Asa niini ang imong pasabot?"),
     "clarify_none": (
         "Sorry, I couldn't understand that or find an answer for it. "
         "Could you rephrase or add more details? For example: "

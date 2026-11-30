@@ -770,6 +770,11 @@ def detect(db, question, role):
     elif (nouns and (status or list_words)
           and not has(q, "how do i") and not denied_record_request(q)):
         return {"intent": "records", "kinds": nouns, "status": status, "own": True}
+    elif (has(q, "my", "mine") and list_words and not nouns
+          and not has(q, "how do i")):
+        # Keep an unknown record noun from falling through to the context-aware
+        # language model, which can alternate between guessing and clarification.
+        return {"intent": "my_records_ask"}
 
     # faculty (answered from the CSV, never by the LLM)
     first_person = bool(tokens) and tokens[0] in ("i", "im", "ill", "ive")
