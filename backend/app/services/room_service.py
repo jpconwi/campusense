@@ -5,6 +5,8 @@ Room records are loaded from the campus workbook at startup and can also be
 managed from the super admin dashboard.
 """
 
+import csv
+import logging
 import re
 import zipfile
 import xml.etree.ElementTree as ET
@@ -294,6 +296,66 @@ def seed_from_workbook(db: Session, strict=False):
             row.room_id = _next_room_id(used_ids)
             used_ids.add(row.room_id.casefold())
             added += 1
+    if added:
+        db.commit()
+    return added
+
+
+def seed_from_csv(db: Session):
+    """Add missing room locations from the normalized campus room CSV.
+
+    Existing room records are matched by building, floor, and name and are left
+    intact, including administrator edits. New records get the next numeric ID.
+    """
+    from app import config
+
+    path = config.ROOM_SEED_CSV
+    if not path.exists():
+        return 0
+
+    try:
+        with path.open("r", newline="", encoding="utf-8-sig") as source:
+            records = list(csv.DictReader(source))
+    except (OSError, csv.Error) as exc:
+        logging.warning("Could not read room seed CSV %s: %s", path, exc)
+        return 0
+
+    existing_rows = db.scalars(select(Room).order_by(Room.id)).all()
+    by_place = {
+        (row.building.casefold().strip(), row.floor.casefold().strip(), row.name.casefold().strip()): row
+        for row in existing_rows
+    }
+    used_ids = {row.room_id.casefold() for row in existing_rows}
+    added = 0
+
+    for line_number, record in enumerate(records, start=2):
+        building = (record.get("building") or "").strip()[:80]
+        floor = (record.get("floor") or "").strip()[:40]
+        name = (record.get("name") or "").strip()[:80]
+        if not building or not name:
+            logging.warning("Skipping room seed CSV row %s without a building or room name.", line_number)
+            continue
+        place = (building.casefold(), floor.casefold(), name.casefold())
+        if place in by_place:
+            continue
+
+        room_id = _next_room_id(used_ids)
+        room = Room(
+            room_id=room_id,
+            name=name,
+            building=building,
+            floor=floor,
+            department=(record.get("department") or "").strip()[:80],
+            room_type=(record.get("room_type") or "").strip()[:60],
+            capacity=(record.get("capacity") or "").strip()[:10],
+            equipment=(record.get("equipment") or "").strip()[:200],
+            status="",
+        )
+        db.add(room)
+        by_place[place] = room
+        used_ids.add(room_id.casefold())
+        added += 1
+
     if added:
         db.commit()
     return added
