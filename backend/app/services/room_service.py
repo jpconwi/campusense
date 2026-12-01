@@ -467,7 +467,8 @@ def is_room_list_question(question):
     q = " ".join(re.sub(r"[^a-z0-9]+", " ", (question or "").lower()).split())
     tokens = set(q.split())
     has_room_subject = bool(tokens & {"room", "rooms", "classroom", "classrooms", "laboratory", "laboratories", "lab", "labs"})
-    asks_for_set = bool(tokens & {"available", "availability", "vacant", "free", "open", "list", "show", "all", "which", "any", "unoccupied"})
+    asks_for_set = bool(tokens & {"available", "availability", "vacant", "free", "open", "list", "show", "all", "which", "any", "unoccupied",
+                                  "count", "number", "total", "many"})
     specific_detail = bool(tokens & {"projector", "projectors", "computer", "computers", "pc", "pcs", "ac", "air", "aircon", "conditioning", "capacity", "equipment", "status", "type"})
     explicit_list = bool(tokens & {"list", "show", "all"})
     return has_room_subject and asks_for_set and (explicit_list or not specific_detail)
