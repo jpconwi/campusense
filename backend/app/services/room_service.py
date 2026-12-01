@@ -72,8 +72,15 @@ def list_department_options(db: Session):
         select(CampusDepartment.name).order_by(CampusDepartment.name)
     ).all()
     extra_departments = db.query(Room.department).distinct().all()
-    extras = [name for name in configured_departments if name]
-    extras.extend(value for value, in extra_departments if value)
+    # Legacy room data used these building labels as department names. The
+    # canonical department options above already represent the same units.
+    duplicate_department_labels = {
+        "cite department", "educ department", "graduate school department",
+    }
+    extras = [name for name in configured_departments
+              if name and name.strip().casefold() not in duplicate_department_labels]
+    extras.extend(value for value, in extra_departments
+                  if value and value.strip().casefold() not in duplicate_department_labels)
     options.extend(
         {"value": value, "label": value}
         for value in sorted(set(extras), key=lambda item: item.casefold())
@@ -105,7 +112,8 @@ def list_building_options(db: Session):
         if option.get("label")
     }
     buildings = {building for building in buildings
-                 if building.casefold() not in department_labels}
+                 if building.casefold() not in department_labels
+                 and "department" not in building.casefold()}
     return [{"value": value, "label": value}
             for value in sorted(buildings, key=str.casefold)]
 
