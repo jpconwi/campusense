@@ -257,13 +257,15 @@ def _room_followup_request(question, conversation):
                         if re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", q)), None)
     scope, scope_alias = scope_match if scope_match else (None, None)
     scope_fillers = {"in", "at", "and", "the", "only", "just", "what", "about", "how",
-                     "for", "rooms", "room", "i", "mean", "department", "departments"}
+                     "for", "is", "many", "total", "count", "number", "rooms", "room",
+                     "i", "mean", "department", "departments"}
     if scope_alias:
         scope_fillers.update(normalize(scope_alias).split())
     if (scope and len(q.split()) <= 8 and not intents.asks_location(q)
             and all(token in scope_fillers for token in q.split())):
         scope_word = {"COL": "law", "GS": "graduate"}.get(scope, scope.lower())
-        was_count_question = intents.has(previous_user, "how many", "count", "number", "total")
+        was_count_question = (intents.has(q, "how many", "count", "number", "total")
+                              or intents.has(previous_user, "how many", "count", "number", "total"))
         return {"intent": "rooms_list", "words": [scope_word], "count": was_count_question,
                 "available": asks_availability}
     asks_for_name = bool(re.search(
