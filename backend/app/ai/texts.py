@@ -137,6 +137,16 @@ TEXTS = {
         "makakatulong ako sa mga tanong tungkol sa NEMSU.",
         "Ako si NEMSAI, usa ka AI assistant dinhi sa chat. Wala koy pisikal nga lokasyon, pero "
         "makatabang ko sa mga pangutana bahin sa NEMSU."),
+    "about_creator": (
+        "**NEMSAI** was created by **John Patrick Conwi** and **Ryzel Ann Cuarteron**. It is an "
+        "AI chatbot and campus report management system for NEMSU. Specific development and test "
+        "dates aren't verified in the information available to me.",
+        "Ang **NEMSAI** ay ginawa nina **John Patrick Conwi** at **Ryzel Ann Cuarteron**. Isa itong "
+        "AI chatbot at sistema para sa pamamahala ng mga ulat sa campus ng NEMSU. Hindi kumpirmado "
+        "sa impormasyong mayroon ako ang mga partikular na petsa ng development at testing.",
+        "Ang **NEMSAI** gihimo nila **John Patrick Conwi** ug **Ryzel Ann Cuarteron**. Usa kini ka "
+        "AI chatbot ug sistema sa pagdumala sa mga report sa campus sa NEMSU. Wala makumpirma sa "
+        "impormasyon nga naa kanako ang piho nga mga petsa sa development ug testing."),
     "about_user": (
         "I can follow what you've shared in this chat, but I don't know you personally. Tell me "
         "what you'd like me to know, and I'll keep it in mind as we talk.",

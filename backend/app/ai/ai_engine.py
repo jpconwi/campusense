@@ -1009,6 +1009,8 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         return response.message(texts.en("system_feedback"))
     if name == "about_user":
         return response.message(texts.en("about_user"))
+    if name == "about_creator":
+        return response.message(texts.en("about_creator"))
     if name == "personal_relationship_concern":
         return response.message(
             "I'm sorry you're dealing with that. I can listen or help you think through what to "

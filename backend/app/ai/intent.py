@@ -457,6 +457,12 @@ ABOUT_ME = ["taga asa ka", "taga saan ka", "where are you from", "where do you l
             "unsa ngalan nimo", "ano pangalan mo", "ano ang pangalan mo", "are you a robot",
             "are you ai", "are you a bot", "are you real", "kinsa ka", "unsa ka", "sino ka",
             "kinsay naghimo nimo", "sino gumawa sayo"]
+CREATOR_ASKS = (
+    "who created you", "who create you", "who made you", "who built you", "who developed you",
+    "who is your creator", "who is your developer", "who created nemsai", "who made nemsai",
+    "who built nemsai", "who developed nemsai", "who is the creator of nemsai",
+    "who is creator of nemsai", "who is the developer of nemsai",
+)
 ABOUT_USER = ["do you know me", "do you remember me", "what do you know about me",
               "do you know who i am", "you know me"]
 GREETING_PHRASES = ["hi", "hello", "hey", "hi there", "hello there", "good morning",
@@ -709,6 +715,11 @@ def detect(db, question, role):
 
     if has(q, *ABOUT_USER):
         return {"intent": "about_user"}
+
+    if (has(q, *CREATOR_ASKS)
+            or (has(q, "who") and has(q, "creator", "created", "create", "made", "built", "developer", "developed")
+                and has(q, "nemsai", "you", "bot", "chatbot"))):
+        return {"intent": "about_creator"}
 
     # "taga asa ka?", "what is your name?", "are you a robot?"
     if has(q, *ABOUT_ME):
