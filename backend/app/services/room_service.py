@@ -11,7 +11,7 @@ import re
 import zipfile
 import xml.etree.ElementTree as ET
 
-from sqlalchemy import String, case, cast, func, or_, select
+from sqlalchemy import String, case, cast, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import CampusDepartment, Reservation, Room
@@ -357,6 +357,46 @@ def seed_from_csv(db: Session):
     if added:
         db.commit()
     return added
+
+
+def replace_rooms_from_csv(db: Session):
+    """Replace the room directory with the complete, validated CSV dataset."""
+    from app import config
+
+    path = config.ROOM_SEED_CSV
+    if not path.exists():
+        raise ValidationError("The bundled campus_rooms.csv room dataset is missing from the backend.")
+
+    try:
+        with path.open("r", newline="", encoding="utf-8-sig") as source:
+            records = list(csv.DictReader(source))
+    except (OSError, csv.Error) as exc:
+        raise ValidationError("campus_rooms.csv could not be read.") from exc
+    if not records:
+        raise ValidationError("campus_rooms.csv has no room records; the current directory was not changed.")
+
+    prepared = []
+    places = set()
+    for line_number, record in enumerate(records, start=2):
+        values = _room_values(record)
+        if not values["building"]:
+            raise ValidationError(f"A building is missing on campus_rooms.csv row {line_number}.")
+        place = tuple(values[key].casefold().strip() for key in ("building", "floor", "name"))
+        if place in places:
+            raise ValidationError(f"Duplicate room location on campus_rooms.csv row {line_number}.")
+        places.add(place)
+        values["room_id"] = f"{len(prepared) + 1:06d}"
+        _validate_availability(values)
+        prepared.append(values)
+
+    try:
+        db.execute(delete(Room))
+        db.add_all(Room(**values) for values in prepared)
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        raise ValidationError("Room replacement failed. The existing directory was retained.") from exc
+    return len(prepared)
 
 
 def add_room(db: Session, form):

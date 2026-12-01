@@ -1593,11 +1593,9 @@ async def rooms_import(file: UploadFile = File(...), _me: CurrentUser = Depends(
 
 @router.post("/rooms/import-seed")
 def rooms_import_seed(_me: CurrentUser = Depends(super_admin_required), db: Session = Depends(get_db)):
-    imported = room_service.seed_from_csv(db)
+    imported = room_service.replace_rooms_from_csv(db)
     total = room_service.count_rooms(db)
-    message = (f"Added {imported} room records from campus_rooms.csv. "
-               f"{total} rooms are now in the directory."
-               if imported else f"campus_rooms.csv is already loaded. The directory has {total} rooms.")
+    message = f"Replaced the room directory with {imported} records from campus_rooms.csv."
     return {"success": True, "imported": imported, "total": total, "message": message}
 
 
