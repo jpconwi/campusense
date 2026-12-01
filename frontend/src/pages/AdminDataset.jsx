@@ -45,6 +45,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
   const [search, setSearch] = useState("");
   const [roomFilter, setRoomFilter] = useState("");
   const [page, setPage] = useState(1);
+  const [seedLoading, setSeedLoading] = useState(false);
 
   const load = useCallback(() => {
     const params = new URLSearchParams();
@@ -119,6 +120,19 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
       if (page === 1) load(); else setPage(1);
     } catch (err) { setFlash({ text: err.message, kind: "error" }); }
     event.target.value = "";
+  }
+
+  async function loadRoomSeed() {
+    setSeedLoading(true);
+    try {
+      const result = await api("/api/admin/rooms/import-seed", { method: "POST" });
+      setFlash({ text: result.message, kind: "info" });
+      load();
+    } catch (err) {
+      setFlash({ text: err.message, kind: "error" });
+    } finally {
+      setSeedLoading(false);
+    }
   }
 
   function edit(row) {
@@ -316,9 +330,15 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
             <h3>{kind === "rooms" ? "Room management" : "Campus information"}</h3>
             {kind === "rooms" && <p className="muted">Room IDs are assigned sequentially when you add a room.</p>}
           </div>
-          <button className="btn" type="button" onClick={openAdd}>
-            {kind === "rooms" ? "Add room" : "Add campus information"}
-          </button>
+          <div className="dataset-editor-actions">
+            {kind === "rooms" && <button className="btn secondary" type="button"
+              onClick={loadRoomSeed} disabled={seedLoading}>
+              {seedLoading ? "Loading rooms..." : "Load campus_rooms.csv"}
+            </button>}
+            <button className="btn" type="button" onClick={openAdd}>
+              {kind === "rooms" ? "Add room" : "Add campus information"}
+            </button>
+          </div>
         </div> : <>
         <h3>{editing ? "Edit room" : "Add"}</h3>
         {kind === "rooms" && <p className="muted">Room IDs are assigned sequentially when you add a room.</p>}

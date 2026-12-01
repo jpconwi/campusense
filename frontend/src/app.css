@@ -1937,6 +1937,7 @@ button.send:disabled { background: #c4d2df; box-shadow: none; }
 .admin-dataset-page h2.page-title { margin-bottom: 8px; font-size: 1.35rem; }
 .admin-dataset-page .card { padding: 12px 14px; }
 .dataset-editor-launch { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dataset-editor-actions { display: flex; align-items: center; gap: 10px; }
 .dataset-editor-launch h3 { margin: 0 0 3px; }
 .dataset-editor-launch p { margin: 0; }
 .dataset-editor-modal { width: min(100%, 760px); }
