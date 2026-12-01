@@ -82,8 +82,8 @@ def list_department_options(db: Session):
     return options
 
 
-def list_building_options(_db: Session):
-    """Return building labels from the authoritative room CSV seed."""
+def list_building_options(db: Session):
+    """Return building labels, excluding labels already listed as departments."""
     from app import config
 
     path = config.ROOM_SEED_CSV
@@ -99,6 +99,13 @@ def list_building_options(_db: Session):
     except (OSError, csv.Error) as exc:
         logging.warning("Could not read room building options from %s: %s", path, exc)
         return []
+    department_labels = {
+        option["label"].strip().casefold()
+        for option in list_department_options(db)
+        if option.get("label")
+    }
+    buildings = {building for building in buildings
+                 if building.casefold() not in department_labels}
     return [{"value": value, "label": value}
             for value in sorted(buildings, key=str.casefold)]
 

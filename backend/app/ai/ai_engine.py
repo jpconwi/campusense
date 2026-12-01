@@ -195,6 +195,36 @@ def _room_not_found(role, code):
     return response.message(texts.en("room_not_found"))
 
 
+def _clinic_chowzone_followup(db, question, conversation):
+    """Answer clinic/Chowzone proximity questions from the room dataset."""
+    q = normalize(question)
+    mentions_chowzone = intents.has(q, "chowzone", "chow zone")
+    asks_relation = intents.has(q, "beside", "next to", "near", "close to")
+    if not mentions_chowzone or not asks_relation:
+        return None
+
+    recent_text = " ".join(
+        normalize(message.get("text", ""))
+        for message in (conversation or [])[-8:]
+        if message.get("text")
+    )
+    if not intents.has(q, "clinic", "health services") and not intents.has(
+            recent_text, "clinic", "health services"):
+        return None
+
+    clinic_rows = [row for row in room_service.retrieve_rooms(db, "NEMSU Clinic", limit=10)
+                   if "clinic" in normalize(row.get("name", ""))]
+    chowzone_row = next((row for row in clinic_rows
+                         if "chowzone" in normalize(row.get("building", ""))), None)
+    if not chowzone_row:
+        return None
+    building = chowzone_row["building"]
+    return _data(
+        f"Yes. The campus dataset lists the NEMSU Clinic in the {building}, "
+        "beside NEMSU Chowzone."
+    )
+
+
 def _room_followup_request(question, conversation):
     """Resolve short availability/name follow-ups against the recent room discussion."""
     messages = conversation or []
@@ -574,6 +604,9 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
     truth_followup = _verify_campus_followup(db, question, user, conversation, lang)
     if truth_followup is not None:
         return truth_followup
+    clinic_location_followup = _clinic_chowzone_followup(db, question, conversation)
+    if clinic_location_followup is not None:
+        return clinic_location_followup
     recent_ai_for_admin = next((normalize(m.get("text", "")) for m in reversed(conversation or [])
                                 if m.get("role") == "ai" and m.get("text")), "")
     recent_user_for_admin = next((normalize(m.get("text", "")) for m in reversed(conversation or [])
