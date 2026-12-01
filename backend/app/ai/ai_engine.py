@@ -225,7 +225,7 @@ def _clinic_chowzone_followup(db, question, conversation):
     )
 
 
-def _room_followup_request(question, conversation):
+def _room_followup_request(db, question, conversation):
     """Resolve short availability/name follow-ups against the recent room discussion."""
     messages = conversation or []
     previous_user = next((normalize(m.get("text", "")) for m in reversed(messages)
@@ -887,7 +887,7 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         return rejection_reason
 
     role = user.role if user else "student"
-    found = _room_followup_request(question, conversation) or intents.detect(db, question, role)
+    found = _room_followup_request(db, question, conversation) or intents.detect(db, question, role)
     name = found["intent"]
     admin_support = role in ("admin", "super_admin") and _is_admin_support_question(question)
     support_reply = _emotional_support_reply(question)
