@@ -1,0 +1,124 @@
+Building,Floor,Room / Area,Room Type,Room Capacity,Equipment
+CITE Department,1st floor,Room 501,comlab,40,"TV screen, computer, aircon, chairs"
+CITE Department,1st floor,Room 502,comlab,40,"TV screen, computer, aircon, chairs"
+CITE Department,1st floor,Room 503,lecture room,,"TV screen, chairs"
+CITE Department,1st floor,Room 504B,repair room,,
+CITE Department,1st floor,Room 504A,Survey laboratory,,
+EDUC Department,2nd floor,Biology laboratory Microbiology and parasitology,lab,40,
+EDUC Department,2nd floor,Physics laboratory Histology and pathology,lab,,
+EDUC Department,2nd floor,Room 307,lecture room,,
+EDUC Department,2nd floor,Office of the CTE Dean,office,,
+EDUC Department,2nd floor,Office of the BSED Faculty,office,,
+EDUC Department,1st floor,Chemistry laboratory Biochemistry and pharmacology,lab,,
+EDUC Department,1st floor,Edtech room,other,,
+EDUC Department,1st floor,Office of the BEED Faculty and College Staff,office,,
+EDUC Department,1st floor,Female restroom,restroom,,
+EDUC Department,1st floor,Office of the University Registrar,office,,
+EDUC Department,1st floor,Registrar office,office,,
+Building beside NEMSU Chowzone,,Office of the Head Students Welfare and Development,office,,
+Building beside NEMSU Chowzone,,Office of the Director of Student Welfare and Development,office,,
+Building beside NEMSU Chowzone,,NEMSU Clinic,clinic,,
+AVC Building (beside Educ building),,AVC,other,,
+AVC Building (beside Educ building),,The Vanguard room,office,,
+AVC Building (beside Educ building),,CAS Dean's office,office,,
+AVC Building (beside Educ building),2nd floor,Office of the Campus Director,office,,
+AVC Building (beside Educ building),1st floor,Office of the Auditor,office,,
+Building beside Campus Director building,1st floor,Accreditation center,office,,
+Building beside Campus Director building,1st floor,Quality assurance,office,,
+Building beside Campus Director building,1st floor,Internal audit unit,office,,
+Building beside Campus Director building,1st floor,Psychology laboratory,lab,,
+Building beside Campus Director building,1st floor,Internet lab 1,comlab,,
+Building beside Campus Director building,2nd floor,Guidance office,office,,
+Building beside Campus Director building,Ground floor,IGP office,office,,
+CBM Building,1st floor,Gender development office,office,,
+CBM Building,1st floor,Childminding and breastfeeding area,other,,
+CBM Building,1st floor,Room 107,lecture room,,
+CBM Building,1st floor,Room 106,lecture room,,
+CBM Building,1st floor,Room 104,lecture room,,
+CBM Building,1st floor,Room 103,lecture room,,
+CBM Building,1st floor,Room 102,lecture room,,
+CBM Building,1st floor,Room 101,lecture room,,
+CBM Building,2nd floor,Speech lab (Room C),lab,,
+CBM Building,2nd floor,Room 210,lecture room,,
+CBM Building,2nd floor,Room 209,lecture room,,
+CBM Building,2nd floor,Room 207,lecture room,,
+CBM Building,2nd floor,Room 206,lecture room,,
+CBM Building,2nd floor,Marketing management,lecture room,,
+CBM Building,2nd floor,SS PAS Office,office,,
+CBM Building,2nd floor,Financial management 204,lecture room,,
+CBM Building,2nd floor,FM 203,lecture room,,
+CBM Building,2nd floor,ABM faculty office,office,,
+CBM Building,2nd floor,Office of the Dean College of Business Management,office,,
+CBM Building,2nd floor,Office of the Department of Business Management,office,,
+,,Room TVC 05,other,,
+,,Room TVC 04,other,,
+,,NSTP office,office,,
+Gym,,Sports development,office,,
+Gym,,Office of the Head Students Welfare and Development,office,,
+Gym,,Supply section,office,,
+Gym,,BSC/SSPC/SSPSC/Alumni center Tandag SDS,office,,
+Gym,,CET/ACCSS office,office,,
+Gym,,PATHFIT center,other,,
+Gym,,Surigao del Sur State University Multi-Purpose Cooperative,other,,
+Graduate School Department,1st floor,Graduate school office,office,,
+Graduate School Department,1st floor,Defense room,other,,
+Graduate School Department,2nd floor,TR No. 02,other,,
+Graduate School Department,2nd floor,Room GS1,lecture room,,
+ICT Building,2nd floor,ICT Office,office,8,"Office tables and chairs, filing cabinet, computer, printer"
+ICT Building,2nd floor,Server Room,server room,2,"Servers, network switches/routers, rack cabinets, air conditioner, UPS"
+ICT Building,2nd floor,ILab,comlab,40,"Desktop computers, projector, whiteboard, air conditioner, network access"
+CITE Department,2nd floor,Room 601,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CITE Department,2nd floor,Room 602,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CITE Department,2nd floor,Room 603,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CITE Department,2nd floor,Room 604,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CITE Department,2nd floor,Faculty Office,faculty office,12,"Faculty desks and chairs, shelves, computer, electric fan"
+CAS Building 1,1st floor,Office of the Department Chair,office,4,"Office tables and chairs, filing cabinet, computer, printer"
+CAS Building 1,1st floor,Office of the Program Coordinator,office,4,"Office tables and chairs, filing cabinet, computer, printer"
+CAS Building 1,1st floor,Office of the DOL Faculty,faculty office,10,"Faculty desks and chairs, shelves, computer, electric fan"
+CAS Building 1,1st floor,DSS Faculty Office,faculty office,10,"Faculty desks and chairs, shelves, computer, electric fan"
+CAS Building 1,1st floor,DSS 102,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 1,1st floor,DSS 101,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 1,1st floor,Male Restroom,restroom,,"Toilet, sink, mirror, water supply"
+CAS Building 1,1st floor,Female Restroom,restroom,,"Toilet, sink, mirror, water supply"
+CAS Building 1,2nd floor,DOL 201,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 1,2nd floor,DOL 202,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 1,2nd floor,DOL 203,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 1,2nd floor,DOL 204,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 1,2nd floor,DOL 205,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 1,2nd floor,DOL 206,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 1,2nd floor,Female Restroom,restroom,,"Toilet, sink, mirror, water supply"
+CAS Building 1,2nd floor,Male Restroom,restroom,,"Toilet, sink, mirror, water supply"
+CAS Building 2,1st floor,DMNS 106,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 2,1st floor,DMNS 105,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 2,1st floor,DMNS 104,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 2,1st floor,DMNS Faculty Office,faculty office,10,"Faculty desks and chairs, shelves, computer, electric fan"
+CAS Building 2,1st floor,Office of the Department Chair,office,4,"Office tables and chairs, filing cabinet, computer, printer"
+CAS Building 2,1st floor,Office of the Program Coordinator,office,4,"Office tables and chairs, filing cabinet, computer, printer"
+CAS Building 2,1st floor,College of Arts and Sciences – Department of Mathematics and Natural Sciences (DMNS Office),office,8,"Office tables and chairs, filing cabinet, computer, printer"
+CAS Building 2,1st floor,DMNS 102,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 2,1st floor,Faculty Restroom,restroom,,"Toilet, sink, mirror, water supply"
+CAS Building 2,1st floor,Female Restroom,restroom,,"Toilet, sink, mirror, water supply"
+CAS Building 2,2nd floor,Male Restroom,restroom,,"Toilet, sink, mirror, water supply"
+CAS Building 2,2nd floor,DMNS 201,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 2,2nd floor,DMNS 202,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 2,2nd floor,DMNS 203,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 2,2nd floor,DMNS 204,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 2,2nd floor,DMNS 205,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 2,2nd floor,DMNS 206,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CAS Building 2,2nd floor,Female Restroom,restroom,,"Toilet, sink, mirror, water supply"
+Research and Development Office,,Research and Development Office,office,10,"Office tables and chairs, filing cabinet, computer, printer"
+College of Law,1st floor,Female Comfort Room,restroom,,"Toilet, sink, mirror, water supply"
+College of Law,1st floor,Room 6,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+College of Law,1st floor,Moot Court,moot court,60,"Judge's bench, counsel tables, gallery seating, microphones, sound system"
+College of Law,1st floor,Legal Assistance Center,service center,10,"Desks and chairs, computer, filing cabinet, consultation table"
+College of Law,2nd floor,Student Affairs Center,service center,15,"Desks and chairs, computer, printer, filing cabinet"
+College of Law,2nd floor,Law Library,library,40,"Bookshelves, reading tables and chairs, computers, air conditioner"
+College of Law,2nd floor,Male Comfort Room,restroom,,"Toilet, sink, mirror, water supply"
+CTE Building,1st floor,Room 105,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CTE Building,1st floor,Room 104,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CTE Building,1st floor,Room 103,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CTE Building,1st floor,Room 102,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CTE Building,2nd floor,Room 204,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CTE Building,2nd floor,Room 203,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CTE Building,2nd floor,Room 202,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"
+CTE Building,2nd floor,Room 201,lecture room,40,"Whiteboard, student armchairs, teacher's table, electric fans, lighting"

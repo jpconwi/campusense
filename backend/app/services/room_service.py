@@ -1,15 +1,13 @@
 """
 services/room_service.py - room information (rooms table).
 
-Room records are loaded from campus_rooms.csv at startup and can also be
+Room records are loaded from campus_data_migrated.csv at startup and can also be
 managed from the super admin dashboard.
 """
 
 import csv
 import logging
 import re
-import zipfile
-import xml.etree.ElementTree as ET
 
 from sqlalchemy import String, case, cast, delete, func, or_, select
 from sqlalchemy.orm import Session
@@ -84,7 +82,7 @@ def list_department_options(db: Session):
 
 
 def list_building_options(_db: Session):
-    """Return building labels from the authoritative campus_rooms.csv seed."""
+    """Return building labels from the authoritative room CSV seed."""
     from app import config
 
     path = config.ROOM_SEED_CSV
@@ -93,9 +91,9 @@ def list_building_options(_db: Session):
     try:
         with path.open("r", newline="", encoding="utf-8-sig") as source:
             buildings = {
-                (row.get("building") or "").strip()
+                _csv_value(row, "building", "building/department").strip()
                 for row in csv.DictReader(source)
-                if (row.get("building") or "").strip()
+                if _csv_value(row, "building", "building/department").strip()
             }
     except (OSError, csv.Error) as exc:
         logging.warning("Could not read room building options from %s: %s", path, exc)
@@ -173,134 +171,34 @@ def count_rooms(db: Session):
     return db.scalar(select(func.count(Room.id))) or 0
 
 
-def seed_from_workbook(db: Session, strict=False):
-    """Add missing rooms from Campus_Data and migrate generated IDs to sequence numbers."""
-    from app import config
-    path = config.ROOM_SEED_XLSX
-    if not path.exists():
-        if strict:
-            raise ValidationError("The bundled Campus_Data.xlsx room dataset is missing from the backend.")
-        return 0
-    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
-          "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
-    try:
-        with zipfile.ZipFile(path) as book:
-            workbook = ET.fromstring(book.read("xl/workbook.xml"))
-            rels = ET.fromstring(book.read("xl/_rels/workbook.xml.rels"))
-            targets = {rel.attrib["Id"]: rel.attrib["Target"] for rel in rels}
-            first_sheet = workbook.find("m:sheets/m:sheet", ns)
-            if first_sheet is None:
-                return 0
-            target = targets[first_sheet.attrib[f"{{{ns['r']}}}id"]].lstrip("/")
-            if not target.startswith("xl/"):
-                target = "xl/" + target
-            shared = []
-            if "xl/sharedStrings.xml" in book.namelist():
-                strings = ET.fromstring(book.read("xl/sharedStrings.xml"))
-                shared = ["".join(t.text or "" for t in item.findall(".//m:t", ns))
-                          for item in strings.findall("m:si", ns)]
-            sheet = ET.fromstring(book.read(target))
-            rows = sheet.findall("m:sheetData/m:row", ns)
-    except (OSError, KeyError, ValueError, zipfile.BadZipFile, ET.ParseError) as exc:
-        if strict:
-            raise ValidationError("Campus_Data.xlsx could not be read. Check that it is a valid Excel workbook.") from exc
-        return 0
+def _csv_value(record, *names):
+    """Read a CSV field while tolerating the source's original column labels."""
+    normalized = {str(key).strip().casefold(): value for key, value in record.items() if key}
+    return next((str(normalized[name.casefold()] or "").strip()
+                 for name in names if name.casefold() in normalized), "")
 
-    def cell_value(cell):
-        if cell.attrib.get("t") == "inlineStr":
-            return "".join(t.text or "" for t in cell.findall(".//m:t", ns)).strip()
-        value = cell.find("m:v", ns)
-        if value is None or value.text is None:
-            return ""
-        if cell.attrib.get("t") == "s":
-            try:
-                return shared[int(value.text)].strip()
-            except (ValueError, IndexError):
-                return ""
-        return value.text.strip()
 
-    def column_number(reference):
-        letters = re.match(r"[A-Z]+", reference or "")
-        number = 0
-        for char in letters.group(0) if letters else "":
-            number = number * 26 + ord(char) - 64
-        return number
-
-    workbook_rooms = []
-    for row in rows[1:]:
-        values = {column_number(cell.attrib.get("r")): cell_value(cell)
-                  for cell in row.findall("m:c", ns)}
-        building, floor, name = (values.get(i, "") for i in (1, 2, 3))
-        if not name or not building:
-            continue
-        building, floor, name = building[:80], floor[:40], name[:80]
-        capacity = values.get(5, "")
-        if capacity.endswith(".0"):
-            capacity = capacity[:-2]
-        workbook_rooms.append({
-            "building": building,
-            "floor": floor,
-            "name": name,
-            "room_type": values.get(4, "")[:60],
-            "capacity": capacity[:10],
-            "equipment": values.get(6, "")[:200],
-            "place": (building.casefold().strip(), floor.casefold().strip(), name.casefold().strip()),
-        })
-
-    saved_rooms = db.scalars(select(Room).order_by(Room.id)).all()
-    workbook_places = {room["place"] for room in workbook_rooms}
-    existing_by_place = {
-        (row.building.casefold().strip(), row.floor.casefold().strip(), row.name.casefold().strip()): row
-        for row in saved_rooms
+def _room_seed_values(record):
+    building = _csv_value(record, "building", "building/department")
+    name = _csv_value(record, "name", "room / area", "room/office", "room/area")
+    if len(name) > 80 and "mathematics and natural sciences" in name.casefold():
+        name = "DMNS Office - Mathematics and Natural Sciences"
+    capacity = _csv_value(record, "capacity", "room capacity").removesuffix(".0")
+    department = _csv_value(record, "department")
+    if not department and "department" in building.casefold():
+        department = building
+    return {
+        "name": name,
+        "building": building,
+        "floor": _csv_value(record, "floor"),
+        "department": department,
+        "room_type": _csv_value(record, "room_type", "room type"),
+        "capacity": capacity,
+        "equipment": _csv_value(record, "equipment", "equipments/description"),
     }
-    used_ids = {
-        row.room_id.casefold() for row in saved_rooms
-        if not row.room_id.upper().startswith(("DATA-", "ROOM-"))
-        and not ((row.building.casefold().strip(), row.floor.casefold().strip(),
-                  row.name.casefold().strip()) in workbook_places
-                 and not re.fullmatch(r"\d{6}", row.room_id))
-    }
-    added = 0
-    for room_data in workbook_rooms:
-        place = room_data["place"]
-        existing_row = existing_by_place.get(place)
-        if existing_row is not None:
-            if not re.fullmatch(r"\d{6}", existing_row.room_id):
-                existing_row.room_id = _next_room_id(used_ids)
-                used_ids.add(existing_row.room_id.casefold())
-                added += 1
-            if not existing_row.floor and room_data["floor"]:
-                existing_row.floor = room_data["floor"]
-                added += 1
-            continue
-        room_id = _next_room_id(used_ids)
-        new_room = Room(
-            room_id=room_id,
-            name=room_data["name"],
-            building=room_data["building"],
-            floor=room_data["floor"],
-            room_type=room_data["room_type"],
-            capacity=room_data["capacity"],
-            equipment=room_data["equipment"],
-            status="",
-        )
-        db.add(new_room)
-        used_ids.add(room_id.casefold())
-        existing_by_place[place] = new_room
-        added += 1
-
-    for row in saved_rooms:
-        if row.room_id.upper().startswith(("DATA-", "ROOM-")):
-            row.room_id = _next_room_id(used_ids)
-            used_ids.add(row.room_id.casefold())
-            added += 1
-    if added:
-        db.commit()
-    return added
-
 
 def seed_from_csv(db: Session):
-    """Add missing room locations from the normalized campus room CSV.
+    """Add missing room locations from the migrated campus room CSV.
 
     Existing room records are matched by building, floor, and name and are left
     intact, including administrator edits. New records get the next numeric ID.
@@ -327,28 +225,17 @@ def seed_from_csv(db: Session):
     added = 0
 
     for line_number, record in enumerate(records, start=2):
-        building = (record.get("building") or "").strip()[:80]
-        floor = (record.get("floor") or "").strip()[:40]
-        name = (record.get("name") or "").strip()[:80]
-        if not building or not name:
-            logging.warning("Skipping room seed CSV row %s without a building or room name.", line_number)
+        values = _room_values(_room_seed_values(record))
+        if not values["name"]:
+            logging.warning("Skipping room seed CSV row %s without a room name.", line_number)
             continue
-        place = (building.casefold(), floor.casefold(), name.casefold())
+        place = tuple(values[key].casefold().strip() for key in ("building", "floor", "name"))
         if place in by_place:
             continue
 
         room_id = _next_room_id(used_ids)
-        room = Room(
-            room_id=room_id,
-            name=name,
-            building=building,
-            floor=floor,
-            department=(record.get("department") or "").strip()[:80],
-            room_type=(record.get("room_type") or "").strip()[:60],
-            capacity=(record.get("capacity") or "").strip()[:10],
-            equipment=(record.get("equipment") or "").strip()[:200],
-            status="",
-        )
+        values.update(room_id=room_id, status="", available_days="", available_time="")
+        room = Room(**values)
         db.add(room)
         by_place[place] = room
         used_ids.add(room_id.casefold())
@@ -365,25 +252,23 @@ def replace_rooms_from_csv(db: Session):
 
     path = config.ROOM_SEED_CSV
     if not path.exists():
-        raise ValidationError("The bundled campus_rooms.csv room dataset is missing from the backend.")
+        raise ValidationError("The bundled campus_data_migrated.csv room dataset is missing from the backend.")
 
     try:
         with path.open("r", newline="", encoding="utf-8-sig") as source:
             records = list(csv.DictReader(source))
     except (OSError, csv.Error) as exc:
-        raise ValidationError("campus_rooms.csv could not be read.") from exc
+        raise ValidationError("campus_data_migrated.csv could not be read.") from exc
     if not records:
-        raise ValidationError("campus_rooms.csv has no room records; the current directory was not changed.")
+        raise ValidationError("campus_data_migrated.csv has no room records; the current directory was not changed.")
 
     prepared = []
     places = set()
     for line_number, record in enumerate(records, start=2):
-        values = _room_values(record)
-        if not values["building"]:
-            raise ValidationError(f"A building is missing on campus_rooms.csv row {line_number}.")
+        values = _room_values(_room_seed_values(record))
         place = tuple(values[key].casefold().strip() for key in ("building", "floor", "name"))
         if place in places:
-            raise ValidationError(f"Duplicate room location on campus_rooms.csv row {line_number}.")
+            raise ValidationError(f"Duplicate room location on campus_data_migrated.csv row {line_number}.")
         places.add(place)
         values["room_id"] = f"{len(prepared) + 1:06d}"
         _validate_availability(values)

@@ -333,7 +333,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
           <div className="dataset-editor-actions">
             {kind === "rooms" && <button className="btn secondary" type="button"
               onClick={loadRoomSeed} disabled={seedLoading}>
-              {seedLoading ? "Replacing rooms..." : "Replace with campus_rooms.csv"}
+              {seedLoading ? "Replacing rooms..." : "Replace with campus_data_migrated.csv"}
             </button>}
             <button className="btn" type="button" onClick={openAdd}>
               {kind === "rooms" ? "Add room" : "Add campus information"}
