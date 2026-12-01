@@ -258,16 +258,27 @@ def _room_followup_request(db, question, conversation):
     scope, scope_alias = scope_match if scope_match else (None, None)
     scope_fillers = {"in", "at", "and", "the", "only", "just", "what", "about", "how",
                      "for", "is", "many", "total", "count", "number", "rooms", "room",
-                     "i", "mean", "department", "departments"}
+                     "i", "mean", "department", "departments", "are", "there", "any", "do",
+                     "does", "have", "available", "availability", "vacant", "free", "open",
+                     "unoccupied", "currently", "now"}
     if scope_alias:
         scope_fillers.update(normalize(scope_alias).split())
     if (scope and len(q.split()) <= 8 and not intents.asks_location(q)
             and all(token in scope_fillers for token in q.split())):
         scope_word = {"COL": "law", "GS": "graduate"}.get(scope, scope.lower())
-        was_count_question = (intents.has(q, "how many", "count", "number", "total")
-                              or intents.has(previous_user, "how many", "count", "number", "total"))
-        return {"intent": "rooms_list", "words": [scope_word], "count": was_count_question,
-                "available": asks_availability}
+        count_context = (
+            intents.has(q, "how many", "count", "number", "total")
+            or intents.has(previous_user, "how many", "count", "number", "total")
+            or intents.has(previous_ai, "room records", "recorded rooms only")
+        )
+        availability_context = (
+            asks_availability
+            or intents.has(previous_user, *availability_terms)
+            or (intents.has(previous_ai, *availability_terms)
+                and intents.has(previous_ai, *room_terms))
+        )
+        return {"intent": "rooms_list", "words": [scope_word], "count": count_context,
+                "available": availability_context}
     asks_for_name = bool(re.search(
         r"\b(?:what|which)\s+(?:(?:is|are)\s+)?(?:the\s+)?rooms?\s+names?\b", q))
     generic_availability_followup = (
