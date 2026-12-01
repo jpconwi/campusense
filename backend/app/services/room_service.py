@@ -1,7 +1,7 @@
 """
 services/room_service.py - room information (rooms table).
 
-Room records are loaded from the campus workbook at startup and can also be
+Room records are loaded from campus_rooms.csv at startup and can also be
 managed from the super admin dashboard.
 """
 
@@ -83,27 +83,25 @@ def list_department_options(db: Session):
     return options
 
 
-def list_building_options(db: Session):
-    """Return unique building names, folding labels such as ICT Building into ICT."""
-    extra_buildings = db.query(Room.building).distinct().all()
-    groups = {}
-    for value, in extra_buildings:
-        if not value or not value.strip():
-            continue
-        canonical = _canonical_building_name(value)
-        groups.setdefault(canonical.casefold(), set()).add(canonical)
-    return [
-        {"value": min(names, key=lambda name: (len(name), name.casefold())),
-         "label": min(names, key=lambda name: (len(name), name.casefold()))}
-        for _, names in sorted(groups.items())
-    ]
+def list_building_options(_db: Session):
+    """Return building labels from the authoritative campus_rooms.csv seed."""
+    from app import config
 
-
-def _canonical_building_name(value):
-    """Remove generic suffixes that create duplicate building choices."""
-    name = re.sub(r"\s+(?:building|department)(?=\s*\d*$)", "", value.strip(), flags=re.I)
-    name = " ".join(name.split())
-    return re.sub(r"(\D)\s+(\d)", r"\1\2", name)
+    path = config.ROOM_SEED_CSV
+    if not path.exists():
+        return []
+    try:
+        with path.open("r", newline="", encoding="utf-8-sig") as source:
+            buildings = {
+                (row.get("building") or "").strip()
+                for row in csv.DictReader(source)
+                if (row.get("building") or "").strip()
+            }
+    except (OSError, csv.Error) as exc:
+        logging.warning("Could not read room building options from %s: %s", path, exc)
+        return []
+    return [{"value": value, "label": value}
+            for value in sorted(buildings, key=str.casefold)]
 
 
 def list_rooms_page(db: Session, page=1, page_size=100, search="", department="", building=""):
@@ -124,11 +122,11 @@ def list_rooms_page(db: Session, page=1, page_size=100, search="", department=""
         )
         query = query.where(or_(*department_matches))
     if building:
-        selected = _canonical_building_name(building).casefold()
+        selected = building.strip().casefold()
         matching_buildings = {
             value.strip().casefold()
             for value, in db.query(Room.building).distinct().all()
-            if value and _canonical_building_name(value).casefold() == selected
+            if value and value.strip().casefold() == selected
         }
         query = query.where(func.lower(func.trim(Room.building)).in_(matching_buildings or {selected}))
     if search:
@@ -673,7 +671,7 @@ def room_filter_words(question_words):
     query = re.sub(r"\b(?:computer\s+science|comp\s+sci|com\s+sci|comscie|compsci|comsci|bscs)\b",
                    " cite ", query)
     words = re.sub(r"[^a-z0-9]+", " ", query).split()
-    return [word for word in words if word not in _ROOM_STOPWORDS and len(word) > 1]
+    return [word for word in words if word not in _ROOM_STOPWORDS and (len(word) > 1 or word.isdigit())]
 
 
 def filter_rooms(rooms, question_words):
@@ -687,6 +685,13 @@ def filter_rooms(rooms, question_words):
     match_words = {part for word in match_words for part in word.split()}
 
     def matches(room):
+        identity = " ".join(str(room.get(field) or "") for field in (
+            "building", "floor", "department", "name", "room_id"))
+        identity = " " + " ".join(re.sub(r"[^a-z0-9]+", " ", identity.lower()).split()) + " "
+        # Keep a building/room number attached to its location rather than
+        # letting it match an unrelated capacity or equipment value.
+        if any(word.isdigit() for word in words):
+            return all(f" {word} " in identity for word in words)
         text = " ".join(str(room.get(field) or "") for field in (
             "building", "floor", "department", "name", "room_id", "room_type",
             "equipment", "capacity", "status", "available_days", "available_time"))

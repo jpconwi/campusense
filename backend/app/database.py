@@ -58,7 +58,6 @@ def init_db():
         for setting in db.query(AIProviderSetting).all():
             systemAi.set_provider_enabled(setting.provider, setting.enabled)
         campus_service.seed_if_empty(db)
-        room_service.seed_from_workbook(db)
         room_service.seed_from_csv(db)
         sentiment_service.backfill(db)
 
