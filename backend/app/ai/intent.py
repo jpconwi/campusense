@@ -126,6 +126,7 @@ ITEM_WORDS = [
     "charger", "earphones", "earphone", "earbuds", "airpods", "headphones",
     "calculator", "notebook", "book", "books", "flash drive", "flashdrive", "usb",
     "watch", "glasses", "eyeglasses", "jacket", "tumbler", "bottle", "money",
+    "cat", "cats", "pet", "pets", "dog", "dogs", "puppy", "kitten",
     "cp", "selpon", "pitaka", "payong", "susi", "gamit", "things", "belongings",
 ]
 
@@ -823,6 +824,13 @@ def detect(db, question, role):
     if ann:
         return {"intent": "announcements", **ann}
 
+    # Lost/found reports take precedence over location routing when a user
+    # mentions a missing item or pet at NEMSU.
+    lost = lost_found_request(q)
+    if lost:
+        return {"intent": "lost_item", "kind": lost,
+                "prefill": _prefill(q, original, "lost_found")}
+
     # where is one of the OTHER campuses -> map card for that campus
     campus_key = other_campus_key(q)
     if campus_key:
@@ -838,12 +846,6 @@ def detect(db, question, role):
     # where is the campus / show the map
     if is_campus_location(q):
         return {"intent": "campus_location"}
-
-    # lost / found belongings -> report form (type: Lost & Found)
-    lost = lost_found_request(q)
-    if lost:
-        return {"intent": "lost_item", "kind": lost,
-                "prefill": _prefill(q, original, "lost_found")}
 
     # forms
     if has(q, "reserve", "reserving", "reservation", "book a", "book the", "booking"):

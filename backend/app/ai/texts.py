@@ -285,12 +285,12 @@ TEXTS = {
         "instructor nga mo-reserve niini. Makatabang gihapon ko nimo pag-report ug concern o "
         "pagpadala ug feedback."),
     "lost_lost": (
-        "Sorry to hear that. Please fill in the report form below with what you "
-        "lost, where and when you last had it, so it can be checked.",
-        "Pasensya sa nangyari. Pakipunan ang report form sa ibaba kung ano ang nawala sa iyo, "
-        "saan at kailan mo huling hawak ito, para ma-check namin.",
-        "Pasensya sa nahitabo. Palihug pun-a ang report form sa ubos kung unsa ang nawala nimo, "
-        "asa ug kanus-a nimo kini katapusang gihuptan, aron ma-check kini."),
+        "Sorry to hear that. Please fill in the report form below with a description of what went "
+        "missing and where and when you last saw or had it.",
+        "Pasensya sa nangyari. Pakipunan ang report form sa ibaba ng paglalarawan sa nawala sa iyo, "
+        "at kung saan at kailan mo ito huling nakita o nahawakan.",
+        "Pasensya sa nahitabo. Palihug pun-a ang report form sa ubos ug ihulagway ang nawala, "
+        "apil kung asa ug kanus-a nimo kini katapusang nakita o gihuptan."),
     "lost_found": (
         "Thank you for picking that up. Please fill in the report form below so "
         "the owner can be traced, and keep the item safe until it is claimed.",

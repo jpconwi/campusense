@@ -24,6 +24,7 @@ COMMON_VOCABULARY = {
     "room", "rooms", "classroom", "classrooms", "laboratory", "laboratories", "lab", "labs",
     "available", "availability", "vacant", "free", "open", "unoccupied",
     "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+    "cat", "cats", "pet", "pets", "dog", "dogs", "puppy", "kitten",
 }
 
 
