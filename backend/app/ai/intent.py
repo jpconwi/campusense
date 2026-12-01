@@ -716,6 +716,15 @@ def detect(db, question, role):
     if has(q, *ABOUT_USER):
         return {"intent": "about_user"}
 
+    creator_date_question = (
+        has(q, "when", "what day", "what date")
+        and has(q, "create", "created", "creator", "made", "built", "developed",
+                "start", "started", "begin", "began")
+        and has(q, "nemsai", "you", "bot", "chatbot")
+    )
+    if creator_date_question:
+        return {"intent": "about_creator_timeline"}
+
     if (has(q, *CREATOR_ASKS)
             or (has(q, "who") and has(q, "creator", "created", "create", "made", "built", "developer", "developed")
                 and has(q, "nemsai", "you", "bot", "chatbot"))):

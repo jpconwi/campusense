@@ -139,14 +139,24 @@ TEXTS = {
         "makatabang ko sa mga pangutana bahin sa NEMSU."),
     "about_creator": (
         "**NEMSAI** was created by **John Patrick Conwi** and **Ryzel Ann Cuarteron**. It is an "
-        "AI chatbot and campus report management system for NEMSU. Specific development and test "
-        "dates aren't verified in the information available to me.",
+        "**AI chatbot and campus report management system** for NEMSU. **Specific development "
+        "and test dates aren't verified** in the information available to me.",
         "Ang **NEMSAI** ay ginawa nina **John Patrick Conwi** at **Ryzel Ann Cuarteron**. Isa itong "
-        "AI chatbot at sistema para sa pamamahala ng mga ulat sa campus ng NEMSU. Hindi kumpirmado "
-        "sa impormasyong mayroon ako ang mga partikular na petsa ng development at testing.",
+        "**AI chatbot at sistema para sa pamamahala ng mga ulat sa campus** ng NEMSU. **Hindi kumpirmado "
+        "ang mga partikular na petsa ng development at testing** sa impormasyong mayroon ako.",
         "Ang **NEMSAI** gihimo nila **John Patrick Conwi** ug **Ryzel Ann Cuarteron**. Usa kini ka "
-        "AI chatbot ug sistema sa pagdumala sa mga report sa campus sa NEMSU. Wala makumpirma sa "
-        "impormasyon nga naa kanako ang piho nga mga petsa sa development ug testing."),
+        "**AI chatbot ug sistema sa pagdumala sa mga report sa campus** sa NEMSU. **Wala makumpirma "
+        "ang piho nga mga petsa sa development ug testing** sa impormasyon nga naa kanako."),
+    "about_creator_timeline": (
+        "I'm sorry: **the date in my previous answer wasn't verified**. **I can't confirm when "
+        "NEMSAI was started**, so **please disregard September 29, 2026**. The creators named earlier "
+        "were **John Patrick Conwi** and **Ryzel Ann Cuarteron**.",
+        "Pasensya na: **hindi beripikado ang petsa sa nauna kong sagot**. **Hindi ko makumpirma kung "
+        "kailan nagsimula ang NEMSAI**, kaya **huwag ituring na tama ang petsang Setyembre 29, 2026**. "
+        "Ang mga creator na nabanggit kanina ay sina **John Patrick Conwi** at **Ryzel Ann Cuarteron**.",
+        "Pasayloa ko: wala makumpirma ang petsa sa akong miaging tubag. Dili nako mapamatud-an "
+        "kung kanus-a gisugdan ang NEMSAI, busa ayaw saligi ang petsang September 29, 2026. Ang "
+        "mga creator nga nahisgotan ganina mao sila **John Patrick Conwi** ug **Ryzel Ann Cuarteron**."),
     "about_user": (
         "I can follow what you've shared in this chat, but I don't know you personally. Tell me "
         "what you'd like me to know, and I'll keep it in mind as we talk.",
