@@ -13,7 +13,7 @@ import difflib
 import re
 from datetime import datetime, timedelta, timezone
 
-from app.ai import intent as intents
+from app.ai import intent as intents, preprocessing
 from app.ai import language, response, style, texts, understand
 from app.ai.context import build_system_prompt, build_user_context
 from app.model.systemAi import ask_model
@@ -239,7 +239,7 @@ def _room_followup_request(question, conversation):
     if not has_room_context:
         return None
 
-    q = normalize(question)
+    q = normalize(preprocessing.correct_question(db, question))
     has_room_subject = intents.has(q, *room_terms)
     asks_availability = intents.has(q, *availability_terms)
     scope_aliases = {
@@ -286,6 +286,13 @@ def _room_followup_request(question, conversation):
         or (intents.has(previous_ai, *availability_terms)
             and intents.has(previous_ai, *room_terms))
     )
+    weekday = next((day for day in (
+        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"
+    ) if re.search(rf"\b{day}\b", q)), None)
+    weekday_fillers = {"in", "on", "at", "what", "about", "how", "the", "rooms", "room"}
+    if (weekday and recent_availability_context
+            and all(token == weekday or token in weekday_fillers for token in q.split())):
+        return {"intent": "rooms_list", "words": [weekday], "count": False, "available": True}
     if (generic_availability_followup
             or (asks_for_name and recent_availability_context)):
         return {"intent": "rooms_list", "words": [], "count": False, "available": True}
@@ -1085,8 +1092,7 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
                 f"I have **{total} room{'s' if total != 1 else ''} recorded** in NEMSAI's room database. "
                 "This is the number of records currently entered, not a verified count of every room on the NEMSU Tandag campus."
             )
-        if (found.get("available")
-                and not room_service.room_filter_words(found.get("words", []))):
+        if found.get("available"):
             candidates = room_service.list_rooms(db)
         else:
             candidates = room_service.retrieve_rooms(db, question, limit=20)

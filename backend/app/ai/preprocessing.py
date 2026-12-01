@@ -20,6 +20,11 @@ FILLER = {
     "your", "it", "this", "that", "info", "information", "there", "any", "some",
 }
 GENERIC = {"nemsu", "campus", "university", "tandag", "school"}
+COMMON_VOCABULARY = {
+    "room", "rooms", "classroom", "classrooms", "laboratory", "laboratories", "lab", "labs",
+    "available", "availability", "vacant", "free", "open", "unoccupied",
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+}
 
 
 def normalize(text):
@@ -37,7 +42,7 @@ def row_vocabulary(row):
 
 def correct_spelling(rows, question):
     """Correct only high-confidence single-word typos against campus data."""
-    known = set(FILLER) | GENERIC
+    known = set(FILLER) | GENERIC | COMMON_VOCABULARY
     for row in rows:
         known.update(row_vocabulary(row))
     known = sorted(known)
