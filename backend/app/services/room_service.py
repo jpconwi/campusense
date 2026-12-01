@@ -6,13 +6,14 @@ managed from the super admin dashboard.
 """
 
 import csv
+import hashlib
 import logging
 import re
 
 from sqlalchemy import String, case, cast, delete, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import CampusDepartment, Reservation, Room
+from app.models import CampusDepartment, Reservation, Room, RoomSeedVersion
 from app.services.common import ValidationError, clean_text, now, row_to_dict
 
 FIELDS = ["room_id", "name", "building", "floor", "room_type", "capacity", "equipment", "status",
@@ -282,6 +283,29 @@ def replace_rooms_from_csv(db: Session):
         db.rollback()
         raise ValidationError("Room replacement failed. The existing directory was retained.") from exc
     return len(prepared)
+
+
+def sync_room_seed(db: Session):
+    """Apply each changed room CSV once; preserve admin edits on normal restarts."""
+    from app import config
+
+    path = config.ROOM_SEED_CSV
+    try:
+        fingerprint = hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError as exc:
+        raise ValidationError("The bundled campus_data_migrated.csv room dataset is missing or unreadable.") from exc
+
+    state = db.get(RoomSeedVersion, "room_directory")
+    if state and state.fingerprint == fingerprint:
+        return 0
+
+    replaced = replace_rooms_from_csv(db)
+    if state is None:
+        db.add(RoomSeedVersion(name="room_directory", fingerprint=fingerprint))
+    else:
+        state.fingerprint = fingerprint
+    db.commit()
+    return replaced
 
 
 def add_room(db: Session, form):

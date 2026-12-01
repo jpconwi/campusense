@@ -307,6 +307,15 @@ class Room(Base):
     available_time: Mapped[str] = mapped_column(String(80), default="", nullable=False)
 
 
+class RoomSeedVersion(Base):
+    """Fingerprint of the room CSV last applied to the room directory."""
+    __tablename__ = "room_seed_versions"
+
+    name: Mapped[str] = mapped_column(String(80), primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=_now, nullable=False)
+
+
 class CampusInfo(Base):
     """Question/answer facts the AI uses before it ever calls the language model."""
     __tablename__ = "campus_info"
