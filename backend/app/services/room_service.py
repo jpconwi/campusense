@@ -10,7 +10,7 @@ import hashlib
 import logging
 import re
 
-from sqlalchemy import String, case, cast, delete, func, or_, select
+from sqlalchemy import String, and_, case, cast, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import CampusDepartment, Reservation, Room, RoomSeedVersion
@@ -127,13 +127,22 @@ def list_rooms_page(db: Session, page=1, page_size=100, search="", department=""
             if selected in {code.casefold(), name.casefold()}:
                 aliases.update((code.casefold(), name.casefold()))
         # Numbered units (for example CAS1) belong under their base department.
-        department_matches = [func.lower(func.trim(Room.department)).in_(aliases),
-                              func.lower(func.trim(Room.building)).in_(aliases)]
+        department_matches = [func.lower(func.trim(Room.department)).in_(aliases)]
         department_matches.extend(
-            func.lower(func.trim(column)).like(f"{alias}%")
-            for column in (Room.department, Room.building)
+            func.lower(func.trim(Room.department)).like(f"{alias}%")
             for alias in aliases
         )
+        # Building is a fallback department label for legacy records only.
+        # Once a room has an explicit department, changing it must remove the
+        # room from filters for its former building/department label.
+        legacy_building_match = and_(
+            or_(Room.department.is_(None), func.trim(Room.department) == ""),
+            or_(func.lower(func.trim(Room.building)).in_(aliases), *(
+                func.lower(func.trim(Room.building)).like(f"{alias}%")
+                for alias in aliases
+            )),
+        )
+        department_matches.append(legacy_building_match)
         query = query.where(or_(*department_matches))
     if building:
         selected = building.strip().casefold()
