@@ -638,6 +638,11 @@ def _is_free(room):
         and "unavail" not in status
 
 
+def available_rooms(rooms):
+    """Return room records whose status marks them as available."""
+    return [room for room in rooms if _is_free(room)]
+
+
 def room_filter_words(question_words):
     query = " ".join(question_words).lower()
     query = re.sub(r"\b(?:computer\s+science|comp\s+sci|com\s+sci|comscie|compsci|comsci|bscs)\b",

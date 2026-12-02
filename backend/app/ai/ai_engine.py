@@ -256,6 +256,17 @@ def _room_followup_request(db, question, conversation):
                         for alias in aliases
                         if re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", q)), None)
     scope, scope_alias = scope_match if scope_match else (None, None)
+    if asks_availability and re.search(r"\b(?:that|this|same) building\b", q):
+        previous_user_normalized = normalize(previous_user)
+        buildings = sorted({str(room.get("building") or "").strip()
+                            for room in room_service.list_rooms(db) if room.get("building")},
+                           key=len, reverse=True)
+        building = next((value for value in buildings
+                         if normalize(value) in previous_user_normalized), None)
+        if building:
+            return {"intent": "rooms_list", "words": building.split(),
+                    "count": intents.has(q, "how many", "count", "number", "total"),
+                    "available": True}
     scope_fillers = {"in", "at", "and", "the", "only", "just", "what", "about", "how",
                      "for", "is", "many", "total", "count", "number", "rooms", "room",
                      "i", "mean", "department", "departments", "are", "there", "any", "do",
@@ -1081,7 +1092,10 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         if found.get("count"):
             words = room_service.room_filter_words(found.get("words", []))
             if words:
-                matched_rooms = room_service.filter_rooms(room_service.list_rooms(db), words)
+                scoped_rooms = room_service.filter_rooms(room_service.list_rooms(db), words)
+                matched_rooms = scoped_rooms
+                if found.get("available"):
+                    matched_rooms = room_service.available_rooms(matched_rooms)
                 total = len(matched_rooms)
                 scope = " ".join(words).upper()
                 if found.get("category") == "restroom":
@@ -1092,6 +1106,8 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
                         "recorded in NEMSAI's room directory. This counts recorded locations only."
                     )
                 if not total:
+                    if found.get("available") and scoped_rooms:
+                        return _data(f"No rooms are marked as available in {scope}.")
                     return _data(f"I couldn't find any room records matching **{scope}** in NEMSAI's room database.")
                 by_type = {}
                 for room in matched_rooms:
@@ -1100,6 +1116,11 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
                 breakdown = ", ".join(
                     f"{count} {room_type}{'' if count == 1 else 's'}"
                     for room_type, count in sorted(by_type.items()))
+                if found.get("available"):
+                    return _data(
+                        f"There {'is' if total == 1 else 'are'} **{total} room{'s' if total != 1 else ''} marked available "
+                        f"in {scope}** in NEMSAI's room database ({breakdown})."
+                    )
                 return _data(
                     f"There {'is' if total == 1 else 'are'} **{total} room record{'s' if total != 1 else ''} "
                     f"for {scope}** in NEMSAI's room database ({breakdown}). This counts recorded rooms only."
