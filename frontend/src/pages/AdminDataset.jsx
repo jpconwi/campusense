@@ -35,6 +35,10 @@ function parseRoomTimes(value, customDays = "") {
   return Object.fromEntries(parsed.flatMap(([days, time]) => days.map((day) => [day, time])));
 }
 
+function isRestroom(values) {
+  return /restroom|bathroom|washroom|comfort\s*room|\bcr\b|toilet/i.test(String(values.room_type || ""));
+}
+
 /** Rooms, Campus Information and Announcements: add a row, list rows, delete a row. */
 export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "rooms" | "campus" | "announcements"
   const { setFlash } = useAuth();
@@ -66,7 +70,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
 
   async function save(e) {
     e.preventDefault();
-    if (kind === "rooms" && values.status === "Available") {
+    if (kind === "rooms" && values.status === "Available" && !isRestroom(values)) {
       const selectedDays = String(values.available_days || "").split(",").map((day) => day.trim()).filter(Boolean);
       const customDays = String(values.available_days_custom || "").trim();
       const dayKeys = selectedDays.filter((day) => day !== "Other");
@@ -82,13 +86,14 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
     }
     try {
       const payload = { ...values };
+      const restroomAlwaysOpen = kind === "rooms" && payload.status === "Available" && isRestroom(payload);
       const selectedDays = String(payload.available_days || "").split(",").map((day) => day.trim()).filter(Boolean);
       const customDays = String(payload.available_days_custom || "").trim();
       const dayKeys = selectedDays.filter((day) => day !== "Other");
       if (selectedDays.includes("Other")) dayKeys.push("Other");
-      payload.available_days = [...selectedDays.filter((day) => day !== "Other"),
+      payload.available_days = restroomAlwaysOpen ? "Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday" : [...selectedDays.filter((day) => day !== "Other"),
         ...(selectedDays.includes("Other") && customDays ? [customDays] : [])].join(", ");
-      payload.available_time = dayKeys.map((day) => {
+      payload.available_time = restroomAlwaysOpen ? "All day" : dayKeys.map((day) => {
         const label = day === "Other" ? customDays : day;
         const selectedTime = payload[`available_time_${day}`];
         const time = selectedTime === "Other"
@@ -202,9 +207,13 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
   }, [rows, fields, search]);
 
   function renderEditorFields() {
+    const restroom = kind === "rooms" && isRestroom(values);
     return <div className="admin-dataset-form-grid">
+      {restroom && values.status === "Available" && <p className="muted" style={{ gridColumn: "1 / -1", margin: 0 }}>
+        Restrooms are available every day, all day.
+      </p>}
       {fields.filter(([name]) => name !== "room_id"
-        && (!["available_days", "available_time"].includes(name) || values.status === "Available"))
+        && (!["available_days", "available_time"].includes(name) || (values.status === "Available" && !isRestroom(values))))
         .map(([name, label, required, type, options, placeholder]) => {
           const scheduleRequired = values.status === "Available"
             && ["available_days", "available_time"].includes(name);
@@ -327,7 +336,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
         <form className="inline-form" style={{ width: "100%" }} onSubmit={save}>
           <div className="admin-dataset-form-grid">
             {fields.filter(([name]) => name !== "room_id"
-              && (!["available_days", "available_time"].includes(name) || values.status === "Available"))
+              && (!["available_days", "available_time"].includes(name) || (values.status === "Available" && !isRestroom(values))))
               .map(([name, label, required, type, options, placeholder]) => {
               const scheduleRequired = values.status === "Available"
                 && ["available_days", "available_time"].includes(name);

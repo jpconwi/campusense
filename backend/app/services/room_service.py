@@ -355,6 +355,12 @@ def _room_values(form):
 
 def _validate_availability(values):
     if (values["status"] or "").casefold() == "available":
+        room_type = (values["room_type"] or "").casefold()
+        if any(term in room_type for term in ("restroom", "bathroom", "washroom", "comfort room", "toilet")) \
+                or re.search(r"\bcr\b", room_type):
+            values["available_days"] = "Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday"
+            values["available_time"] = "All day"
+            return
         if not values["available_days"] or not values["available_time"]:
             raise ValidationError("Enter the days and hours when this room is available.")
     else:
