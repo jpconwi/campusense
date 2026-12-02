@@ -663,7 +663,7 @@ def filter_rooms(rooms, question_words):
 
     def matches(room):
         identity = " ".join(str(room.get(field) or "") for field in (
-            "building", "floor", "department", "name", "room_id"))
+            "building", "floor", "department", "name", "room_id", "room_type"))
         identity = " " + " ".join(re.sub(r"[^a-z0-9]+", " ", identity.lower()).split()) + " "
         # Keep a building/room number attached to its location rather than
         # letting it match an unrelated capacity or equipment value.

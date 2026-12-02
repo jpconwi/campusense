@@ -338,6 +338,23 @@ def _room_followup_request(db, question, conversation):
     if (weekday and recent_availability_context
             and all(token == weekday or token in weekday_fillers for token in q.split())):
         return {"intent": "rooms_list", "words": [weekday], "count": False, "available": True}
+    room_types = {
+        "lecture": ("lecture", "lecture rooms"), "lectures": ("lecture", "lecture rooms"),
+        "classroom": ("classroom", "classrooms"), "classrooms": ("classroom", "classrooms"),
+        "office": ("office", "offices"), "offices": ("office", "offices"),
+        "restroom": ("restroom", "restrooms"), "restrooms": ("restroom", "restrooms"),
+        "laboratory": ("laboratory", "laboratories"), "lab": ("lab", "laboratories"),
+    }
+    type_match = next((value for token, value in room_types.items()
+                       if re.search(rf"\b{re.escape(token)}\b", q)), None)
+    if (type_match and context_building and recent_availability_context
+            and all(token in {type_match[0], "in", "the", "that", "this", "same", "are", "any"}
+                    for token in q.split())):
+        prior_count = (intents.has(user_history, "how many", "count", "number", "total")
+                       or intents.has(previous_ai, "there are", "there is", "marked available"))
+        return {"intent": "rooms_list", "words": context_building.split() + [type_match[0]],
+                "count": prior_count, "available": True,
+                "room_type_followup": type_match[1]}
     if (generic_availability_followup
             or (asks_for_name and recent_availability_context)):
         return {"intent": "rooms_list", "words": context_building.split() if context_building else [],
@@ -650,6 +667,11 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         return response.message(texts.en("emoji_only"))
     normalized = normalize(question)
     role = user.role if user else "student"
+    if (intents.has(normalized, "restroom", "restrooms", "comfort room", "comfort rooms", "cr", "toilet")
+            and re.search(r"\b(?:is|are)\b", normalized)
+            and re.search(r"\broom\??$", normalized)):
+        return response.message(
+            "Yes. Restrooms are included as room records in NEMSU's room directory, with the room type listed as restroom.")
     if (lang == "ceb"
             and intents.has(normalized, "saimong pag bisaya", "imong pag bisaya", "pag bisaya nako")):
         return response.message(
@@ -1128,6 +1150,10 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
                         "recorded in NEMSAI's room directory. This counts recorded locations only."
                     )
                 if not total:
+                    if found.get("room_type_followup") and scoped_rooms:
+                        type_word = found["room_type_followup"].split()[0]
+                        location = " ".join(word for word in words if word != type_word).upper()
+                        return _data(f"No {found['room_type_followup']} are marked as available in {location}.")
                     if found.get("available") and scoped_rooms:
                         return _data(f"No rooms are marked as available in {scope}.")
                     return _data(f"I couldn't find any room records matching **{scope}** in NEMSAI's room database.")
@@ -1138,6 +1164,13 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
                 breakdown = ", ".join(
                     f"{count} {room_type}{'' if count == 1 else 's'}"
                     for room_type, count in sorted(by_type.items()))
+                if found.get("room_type_followup"):
+                    type_word = found["room_type_followup"].split()[0]
+                    location = " ".join(word for word in words if word != type_word).upper()
+                    return _data(
+                        f"There {'is' if total == 1 else 'are'} **{total} available {found['room_type_followup']} "
+                        f"in {location}** in NEMSAI's room database."
+                    )
                 if found.get("available"):
                     return _data(
                         f"There {'is' if total == 1 else 'are'} **{total} room{'s' if total != 1 else ''} marked available "
