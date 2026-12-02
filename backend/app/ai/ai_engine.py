@@ -256,17 +256,38 @@ def _room_followup_request(db, question, conversation):
                         for alias in aliases
                         if re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", q)), None)
     scope, scope_alias = scope_match if scope_match else (None, None)
-    if asks_availability and re.search(r"\b(?:that|this|same) building\b", q):
-        previous_user_normalized = normalize(previous_user)
-        buildings = sorted({str(room.get("building") or "").strip()
-                            for room in room_service.list_rooms(db) if room.get("building")},
-                           key=len, reverse=True)
-        building = next((value for value in buildings
-                         if normalize(value) in previous_user_normalized), None)
-        if building:
-            return {"intent": "rooms_list", "words": building.split(),
-                    "count": intents.has(q, "how many", "count", "number", "total"),
-                    "available": True}
+    recent_user_texts = [normalize(m.get("text", "")) for m in messages if m.get("role") == "user"][-8:]
+    user_history = " ".join(recent_user_texts)
+    buildings = sorted({str(room.get("building") or "").strip()
+                        for room in room_service.list_rooms(db) if room.get("building")},
+                       key=len, reverse=True)
+    context_building = None
+    building_number_match = re.search(r"\bbuilding\s+(\d+)\b", q)
+    referential_building = bool(re.search(r"\b(?:that|this|same|the) building\b", q))
+    prior_number_match = next((re.search(r"\bbuilding\s+(\d+)\b", prior)
+                               for prior in reversed(recent_user_texts)
+                               if re.search(r"\bbuilding\s+\d+\b", prior)), None)
+    requested_building_number = (building_number_match.group(1) if building_number_match
+                                 else prior_number_match.group(1) if prior_number_match else None)
+    if building_number_match or referential_building or prior_number_match:
+        candidates = [value for value in buildings if requested_building_number
+                      and re.search(rf"\bbuilding\s+{requested_building_number}\b", normalize(value))]
+        historical_scope = next((alias for aliases in scope_aliases.values() for alias in aliases
+                                 if re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", user_history)), None)
+        if historical_scope:
+            scoped = [value for value in candidates if normalize(historical_scope) in normalize(value)]
+            if scoped:
+                candidates = scoped
+        if candidates:
+            context_building = candidates[0]
+        else:
+            context_building = next((value for prior in reversed(recent_user_texts)
+                                     for value in buildings if normalize(value) in prior), None)
+    if context_building and (building_number_match or referential_building):
+        count_context = (intents.has(q, "how many", "count", "number", "total")
+                         or intents.has(previous_ai, "room records", "recorded rooms only"))
+        return {"intent": "rooms_list", "words": context_building.split(),
+                "count": count_context, "available": asks_availability}
     scope_fillers = {"in", "at", "and", "the", "only", "just", "what", "about", "how",
                      "for", "is", "many", "total", "count", "number", "rooms", "room",
                      "i", "mean", "department", "departments", "are", "there", "any", "do",
@@ -319,7 +340,8 @@ def _room_followup_request(db, question, conversation):
         return {"intent": "rooms_list", "words": [weekday], "count": False, "available": True}
     if (generic_availability_followup
             or (asks_for_name and recent_availability_context)):
-        return {"intent": "rooms_list", "words": [], "count": False, "available": True}
+        return {"intent": "rooms_list", "words": context_building.split() if context_building else [],
+                "count": False, "available": True}
     return None
 
 
