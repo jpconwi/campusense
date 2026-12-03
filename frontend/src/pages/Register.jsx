@@ -137,6 +137,10 @@ export default function Register() {
   return (
     <>
       <Header />
+      {extracting && <div className="registration-analysis-modal" role="status" aria-live="polite">
+        <span className="registration-analysis-spinner" aria-hidden="true" />
+        <span><strong>Analyzing ID/COR</strong><small>Reading the printed name and student ID. You can still edit the fields.</small></span>
+      </div>}
       <div className="center-wrap registration-page">
         <section className="login-card register-card">
           <img src="/logo.png" alt="NEMSU seal" />
@@ -248,7 +252,6 @@ export default function Register() {
                         }} />
                         <span>I consent to AI screening my ID/COR and extracting my printed name and student ID for autofill. Clear matches may be auto-approved; unclear or mismatched results go to an administrator. This screening does not verify document authenticity or signatures. Metadata is removed before processing, and administrators can view my scans.</span>
                       </label>
-                      {extracting && <p className="registration-scan-help" role="status">AI autofill is reading your document. You can type or correct these fields while it runs.</p>}
                       {extractionMessage && <p className="registration-scan-help" role="status">{extractionMessage}</p>}
                       <h3 className="registration-scan-result-title">Scan result</h3>
                       <p className="registration-scan-help">Check the detected values and correct them if needed.</p>

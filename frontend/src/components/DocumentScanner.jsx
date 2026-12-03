@@ -225,7 +225,9 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
           </>
         ) : (
           <>
-            {cameraOn && <button className="btn small ghost" type="button" disabled={status === "capturing"} onClick={captureDocument}>Capture document</button>}
+            {cameraOn && <button className="btn small" type="button" disabled={status === "capturing"} onClick={captureDocument}>
+              {kind === "cor" ? "Capture document" : "Capture ID"}
+            </button>}
             {!cameraOn && <button className="btn small ghost" type="button" disabled={!enabled} onClick={startCamera}>Start camera</button>}
             <button className="btn small ghost" type="button" disabled={!enabled} onClick={() => { setMode("upload"); uploadRef.current?.click(); }}>Upload file instead</button>
             <button className="btn small ghost" type="button" onClick={() => setMode("")}>Back</button>
