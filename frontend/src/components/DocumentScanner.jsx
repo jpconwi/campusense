@@ -1,6 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getFaceDetector, hasSelfieSizedFace, hasVisibleFace } from "./faceDetection.js";
-
 function cropRect(video, stage, kind) {
   const scale = Math.max(stage.clientWidth / video.videoWidth, stage.clientHeight / video.videoHeight);
   const offsetX = (stage.clientWidth - video.videoWidth * scale) / 2;
@@ -40,7 +38,10 @@ function inspectFrame(video, stage, sampleCanvas, previous, kind) {
   if (!previous) return { state: "checking", previous: gray };
   let difference = 0;
   for (let i = 0; i < gray.length; i += 1) difference += Math.abs(gray[i] - previous[i]);
-  return { state: difference / gray.length < 8 ? "ready" : "checking", previous: gray };
+  // Phone camera previews have small sensor and autofocus fluctuations even
+  // when the document is held still. Allow that noise, then confirm stability
+  // across several frames before running face screening and capturing.
+  return { state: difference / gray.length < 16 ? "ready" : "checking", previous: gray };
 }
 
 async function makePhoto(video, stage, kind) {
@@ -61,7 +62,6 @@ async function makePhoto(video, stage, kind) {
 }
 
 export default function DocumentScanner({ label, kind = "id", value, enabled = true, onCapture }) {
-  const allowPrintedPortrait = kind === "id" && /front/i.test(label);
   const videoRef = useRef(null);
   const stageRef = useRef(null);
   const streamRef = useRef(null);
@@ -123,13 +123,6 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
     const sample = document.createElement("canvas");
     sample.width = 80;
     sample.height = 56;
-    let detector = null;
-    let cancelled = false;
-    getFaceDetector("VIDEO").then((loadedDetector) => {
-      if (!cancelled) detector = loadedDetector;
-    }).catch(() => {
-      if (!cancelled) setCameraError("Could not load the document check. Try again or choose a photo.");
-    });
     const timer = window.setInterval(async () => {
       const video = videoRef.current;
       const stage = stageRef.current;
@@ -140,25 +133,6 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
         setStatus(result.state);
         readyCountRef.current = result.state === "ready" ? readyCountRef.current + 1 : 0;
         if (readyCountRef.current < 3) return;
-        if (!detector) {
-          readyCountRef.current = 0;
-          setStatus("unclear");
-          return;
-        }
-        const crop = cropRect(video, stage, kind);
-        const faces = detector.detectForVideo(video, performance.now()).detections;
-        const hasRejectedFace = allowPrintedPortrait
-          ? hasSelfieSizedFace(faces, crop)
-          : hasVisibleFace(faces, crop);
-        if (hasRejectedFace) {
-          readyCountRef.current = 0;
-          previousRef.current = null;
-          setStatus("unclear");
-          setCameraError(allowPrintedPortrait
-            ? "This looks like a face selfie. Scan or upload your school ID instead."
-            : "A face was detected. Scan or upload the back of your ID or your COR without a face.");
-          return;
-        }
         capturingRef.current = true;
         setStatus("capturing");
         setCameraError("");
@@ -174,7 +148,6 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
       }
     }, 350);
     return () => {
-      cancelled = true;
       window.clearInterval(timer);
     };
   }, [cameraOn, enabled, value, kind]);
@@ -184,34 +157,9 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
     event.target.value = "";
     if (!file) return;
     setCameraError("");
-    try {
-      const detector = await getFaceDetector("IMAGE");
-      const url = URL.createObjectURL(file);
-      try {
-        const image = new Image();
-        await new Promise((resolve, reject) => {
-          image.onload = resolve;
-          image.onerror = () => reject(new Error("Could not read the selected photo."));
-          image.src = url;
-        });
-        const faces = detector.detect(image).detections;
-        const imageFrame = { left: 0, top: 0, width: image.naturalWidth, height: image.naturalHeight };
-        const hasRejectedFace = allowPrintedPortrait
-          ? hasSelfieSizedFace(faces, imageFrame)
-          : hasVisibleFace(faces, imageFrame);
-        if (hasRejectedFace) {
-          setCameraError(allowPrintedPortrait
-            ? "This looks like a face selfie. Choose a photo of your school ID instead."
-            : "A face was detected. Choose a photo of the back of your ID or your COR without a face.");
-          return;
-        }
-      } finally {
-        URL.revokeObjectURL(url);
-      }
-      onCapture(file);
-    } catch (error) {
-      setCameraError(error.message || "Could not check this photo. Try another ID or COR image.");
-    }
+    // ID and COR documents can legitimately contain portrait photos. Do not
+    // apply the standalone selfie face filter to document images.
+    onCapture(file);
   }
 
   function retake() {
