@@ -132,6 +132,7 @@ td select { padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px;
 .registration-form { display: grid; gap: 14px; margin-top: 18px; }
 .registration-form label { display: grid; gap: 6px; color: var(--ink); font-size: .9rem; font-weight: 600; }
 .registration-form input:not([type="file"]):not([type="checkbox"]) { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 10px 11px; }
+.registration-form select, .registration-form input:not([type="checkbox"]) { width: 100%; min-width: 0; max-width: 100%; }
 .registration-form input[type="file"] { max-width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: #fff; }
 .registration-form small, .registration-email { color: var(--muted); font-size: .85rem; }
 .registration-scan-help { margin: 0; color: var(--muted); font-size: .88rem; }
@@ -155,6 +156,9 @@ td select { padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px;
 .registration-page { min-height: 0; flex-direction: column; justify-content: flex-start; align-items: center; gap: 0; }
 .registration-page > .register-card, .registration-page > .registration-help { flex: none; width: min(100%, 520px); }
 .registration-page > .registration-help { margin-top: 12px; }
+.registration-page, .registration-page > .register-card, .registration-form,
+.registration-form label, .document-scan-field, .document-scanner { min-width: 0; }
+.registration-form :is(p, span, small) { overflow-wrap: anywhere; }
 .registration-help-inbox { margin: 18px 0; }
 .registration-help-list { display: grid; gap: 12px; }
 .registration-help-message { padding: 13px; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; }
