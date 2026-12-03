@@ -44,7 +44,7 @@ function inspectFrame(video, stage, sampleCanvas, previous) {
   return { state: difference / gray.length < 16 ? "ready" : "checking", previous: gray };
 }
 
-async function makePhoto(video, kind) {
+async function makePhoto(video, kind, track) {
   const targetRatio = kind === "cor" ? 0.72 : 1.586;
   const outputWidth = Math.round(targetRatio >= 1 ? 1600 : 1600 * targetRatio);
   const outputHeight = Math.round(targetRatio >= 1 ? 1600 / targetRatio : 1600);
@@ -54,10 +54,35 @@ async function makePhoto(video, kind) {
   const context = canvas.getContext("2d");
   context.fillStyle = "#202a37";
   context.fillRect(0, 0, canvas.width, canvas.height);
-  const coverScale = Math.max(canvas.width / video.videoWidth, canvas.height / video.videoHeight);
-  const drawWidth = video.videoWidth * coverScale;
-  const drawHeight = video.videoHeight * coverScale;
-  context.drawImage(video, (canvas.width - drawWidth) / 2, (canvas.height - drawHeight) / 2, drawWidth, drawHeight);
+  let source = video;
+  let sourceWidth = video.videoWidth;
+  let sourceHeight = video.videoHeight;
+  let stillUrl = "";
+  try {
+    if (typeof window.ImageCapture === "function" && track) {
+      const photoBlob = await new window.ImageCapture(track).takePhoto();
+      stillUrl = URL.createObjectURL(photoBlob);
+      const photo = new Image();
+      await new Promise((resolve, reject) => {
+        photo.onload = resolve;
+        photo.onerror = () => reject(new Error("Could not decode the camera photo."));
+        photo.src = stillUrl;
+      });
+      source = photo;
+      sourceWidth = photo.naturalWidth;
+      sourceHeight = photo.naturalHeight;
+    }
+  } catch {
+    // Older Safari versions or camera tracks without still capture use the live frame.
+    source = video;
+    sourceWidth = video.videoWidth;
+    sourceHeight = video.videoHeight;
+  }
+  const coverScale = Math.max(canvas.width / sourceWidth, canvas.height / sourceHeight);
+  const drawWidth = sourceWidth * coverScale;
+  const drawHeight = sourceHeight * coverScale;
+  context.drawImage(source, (canvas.width - drawWidth) / 2, (canvas.height - drawHeight) / 2, drawWidth, drawHeight);
+  if (stillUrl) URL.revokeObjectURL(stillUrl);
   const blob = await new Promise((resolve, reject) => canvas.toBlob(
     (image) => image ? resolve(image) : reject(new Error("Could not save the document photo. Try again.")),
     "image/jpeg", 0.88,
@@ -158,7 +183,7 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
     setStatus("capturing");
     setCameraError("");
     try {
-      const image = await makePhoto(video, kind);
+      const image = await makePhoto(video, kind, streamRef.current?.getVideoTracks()[0]);
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
       onCaptureRef.current(image);
