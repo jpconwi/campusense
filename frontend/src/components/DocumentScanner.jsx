@@ -44,50 +44,6 @@ function inspectFrame(video, stage, sampleCanvas, previous, kind) {
   return { state: difference / gray.length < 16 ? "ready" : "checking", previous: gray };
 }
 
-function contentBounds(canvas) {
-  const sample = document.createElement("canvas");
-  sample.width = 160;
-  sample.height = 120;
-  const context = sample.getContext("2d", { willReadFrequently: true });
-  context.drawImage(canvas, 0, 0, sample.width, sample.height);
-  const { data } = context.getImageData(0, 0, sample.width, sample.height);
-  const corners = [[3, 3], [156, 3], [3, 116], [156, 116]];
-  const background = [0, 0, 0];
-  corners.forEach(([x, y]) => {
-    const i = (y * sample.width + x) * 4;
-    for (let channel = 0; channel < 3; channel += 1) background[channel] += data[i + channel] / corners.length;
-  });
-  const rows = new Uint16Array(sample.height);
-  const columns = new Uint16Array(sample.width);
-  for (let y = 0; y < sample.height; y += 1) {
-    for (let x = 0; x < sample.width; x += 1) {
-      const i = (y * sample.width + x) * 4;
-      const distance = Math.hypot(data[i] - background[0], data[i + 1] - background[1], data[i + 2] - background[2]);
-      if (distance > 48) { rows[y] += 1; columns[x] += 1; }
-    }
-  }
-  const rowThreshold = sample.width * 0.045;
-  const columnThreshold = sample.height * 0.045;
-  let top = -1; let bottom = -1; let left = -1; let right = -1;
-  rows.forEach((count, index) => {
-    if (count >= rowThreshold) { if (top < 0) top = index; bottom = index; }
-  });
-  columns.forEach((count, index) => {
-    if (count >= columnThreshold) { if (left < 0) left = index; right = index; }
-  });
-  if (top < 0 || bottom - top < 18 || left < 0 || right - left < 24) return null;
-  const scaleX = canvas.width / sample.width;
-  const scaleY = canvas.height / sample.height;
-  const paddingX = (right - left) * scaleX * 0.06;
-  const paddingY = (bottom - top) * scaleY * 0.06;
-  return {
-    left: Math.max(0, left * scaleX - paddingX),
-    top: Math.max(0, top * scaleY - paddingY),
-    right: Math.min(canvas.width, (right + 1) * scaleX + paddingX),
-    bottom: Math.min(canvas.height, (bottom + 1) * scaleY + paddingY),
-  };
-}
-
 async function makePhoto(video, stage, kind) {
   const rect = cropRect(video, stage, kind);
   const canvas = document.createElement("canvas");
@@ -96,25 +52,6 @@ async function makePhoto(video, stage, kind) {
   canvas.width = Math.round(rect.width * scale);
   canvas.height = Math.round(rect.height * scale);
   canvas.getContext("2d").drawImage(video, rect.left, rect.top, rect.width, rect.height, 0, 0, canvas.width, canvas.height);
-  const bounds = contentBounds(canvas);
-  if (bounds) {
-    const targetRatio = stage.clientWidth / stage.clientHeight;
-    const contentWidth = bounds.right - bounds.left;
-    const contentHeight = bounds.bottom - bounds.top;
-    const cropWidth = Math.min(canvas.width, Math.max(contentWidth * 1.12, contentHeight * targetRatio * 1.12));
-    const cropHeight = Math.min(canvas.height, cropWidth / targetRatio);
-    const centerX = (bounds.left + bounds.right) / 2;
-    const centerY = (bounds.top + bounds.bottom) / 2;
-    const sourceX = Math.max(0, Math.min(canvas.width - cropWidth, centerX - cropWidth / 2));
-    const sourceY = Math.max(0, Math.min(canvas.height - cropHeight, centerY - cropHeight / 2));
-    const centered = document.createElement("canvas");
-    centered.width = canvas.width;
-    centered.height = Math.round(canvas.width / targetRatio);
-    centered.getContext("2d").drawImage(canvas, sourceX, sourceY, cropWidth, cropHeight, 0, 0, centered.width, centered.height);
-    canvas.width = centered.width;
-    canvas.height = centered.height;
-    canvas.getContext("2d").drawImage(centered, 0, 0);
-  }
   const blob = await new Promise((resolve, reject) => canvas.toBlob(
     (image) => image ? resolve(image) : reject(new Error("Could not save the document photo. Try again.")),
     "image/jpeg", 0.88,
@@ -193,16 +130,8 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
       try {
         const result = inspectFrame(video, stage, sample, previousRef.current, kind);
         previousRef.current = result.previous;
-        setStatus(result.state);
         readyCountRef.current = result.state === "ready" ? readyCountRef.current + 1 : 0;
-        if (readyCountRef.current < 3) return;
-        capturingRef.current = true;
-        setStatus("capturing");
-        setCameraError("");
-        const image = await makePhoto(video, stage, kind);
-        streamRef.current?.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-        onCaptureRef.current(image);
+        setStatus(readyCountRef.current >= 3 ? "ready" : result.state === "ready" ? "checking" : result.state);
       } catch (error) {
         setCameraError(error.message || "Could not capture the document. Try again.");
         setStatus("unclear");
@@ -214,6 +143,25 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
       window.clearInterval(timer);
     };
   }, [cameraOn, enabled, value, kind]);
+
+  async function captureDocument() {
+    const video = videoRef.current;
+    const stage = stageRef.current;
+    if (!video?.videoWidth || !stage || status !== "ready" || capturingRef.current) return;
+    capturingRef.current = true;
+    setStatus("capturing");
+    setCameraError("");
+    try {
+      const image = await makePhoto(video, stage, kind);
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      onCaptureRef.current(image);
+    } catch (error) {
+      setCameraError(error.message || "Could not capture the document. Try again.");
+      setStatus("unclear");
+      capturingRef.current = false;
+    }
+  }
 
   async function choosePhoto(event) {
     const file = event.target.files?.[0] || null;
@@ -240,7 +188,7 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
       waiting: "Starting the camera…",
       unclear: "Fit the full document in the guide. Improve the light if needed.",
       checking: "Hold the document steady inside the guide…",
-      ready: "Document is clear. Capturing automatically…",
+      ready: "Document is steady. Tap Capture document.",
       capturing: "Saving document photo…",
     }[status] || "Fit the full document in the guide.");
 
@@ -277,6 +225,7 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
           </>
         ) : (
           <>
+            {cameraOn && <button className="btn small ghost" type="button" disabled={status !== "ready"} onClick={captureDocument}>Capture document</button>}
             {!cameraOn && <button className="btn small ghost" type="button" disabled={!enabled} onClick={startCamera}>Start camera</button>}
             <button className="btn small ghost" type="button" disabled={!enabled} onClick={() => { setMode("upload"); uploadRef.current?.click(); }}>Upload file instead</button>
             <button className="btn small ghost" type="button" onClick={() => setMode("")}>Back</button>
