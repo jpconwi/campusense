@@ -69,64 +69,11 @@ async function makePhoto(video, kind, track) {
     sourceWidth = video.videoWidth;
     sourceHeight = video.videoHeight;
   }
-  const sample = document.createElement("canvas");
-  sample.width = 160;
-  sample.height = 120;
-  const sampleContext = sample.getContext("2d", { willReadFrequently: true });
-  sampleContext.drawImage(source, 0, 0, sample.width, sample.height);
-  const pixels = sampleContext.getImageData(0, 0, sample.width, sample.height).data;
-  const rows = new Uint16Array(sample.height);
-  const columns = new Uint16Array(sample.width);
-  for (let y = 0; y < sample.height; y += 1) {
-    for (let x = 0; x < sample.width; x += 1) {
-      const i = (y * sample.width + x) * 4;
-      const red = pixels[i]; const green = pixels[i + 1]; const blue = pixels[i + 2];
-      const isDocumentMark = kind === "id"
-        ? blue > 85 && blue > red * 1.15 && blue > green * 1.03
-        : Math.min(red, green, blue) > 175 && Math.max(red, green, blue) - Math.min(red, green, blue) < 90;
-      if (isDocumentMark) { rows[y] += 1; columns[x] += 1; }
-    }
-  }
-  let top = -1; let bottom = -1; let left = -1; let right = -1;
-  rows.forEach((count, index) => {
-    if (count >= sample.width * 0.012) { if (top < 0) top = index; bottom = index; }
-  });
-  columns.forEach((count, index) => {
-    if (count >= sample.height * 0.012) { if (left < 0) left = index; right = index; }
-  });
-  const hasAnchor = top >= 0 && left >= 0 && bottom - top >= 5 && right - left >= 8;
-  const canvasRatio = kind === "cor" ? 0.72 : 1.586;
-  let sourceRect = null;
-  if (hasAnchor) {
-    const anchorWidth = (right - left + 1) * sourceWidth / sample.width;
-    const anchorHeight = (bottom - top + 1) * sourceHeight / sample.height;
-    const cropWidth = Math.min(sourceWidth, Math.max(anchorWidth * 2.4, anchorHeight * canvasRatio * 2.4));
-    const cropHeight = Math.min(sourceHeight, cropWidth / canvasRatio);
-    const centerX = ((left + right + 1) / 2) * sourceWidth / sample.width;
-    const centerY = ((top + bottom + 1) / 2) * sourceHeight / sample.height;
-    sourceRect = {
-      left: Math.max(0, Math.min(sourceWidth - cropWidth, centerX - cropWidth / 2)),
-      top: Math.max(0, Math.min(sourceHeight - cropHeight, centerY - cropHeight / 2)),
-      width: cropWidth,
-      height: cropHeight,
-    };
-  }
-  const outputWidth = Math.round(canvasRatio >= 1 ? 1600 : 1600 * canvasRatio);
-  const outputHeight = Math.round(canvasRatio >= 1 ? 1600 / canvasRatio : 1600);
+  const resize = Math.min(1, 1600 / Math.max(sourceWidth, sourceHeight));
   const canvas = document.createElement("canvas");
-  canvas.width = outputWidth;
-  canvas.height = outputHeight;
-  const context = canvas.getContext("2d");
-  context.fillStyle = "#e9eef4";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  if (sourceRect) {
-    context.drawImage(source, sourceRect.left, sourceRect.top, sourceRect.width, sourceRect.height, 0, 0, canvas.width, canvas.height);
-  } else {
-    const fit = Math.min(canvas.width / sourceWidth, canvas.height / sourceHeight);
-    const drawWidth = sourceWidth * fit;
-    const drawHeight = sourceHeight * fit;
-    context.drawImage(source, (canvas.width - drawWidth) / 2, (canvas.height - drawHeight) / 2, drawWidth, drawHeight);
-  }
+  canvas.width = Math.max(1, Math.round(sourceWidth * resize));
+  canvas.height = Math.max(1, Math.round(sourceHeight * resize));
+  canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
   if (stillUrl) URL.revokeObjectURL(stillUrl);
   const blob = await new Promise((resolve, reject) => canvas.toBlob(
     (image) => image ? resolve(image) : reject(new Error("Could not save the document photo. Try again.")),
