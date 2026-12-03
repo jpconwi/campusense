@@ -51,11 +51,15 @@ def _face_feature(image_bytes):
         _, faces = detector.detect(image)
     except Exception as exc:
         raise FaceVerificationUnavailable("Face detection is temporarily unavailable. Please try again.") from exc
-    if faces is None or len(faces) != 1:
-        raise FaceVerificationError("Show one clear face in the camera and try again.")
+    if faces is None or len(faces) == 0:
+        raise FaceVerificationError(
+            "We couldn't read a clear face. Center your face, improve the lighting, and try again."
+        )
+    if len(faces) > 1:
+        raise FaceVerificationError("Only one face should be visible. Try again with others out of the frame.")
     x, y, face_width, face_height = faces[0][:4]
     if min(face_width / width, face_height / height) < 0.12:
-        raise FaceVerificationError("Move closer so your face is clear, then try again.")
+        raise FaceVerificationError("Your face looks too far away. Move closer and try again.")
     try:
         aligned = recognizer.alignCrop(image, faces[0])
         return recognizer.feature(aligned)

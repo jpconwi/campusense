@@ -137,7 +137,7 @@ async def mobile_face_login_verify(id_token: str = Form(...), challenge: str = F
             print("MOBILE FACE LOGIN MODEL ERROR:", repr(error.__cause__ or error))
         raise HTTPException(status_code, str(error)) from error
     if not matched:
-        raise HTTPException(403, "Your face did not match the registration photo. Sign-in was denied.")
+        raise HTTPException(403, "This face doesn't match the account owner. Sign-in was denied.")
     user_service.activate_expired_suspension(db, user)
     if not user.is_active:
         raise HTTPException(403, "This account is not active.")

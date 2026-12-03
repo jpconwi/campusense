@@ -289,7 +289,7 @@ async def verify_face_login(request: Request, face_photo: UploadFile = File(...)
         raise HTTPException(status_code, str(error)) from error
     if not matched:
         request.session["pending_face_login"] = {**pending, "attempts": attempts + 1}
-        raise HTTPException(403, "Your face did not match the registration photo. Try again or contact support.")
+        raise HTTPException(403, "This face doesn't match the account owner. Sign-in was denied.")
     user_service.activate_expired_suspension(db, user)
     if not user.is_active:
         request.session.pop("pending_face_login", None)
