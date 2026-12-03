@@ -159,7 +159,7 @@ td select { padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px;
 .registration-page, .registration-page > .register-card, .registration-form,
 .registration-form label, .document-scan-field, .document-scanner { min-width: 0; }
 .registration-form :is(p, span, small) { overflow-wrap: anywhere; }
-.registration-analysis-modal { position: fixed; z-index: 1200; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: min(calc(100vw - 32px), 360px); padding: 14px 16px; border: 1px solid #d5e2f0; border-radius: 14px; background: #fff; color: #18324e; box-shadow: 0 12px 36px rgba(16, 43, 75, .2); pointer-events: none; }
+.registration-analysis-modal { position: fixed; z-index: 1200; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; width: min(calc(100vw - 32px), 360px); padding: 16px 18px; border: 1px solid #d5e2f0; border-radius: 14px; background: #fff; color: #18324e; box-shadow: 0 12px 36px rgba(16, 43, 75, .2); pointer-events: none; }
 .registration-analysis-modal > span:last-child { display: grid; gap: 2px; }
 .registration-analysis-modal strong { font-size: .9rem; }
 .registration-analysis-modal small { color: #5a6f84; font-size: .76rem; line-height: 1.35; }

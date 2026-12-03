@@ -22,6 +22,7 @@ export default function Register() {
   const [idBackFile, setIdBackFile] = useState(null);
   const [corFile, setCorFile] = useState(null);
   const [aiConsent, setAiConsent] = useState(false);
+  const [manualDetails, setManualDetails] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [extractionMessage, setExtractionMessage] = useState("");
   const extractionRequest = useRef(0);
@@ -247,29 +248,39 @@ export default function Register() {
                         <input type="checkbox" checked={aiConsent} onChange={(e) => {
                           const consent = e.target.checked;
                           setAiConsent(consent);
-                          if (consent) extractStudentInfo(studentDocumentType === "school_id" ? idFile : corFile, true, "student");
-                          else { extractionRequest.current += 1; setExtracting(false); setExtractionMessage("AI autofill is off. You can enter your name and student ID manually."); }
+                          if (consent) {
+                            setManualDetails(false);
+                            extractStudentInfo(studentDocumentType === "school_id" ? idFile : corFile, true, "student");
+                          } else {
+                            extractionRequest.current += 1;
+                            setExtracting(false);
+                            setExtractionMessage("");
+                            setManualDetails(false);
+                          }
                         }} />
                         <span>I consent to AI screening my ID/COR and extracting my printed name and student ID for autofill. Clear matches may be auto-approved; unclear or mismatched results go to an administrator. This screening does not verify document authenticity or signatures. Metadata is removed before processing, and administrators can view my scans.</span>
                       </label>
-                      {extractionMessage && <p className="registration-scan-help" role="status">{extractionMessage}</p>}
-                      <h3 className="registration-scan-result-title">Scan result</h3>
-                      <p className="registration-scan-help">Check the detected values and correct them if needed.</p>
-                      <label>
-                        Full name
-                        <input value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120} required />
-                      </label>
-                      <label>
-                        Student ID number
-                        <input value={studentId} onChange={(e) => setStudentId(e.target.value)} maxLength={50} required />
-                      </label>
-                      <label>
-                        Department
-                        <select value={department} onChange={(e) => setDepartment(e.target.value)} required>
-                          <option value="">Select department</option>
-                          {departmentOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-                        </select>
-                      </label>
+                      {!aiConsent && !manualDetails && <button className="btn small ghost" type="button" onClick={() => setManualDetails(true)}>Enter details manually</button>}
+                      {(aiConsent || manualDetails) && <>
+                        {extractionMessage && <p className="registration-scan-help" role="status">{extractionMessage}</p>}
+                        <h3 className="registration-scan-result-title">{aiConsent ? "Scan result" : "Your details"}</h3>
+                        <p className="registration-scan-help">{aiConsent ? "Check the detected values and correct them if needed." : "Enter your details to continue."}</p>
+                        <label>
+                          Full name
+                          <input value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120} required />
+                        </label>
+                        <label>
+                          Student ID number
+                          <input value={studentId} onChange={(e) => setStudentId(e.target.value)} maxLength={50} required />
+                        </label>
+                        <label>
+                          Department
+                          <select value={department} onChange={(e) => setDepartment(e.target.value)} required>
+                            <option value="">Select department</option>
+                            {departmentOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                          </select>
+                        </label>
+                      </>}
                     </>
                   )}
                   <button className="btn" type="submit" disabled={busy || extracting}>
