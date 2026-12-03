@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-function cropRect(video, stage, kind) {
+function cropRect(video, stage) {
   const scale = Math.max(stage.clientWidth / video.videoWidth, stage.clientHeight / video.videoHeight);
   const offsetX = (stage.clientWidth - video.videoWidth * scale) / 2;
   const offsetY = (stage.clientHeight - video.videoHeight * scale) / 2;
-  const insetX = stage.clientWidth * (kind === "cor" ? 0.07 : 0.045);
-  const insetY = stage.clientHeight * (kind === "cor" ? 0.045 : 0.07);
-  const left = Math.max(0, (insetX - offsetX) / scale);
-  const top = Math.max(0, (insetY - offsetY) / scale);
-  const right = Math.min(video.videoWidth, (stage.clientWidth - insetX - offsetX) / scale);
-  const bottom = Math.min(video.videoHeight, (stage.clientHeight - insetY - offsetY) / scale);
+  // Keep the full visible camera area so small mobile layout rounding cannot
+  // trim document edges that sit near the guide.
+  const left = Math.max(0, -offsetX / scale);
+  const top = Math.max(0, -offsetY / scale);
+  const right = Math.min(video.videoWidth, (stage.clientWidth - offsetX) / scale);
+  const bottom = Math.min(video.videoHeight, (stage.clientHeight - offsetY) / scale);
   return { left, top, width: right - left, height: bottom - top };
 }
 
-function inspectFrame(video, stage, sampleCanvas, previous, kind) {
-  const rect = cropRect(video, stage, kind);
+function inspectFrame(video, stage, sampleCanvas, previous) {
+  const rect = cropRect(video, stage);
   if (rect.width <= 0 || rect.height <= 0) return { state: "unclear", previous };
   const context = sampleCanvas.getContext("2d", { willReadFrequently: true });
   context.drawImage(video, rect.left, rect.top, rect.width, rect.height, 0, 0, 80, 56);
@@ -45,7 +45,7 @@ function inspectFrame(video, stage, sampleCanvas, previous, kind) {
 }
 
 async function makePhoto(video, stage, kind) {
-  const rect = cropRect(video, stage, kind);
+  const rect = cropRect(video, stage);
   const canvas = document.createElement("canvas");
   const maxEdge = 1600;
   const scale = Math.min(1, maxEdge / Math.max(rect.width, rect.height));
@@ -128,7 +128,7 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
       const stage = stageRef.current;
       if (!video?.videoWidth || !stage || capturingRef.current) return;
       try {
-        const result = inspectFrame(video, stage, sample, previousRef.current, kind);
+        const result = inspectFrame(video, stage, sample, previousRef.current);
         previousRef.current = result.previous;
         readyCountRef.current = result.state === "ready" ? readyCountRef.current + 1 : 0;
         setStatus(readyCountRef.current >= 2 ? "ready" : result.state === "ready" ? "checking" : result.state);
