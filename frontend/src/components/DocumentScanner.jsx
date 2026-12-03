@@ -44,6 +44,46 @@ function inspectFrame(video, stage, sampleCanvas, previous) {
   return { state: difference / gray.length < 16 ? "ready" : "checking", previous: gray };
 }
 
+function centerDocument(canvas) {
+  const sample = document.createElement("canvas");
+  sample.width = 160;
+  sample.height = 120;
+  const context = sample.getContext("2d", { willReadFrequently: true });
+  context.drawImage(canvas, 0, 0, sample.width, sample.height);
+  const { data } = context.getImageData(0, 0, sample.width, sample.height);
+  const rows = new Uint16Array(sample.height);
+  const columns = new Uint16Array(sample.width);
+  for (let y = 0; y < sample.height; y += 1) {
+    for (let x = 0; x < sample.width; x += 1) {
+      const i = (y * sample.width + x) * 4;
+      const min = Math.min(data[i], data[i + 1], data[i + 2]);
+      const max = Math.max(data[i], data[i + 1], data[i + 2]);
+      if (min > 145 && max - min < 105) { rows[y] += 1; columns[x] += 1; }
+    }
+  }
+  let top = -1; let bottom = -1; let left = -1; let right = -1;
+  rows.forEach((count, index) => {
+    if (count >= sample.width * 0.045) { if (top < 0) top = index; bottom = index; }
+  });
+  columns.forEach((count, index) => {
+    if (count >= sample.height * 0.045) { if (left < 0) left = index; right = index; }
+  });
+  if (top < 0 || left < 0 || bottom - top < 14 || right - left < 18) return canvas;
+  const centerX = ((left + right + 1) / 2) * canvas.width / sample.width;
+  const centerY = ((top + bottom + 1) / 2) * canvas.height / sample.height;
+  const dx = canvas.width / 2 - centerX;
+  const dy = canvas.height / 2 - centerY;
+  if (Math.abs(dx) < canvas.width * 0.035 && Math.abs(dy) < canvas.height * 0.035) return canvas;
+  const shifted = document.createElement("canvas");
+  shifted.width = canvas.width;
+  shifted.height = canvas.height;
+  const shiftedContext = shifted.getContext("2d");
+  shiftedContext.fillStyle = "#e9eef4";
+  shiftedContext.fillRect(0, 0, shifted.width, shifted.height);
+  shiftedContext.drawImage(canvas, dx, dy);
+  return shifted;
+}
+
 async function makePhoto(video, stage, kind) {
   const rect = cropRect(video, stage);
   const canvas = document.createElement("canvas");
@@ -52,7 +92,8 @@ async function makePhoto(video, stage, kind) {
   canvas.width = Math.round(rect.width * scale);
   canvas.height = Math.round(rect.height * scale);
   canvas.getContext("2d").drawImage(video, rect.left, rect.top, rect.width, rect.height, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise((resolve, reject) => canvas.toBlob(
+  const centeredCanvas = centerDocument(canvas);
+  const blob = await new Promise((resolve, reject) => centeredCanvas.toBlob(
     (image) => image ? resolve(image) : reject(new Error("Could not save the document photo. Try again.")),
     "image/jpeg", 0.88,
   ));
