@@ -64,7 +64,10 @@ def login(secret: str, body: LoginBody, request: Request, db: Session = Depends(
         or row.face_image or row.face_image_storage_key
     ))
     mode = "verify" if enrolled else "enroll"
+    csrf_token = request.session.get("csrf")
     request.session.clear()                          # credentials verified, but no authenticated session yet
+    if csrf_token:
+        request.session["csrf"] = csrf_token
     request.session["pending_face_login"] = {
         "user_id": row.id, "started_at": int(time.time()), "attempts": 0, "mode": mode,
     }
