@@ -53,6 +53,8 @@ class User(Base):
     face_image_content_type: Mapped[Optional[str]] = mapped_column(String(100))
     face_image_filename: Mapped[Optional[str]] = mapped_column(String(255))
     face_image_storage_key: Mapped[Optional[str]] = mapped_column(String(500))
+    face_login_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    face_login_consent_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     face_scan_pdf: Mapped[Optional[bytes]] = mapped_column(LargeBinary)
     face_scan_pdf_filename: Mapped[Optional[str]] = mapped_column(String(255))
     face_scan_pdf_storage_key: Mapped[Optional[str]] = mapped_column(String(500))

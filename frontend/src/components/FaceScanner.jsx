@@ -41,7 +41,7 @@ function photo(video) {
   }, "image/jpeg", 0.86));
 }
 
-export default function FaceScanner({ onComplete, disabled = false }) {
+export default function FaceScanner({ onComplete, disabled = false, registrationSession = true }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const busyRef = useRef(false);
@@ -65,7 +65,7 @@ export default function FaceScanner({ onComplete, disabled = false }) {
     // The local detector has already checked framing. Store the frame without
     // blocking on the optional remote AI guidance service.
     form.append("manual", "true");
-    await api("/api/auth/face-guidance", { method: "POST", form });
+    if (registrationSession) await api("/api/auth/face-guidance", { method: "POST", form });
     setInstruction("Selfie captured. Continue with registration.");
     setPoseState("ready");
     streamRef.current?.getTracks().forEach((track) => track.stop());

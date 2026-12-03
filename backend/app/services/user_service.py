@@ -94,7 +94,8 @@ def submit_student_registration(db: Session, google_id, full_name, email, studen
                                 id_back_document=None, id_back_content_type=None,
                                 id_back_filename=None, ai_note=None, auto_approve=False,
                                 face_image=None, face_image_content_type=None, face_image_filename=None,
-                                face_scan_pdf=None, face_verified=False, department=None):
+                                face_scan_pdf=None, face_verified=False, department=None,
+                                face_login_consent=False):
     """Create a student account; activate only after document and guided-face checks pass."""
     department = clean_text(department, "Department", 120)
     if len(department) < 2:
@@ -129,6 +130,8 @@ def submit_student_registration(db: Session, google_id, full_name, email, studen
                 face_image_filename=face_image_filename, face_image_storage_key=stored["face"][1],
                 face_scan_pdf=stored["face_pdf"][0], face_scan_pdf_storage_key=stored["face_pdf"][1],
                 face_scan_pdf_filename="face-scan.pdf" if face_scan_pdf else None,
+                face_login_enabled=bool(face_login_consent and face_image),
+                face_login_consent_at=stamp if face_login_consent and face_image else None,
                 face_review_status="AI Pose Passed" if face_verified else "Pending",
                 verification_ai_note=ai_note, is_active=bool(auto_approve),
                 created_at=stamp, last_login=stamp)
@@ -144,7 +147,8 @@ def submit_student_registration(db: Session, google_id, full_name, email, studen
 
 def submit_nemsu_registration(db: Session, google_id, full_name, email, role,
                               face_image=None, face_image_content_type=None, face_image_filename=None,
-                              face_scan_pdf=None, face_verified=False, department=None):
+                              face_scan_pdf=None, face_verified=False, department=None,
+                              face_login_consent=False):
     """Create an auto-activated NEMSU account after the guided face scan. NEMSU
     addresses are trusted, so the account can sign in immediately; it still enters
     the administrator's first-level check queue afterwards."""
@@ -167,6 +171,8 @@ def submit_nemsu_registration(db: Session, google_id, full_name, email, role,
                 face_image_filename=face_image_filename, face_image_storage_key=stored["face"][1],
                 face_scan_pdf=stored["face_pdf"][0], face_scan_pdf_storage_key=stored["face_pdf"][1],
                 face_scan_pdf_filename="face-scan.pdf" if face_scan_pdf else None,
+                face_login_enabled=bool(face_login_consent and face_image),
+                face_login_consent_at=stamp if face_login_consent and face_image else None,
                 face_review_status="AI Pose Passed" if face_verified else "Pending",
                 review_status="Unreviewed", is_active=True, created_at=stamp, last_login=stamp)
     db.add(user)
@@ -181,7 +187,7 @@ def submit_nemsu_registration(db: Session, google_id, full_name, email, role,
 
 def submit_instructor_registration(db: Session, google_id, full_name, email, instructor_id, department,
                                    face_image=None, face_image_content_type=None, face_image_filename=None,
-                                   face_scan_pdf=None, face_verified=False):
+                                   face_scan_pdf=None, face_verified=False, face_login_consent=False):
     """Create an inactive personal-Gmail instructor application for admin review."""
     department = clean_text(department, "Department", 120)
     if len(department) < 2:
@@ -200,6 +206,8 @@ def submit_instructor_registration(db: Session, google_id, full_name, email, ins
                 face_image_filename=face_image_filename, face_image_storage_key=stored["face"][1],
                 face_scan_pdf=stored["face_pdf"][0], face_scan_pdf_storage_key=stored["face_pdf"][1],
                 face_scan_pdf_filename="face-scan.pdf" if face_scan_pdf else None,
+                face_login_enabled=bool(face_login_consent and face_image),
+                face_login_consent_at=stamp if face_login_consent and face_image else None,
                 face_review_status="AI Pose Passed" if face_verified else "Pending",
                 is_active=False, created_at=stamp, last_login=stamp)
     db.add(user)

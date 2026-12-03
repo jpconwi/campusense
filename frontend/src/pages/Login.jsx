@@ -1,6 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
+import { api } from "../api.js";
+import FaceScanner from "../components/FaceScanner.jsx";
 import RegistrationHelp from "../components/RegistrationHelp.jsx";
 
 const API_BASE = import.meta.env.VITE_API_URL || "";
@@ -27,8 +29,12 @@ export function landingFor(user) {
 }
 
 export default function Login() {
-  const { user, flash, setFlash } = useAuth();
+  const { user, flash, setFlash, refresh } = useAuth();
   const [params] = useSearchParams();
+  const [faceError, setFaceError] = useState("");
+  const [faceBusy, setFaceBusy] = useState(false);
+  const [faceScanKey, setFaceScanKey] = useState(0);
+  const faceVerificationRequired = params.get("face") === "verify";
   const code = params.get("error");
   const suspensionEnd = params.get("until") || "";
 
@@ -48,6 +54,23 @@ export default function Login() {
     ? `Your account is suspended until ${suspensionEnd}.`
     : MESSAGES[code] || (flash && flash.text);
   const kind = MESSAGES[code] ? "error" : flash && flash.kind;
+
+  async function verifyLoginFace(files) {
+    if (!files?.front || faceBusy) return;
+    setFaceBusy(true);
+    setFaceError("");
+    const form = new FormData();
+    form.append("face_photo", files.front);
+    try {
+      await api("/api/auth/face-login/verify", { method: "POST", form });
+      await refresh();
+    } catch (error) {
+      setFaceError(error.message || "Face verification failed. Try again.");
+      setFaceScanKey((key) => key + 1);
+    } finally {
+      setFaceBusy(false);
+    }
+  }
 
   // One Google OAuth entry supports both automatic NEMSU accounts and
   // personal-Gmail applications. The backend routes based on the verified email.
@@ -69,6 +92,16 @@ export default function Login() {
             NEMSU Tandag Main Campus Assistant
           </p>
 
+          {faceVerificationRequired ? (
+            <section className="face-login-step">
+              <h2>Verify your face</h2>
+              <p className="note">Center your face in the guide. Sign-in continues only if it matches your registration selfie.</p>
+              {faceError && <div className="flash error" role="alert">{faceError}</div>}
+              {faceBusy && <p className="registration-scan-help" role="status">Checking your face…</p>}
+              <FaceScanner key={faceScanKey} registrationSession={false} onComplete={verifyLoginFace} disabled={faceBusy} />
+              <a className="note" href="/login?error=face_cancelled">Cancel and return to sign in</a>
+            </section>
+          ) : <>
           {message && (
             <div className={"flash " + kind} role="alert">
               {message}
@@ -118,6 +151,7 @@ export default function Login() {
             <a href="/terms-of-service">Terms of Service</a>
           </p>
           <RegistrationHelp />
+          </>}
         </div>
       </div>
     </>

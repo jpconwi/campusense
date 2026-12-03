@@ -25,7 +25,7 @@ from app.database import SessionLocal, get_db
 from app.security import (NAV, authenticated_only, csrf_protect, ensure_csrf_token,
                           get_current_user, is_admin_email, is_nemsu_email, is_super_admin_email)
 from app.services import (gmail_notification_service, registration_help_service, registration_verification_service,
-                          room_service, user_service)
+                          face_login_service, private_document_service, room_service, user_service)
 from app.services.common import ValidationError, clean_text
 
 router = APIRouter(prefix="/api/auth", tags=["auth"], dependencies=[Depends(csrf_protect)])
@@ -177,6 +177,8 @@ def _finish_login(info, allow_personal_registration=False):
             user_service.activate_expired_suspension(db, existing)
             if not existing.is_active:
                 return user_service.inactive_login_result(existing), None, None
+            if existing.face_login_enabled and (existing.face_image or existing.face_image_storage_key):
+                return "face_verification_required", existing.id, existing.role
             user = user_service.login_user(db, info["sub"], name, email, False)
             return "ok", user.id, user.role
 
@@ -190,6 +192,11 @@ def _finish_login(info, allow_personal_registration=False):
         user_service.activate_expired_suspension(db, existing)
         if existing is not None and not existing.is_active:
             return user_service.inactive_login_result(existing), None, None
+        role = ("super_admin" if existing and is_super_admin_email(existing.email) else
+                "admin" if existing and is_admin_email(existing.email) else (existing.role if existing else None))
+        if (existing and not is_admin and existing.face_login_enabled
+                and (existing.face_image or existing.face_image_storage_key)):
+            return "face_verification_required", existing.id, role
         user = user_service.login_user(db, info["sub"], name, email, is_admin)
         role = ("super_admin" if is_super_admin_email(user.email) else
                 "admin" if is_admin_email(user.email) else user.role)
@@ -229,6 +236,10 @@ async def callback(request: Request):
         request.session["nemsu_registration_started_at"] = int(time.time())
         request.session["face_scan_steps"] = []
         return RedirectResponse("/register/nemsu", status_code=302)
+    if result == "face_verification_required":
+        request.session.clear()
+        request.session["pending_face_login"] = {"user_id": user_id, "started_at": int(time.time()), "attempts": 0}
+        return RedirectResponse("/login?face=verify", status_code=302)
     if result != "ok":
         if result == "banned":
             return _to_login(request, "banned")
@@ -245,6 +256,44 @@ async def callback(request: Request):
     request.session.clear()                      # new session after login
     request.session["user_id"] = user_id
     return RedirectResponse(_landing(role), status_code=302)
+
+
+@router.post("/face-login/verify")
+async def verify_face_login(request: Request, face_photo: UploadFile = File(...), db: Session = Depends(get_db)):
+    pending = request.session.get("pending_face_login") or {}
+    if not pending or time.time() - int(pending.get("started_at", 0)) > 5 * 60:
+        request.session.pop("pending_face_login", None)
+        raise HTTPException(401, "Your face sign-in expired. Start again with Google.")
+    attempts = int(pending.get("attempts", 0))
+    if attempts >= 5:
+        request.session.pop("pending_face_login", None)
+        raise HTTPException(429, "Too many face sign-in attempts. Start again with Google.")
+    try:
+        login_face = await _read_face_photo(face_photo)
+        user = user_service.get_user(db, int(pending["user_id"]))
+        if (user is None or not user.is_active or not user.face_login_enabled
+                or not (user.face_image or user.face_image_storage_key)):
+            request.session.pop("pending_face_login", None)
+            raise HTTPException(401, "Face sign-in is unavailable for this account. Start again with Google.")
+        registered_face = user.face_image or private_document_service.read_document(user.face_image_storage_key)
+        if not registered_face:
+            request.session.pop("pending_face_login", None)
+            raise HTTPException(503, "The saved face photo is temporarily unavailable. Contact support.")
+        _score, matched = await run_in_threadpool(face_login_service.verify, registered_face, login_face["data"])
+    except face_login_service.FaceVerificationError as error:
+        request.session["pending_face_login"] = {**pending, "attempts": attempts + 1}
+        raise HTTPException(400, str(error)) from error
+    if not matched:
+        request.session["pending_face_login"] = {**pending, "attempts": attempts + 1}
+        raise HTTPException(403, "Your face did not match the registration photo. Try again or contact support.")
+    user_service.activate_expired_suspension(db, user)
+    if not user.is_active:
+        request.session.pop("pending_face_login", None)
+        raise HTTPException(403, user_service.inactive_login_result(user))
+    request.session.clear()
+    request.session["user_id"] = user.id
+    user_service.login_user(db, user.google_id, user.name, user.email, False)
+    return {"success": True, "next": _landing(user.role)}
 
 
 @router.post("/face-guidance")
@@ -282,6 +331,7 @@ async def student_registration(request: Request, full_name: str = Form(...),
                                student_id: str = Form(...), department: str = Form(...),
                                face_photo_front: UploadFile = File(...),
                                face_photo_consent: str = Form(""),
+                               face_login_consent: str = Form(""),
                                school_id_document: UploadFile = File(None),
                                school_id_back_document: UploadFile = File(None),
                                cor_document: UploadFile = File(None),
@@ -358,7 +408,8 @@ async def student_registration(request: Request, full_name: str = Form(...),
         ai_note=ai_note, auto_approve=auto_approve,
         face_image=face_front["data"], face_image_content_type=face_front["content_type"],
         face_image_filename=face_front["filename"], face_scan_pdf=face_pdf,
-        face_verified=face_verified, department=unit)
+        face_verified=face_verified, department=unit,
+        face_login_consent=face_login_consent.lower() == "true")
     request.session.clear()
     if auto_approve and face_verified:
         if background_tasks is not None:
@@ -405,6 +456,7 @@ async def instructor_registration(request: Request, full_name: str = Form(...),
                                   instructor_id: str = Form(...), department: str = Form(...),
                                   face_photo_front: UploadFile = File(...),
                                   face_photo_consent: str = Form(""),
+                                  face_login_consent: str = Form(""),
                                   background_tasks: BackgroundTasks = None,
                                   db: Session = Depends(get_db)):
     """Submit personal-Gmail instructor details for administrator review."""
@@ -441,7 +493,7 @@ async def instructor_registration(request: Request, full_name: str = Form(...),
         db, identity["google_id"], name, email, employee_id, unit,
         face_image=face_front["data"], face_image_content_type=face_front["content_type"],
         face_image_filename=face_front["filename"], face_scan_pdf=face_pdf,
-        face_verified=face_verified)
+        face_verified=face_verified, face_login_consent=face_login_consent.lower() == "true")
     if background_tasks is not None:
         background_tasks.add_task(_send_registration_email,
                                   gmail_notification_service.notify_account_pending, email, name)
@@ -471,6 +523,7 @@ async def nemsu_registration(request: Request, full_name: str = Form(...), role:
                              department: str = Form(...),
                              face_photo_front: UploadFile = File(...),
                              face_photo_consent: str = Form(""),
+                             face_login_consent: str = Form(""),
                              background_tasks: BackgroundTasks = None,
                              db: Session = Depends(get_db)):
     """NEMSU students/instructors: complete the guided face scan, then sign in right
@@ -507,7 +560,8 @@ async def nemsu_registration(request: Request, full_name: str = Form(...), role:
         db, identity["google_id"], name, email, chosen,
         face_image=face_front["data"], face_image_content_type=face_front["content_type"],
         face_image_filename=face_front["filename"], face_scan_pdf=face_pdf,
-        face_verified=face_verified, department=unit)
+        face_verified=face_verified, department=unit,
+        face_login_consent=face_login_consent.lower() == "true")
     if background_tasks is not None:
         background_tasks.add_task(_send_registration_email,
                                   gmail_notification_service.notify_account_welcome, email, name)

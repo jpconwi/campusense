@@ -91,6 +91,13 @@ export function PrivacyPolicy() {
               registration, or selfie for account review.
             </li>
             <li>
+              <strong>Optional face sign-in:</strong> if you opt in during registration, your
+              saved registration selfie is used as the reference for a one-to-one face match
+              after Google sign-in. The sign-in selfie and comparison features are processed
+              temporarily and are not saved. Sign-in is denied when the face does not match.
+              If you do not opt in, sign-in continues with Google alone.
+            </li>
+            <li>
               <strong>Service content:</strong> questions and chat messages, reports,
               concerns, feedback, reservations or availability requests, attached photos,
               and related status or administrative responses.

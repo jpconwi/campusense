@@ -21,6 +21,7 @@ CHANGES vs. the previous version (all additive, web site untouched):
 """
 
 import re
+from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
@@ -31,13 +32,17 @@ from app import config
 from app.database import get_db
 from app.routers.auth import _finish_login, _make_face_scan_pdf, _read_face_photo
 from app.security import MESSAGE_WRONG_ACCOUNT, create_mobile_token, is_nemsu_email
-from app.services import registration_verification_service, user_service
+from app.services import face_login_service, private_document_service, registration_verification_service, user_service
 from app.services.common import ValidationError, clean_text
 from app.services.google_token import InvalidGoogleToken, verify_google_id_token
 
 router = APIRouter(prefix="/api/auth/mobile", tags=["mobile-auth"])
 
 MAX_SCAN_BYTES = 5 * 1024 * 1024
+
+
+def _face_challenge_serializer():
+    return URLSafeTimedSerializer(config.SECRET_KEY, salt="campusense-mobile-face-login-v1")
 
 # result codes from _finish_login that mean "stop, show this message"
 _BLOCKED = {
@@ -82,6 +87,10 @@ async def mobile_google_login(body: GoogleTokenBody):
         return {"status": "nemsu_registration_required",
                 "email": (info.get("email") or "").strip().lower(),
                 "google_name": (info.get("name") or "").strip()[:120]}
+    if result == "face_verification_required":
+        challenge = _face_challenge_serializer().dumps({"uid": int(user_id), "sub": info["sub"]})
+        return {"status": "face_verification_required", "challenge": challenge,
+                "message": "Capture a selfie to finish signing in."}
     if result == "banned":
         raise HTTPException(403, "Your account has been permanently banned. Contact NEMSU administration if you believe this is a mistake.")
     if result.startswith("suspended_"):
@@ -97,6 +106,41 @@ async def mobile_google_login(body: GoogleTokenBody):
         "expires_in": config.MOBILE_TOKEN_DAYS * 24 * 3600,
         "role": role,                         # None -> app must show role selection
     }
+
+
+@router.post("/face-login/verify")
+async def mobile_face_login_verify(id_token: str = Form(...), challenge: str = Form(...),
+                                   face_photo: UploadFile = File(...), db: Session = Depends(get_db)):
+    """Issue a mobile session only after the Google identity and enrolled face both match."""
+    try:
+        pending = _face_challenge_serializer().loads(challenge, max_age=5 * 60)
+    except (BadSignature, TypeError, ValueError):
+        raise HTTPException(401, "Your face sign-in expired. Start again with Google.")
+    info = await _verified_claims(id_token)
+    if not info.get("sub") or info["sub"] != pending.get("sub"):
+        raise HTTPException(401, "The Google account does not match this sign-in request.")
+    user = user_service.get_user(db, int(pending.get("uid", 0)))
+    if (user is None or user.google_id != info["sub"] or not user.is_active
+            or not user.face_login_enabled or not (user.face_image or user.face_image_storage_key)):
+        raise HTTPException(401, "Face sign-in is unavailable for this account. Start again with Google.")
+    try:
+        login_face = await _read_face_photo(face_photo)
+        registered_face = user.face_image or await run_in_threadpool(
+            private_document_service.read_document, user.face_image_storage_key)
+        if not registered_face:
+            raise HTTPException(503, "The saved face photo is temporarily unavailable. Contact support.")
+        _score, matched = await run_in_threadpool(
+            face_login_service.verify, registered_face, login_face["data"])
+    except face_login_service.FaceVerificationError as error:
+        raise HTTPException(400, str(error)) from error
+    if not matched:
+        raise HTTPException(403, "Your face did not match the registration photo. Sign-in was denied.")
+    user_service.activate_expired_suspension(db, user)
+    if not user.is_active:
+        raise HTTPException(403, "This account is not active.")
+    user_service.login_user(db, user.google_id, info.get("name") or user.name, user.email, False)
+    return {"status": "ok", "token": create_mobile_token(user.id), "token_type": "Bearer",
+            "expires_in": config.MOBILE_TOKEN_DAYS * 24 * 3600, "role": user.role}
 
 
 # ---------------------------------------------------------------- registration
@@ -177,6 +221,7 @@ async def mobile_student_registration(
         ai_review_consent: str = Form(""),
         face_photo_front: UploadFile = File(None),
         face_photo_consent: str = Form(""),
+        face_login_consent: str = Form(""),
         db: Session = Depends(get_db)):
     identity = await _personal_gmail_identity(id_token)
     if face_photo_consent.lower() != "true":
@@ -234,7 +279,8 @@ async def mobile_student_registration(
         ai_note=ai_note, auto_approve=auto_approve,
         face_image=face_front["data"], face_image_content_type=face_front["content_type"],
         face_image_filename=face_front["filename"], face_scan_pdf=face_pdf,
-        face_verified=face_verified, department=unit)
+        face_verified=face_verified, department=unit,
+        face_login_consent=face_login_consent.lower() == "true")
 
     if auto_approve and face_verified:
         return {"success": True, "approval_status": "Approved",
@@ -251,6 +297,7 @@ async def mobile_nemsu_registration(
         id_token: str = Form(...), full_name: str = Form(...), role: str = Form(...),
         department: str = Form(...),
         face_photo_front: UploadFile = File(None),
+        face_login_consent: str = Form(""),
         db: Session = Depends(get_db)):
     """NEMSU students/instructors: register with an optional selfie, then sign in
     right away. The account enters the administrator's first-level check queue."""
@@ -278,7 +325,8 @@ async def mobile_nemsu_registration(
         face_image=front["data"] if front else None,
         face_image_content_type=front["content_type"] if front else None,
         face_image_filename=front["filename"] if front else None,
-        face_scan_pdf=face_pdf, face_verified=face_verified, department=unit)
+        face_scan_pdf=face_pdf, face_verified=face_verified, department=unit,
+        face_login_consent=face_login_consent.lower() == "true")
     return {"success": True, "approval_status": "Approved",
             "token": create_mobile_token(user.id), "token_type": "Bearer",
             "expires_in": config.MOBILE_TOKEN_DAYS * 24 * 3600, "role": user.role,
@@ -291,6 +339,7 @@ async def mobile_instructor_registration(
         instructor_id: str = Form(...), department: str = Form(...),
         face_photo_front: UploadFile = File(None),
         face_photo_consent: str = Form(""),
+        face_login_consent: str = Form(""),
         db: Session = Depends(get_db)):
     identity = await _personal_gmail_identity(id_token)
     if face_photo_consent.lower() != "true":
@@ -313,6 +362,6 @@ async def mobile_instructor_registration(
         db, identity["google_id"], name, identity["email"], employee_id, unit,
         face_image=face_front["data"], face_image_content_type=face_front["content_type"],
         face_image_filename=face_front["filename"], face_scan_pdf=face_pdf,
-        face_verified=face_verified)
+        face_verified=face_verified, face_login_consent=face_login_consent.lower() == "true")
     return {"success": True,
             "message": "Your instructor registration is pending admin review. You can sign in after it is approved."}

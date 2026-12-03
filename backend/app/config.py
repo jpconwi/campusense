@@ -127,6 +127,7 @@ SESSION_HOURS = 8
 # Android app: how long its bearer token stays valid (deactivating a user still
 # blocks them immediately, because the user is re-read from the database every request).
 MOBILE_TOKEN_DAYS = int(os.getenv("MOBILE_TOKEN_DAYS", "14"))
+FACE_LOGIN_MATCH_THRESHOLD = float(os.getenv("FACE_LOGIN_MATCH_THRESHOLD", "0.363"))
 MAX_UPLOAD_MB = 5
 # Unsent photo-report drafts (photo + AI check) are deleted after this many hours.
 PHOTO_DRAFT_HOURS = max(1, int(os.getenv("PHOTO_DRAFT_HOURS", "24")))
