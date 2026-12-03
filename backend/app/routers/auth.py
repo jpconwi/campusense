@@ -281,8 +281,12 @@ async def verify_face_login(request: Request, face_photo: UploadFile = File(...)
             raise HTTPException(503, "The saved face photo is temporarily unavailable. Contact support.")
         _score, matched = await run_in_threadpool(face_login_service.verify, registered_face, login_face["data"])
     except face_login_service.FaceVerificationError as error:
-        request.session["pending_face_login"] = {**pending, "attempts": attempts + 1}
-        raise HTTPException(400, str(error)) from error
+        status_code = 503 if isinstance(error, face_login_service.FaceVerificationUnavailable) else 400
+        if status_code == 503:
+            print("FACE LOGIN MODEL ERROR:", repr(error.__cause__ or error))
+        else:
+            request.session["pending_face_login"] = {**pending, "attempts": attempts + 1}
+        raise HTTPException(status_code, str(error)) from error
     if not matched:
         request.session["pending_face_login"] = {**pending, "attempts": attempts + 1}
         raise HTTPException(403, "Your face did not match the registration photo. Try again or contact support.")

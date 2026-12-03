@@ -132,7 +132,10 @@ async def mobile_face_login_verify(id_token: str = Form(...), challenge: str = F
         _score, matched = await run_in_threadpool(
             face_login_service.verify, registered_face, login_face["data"])
     except face_login_service.FaceVerificationError as error:
-        raise HTTPException(400, str(error)) from error
+        status_code = 503 if isinstance(error, face_login_service.FaceVerificationUnavailable) else 400
+        if status_code == 503:
+            print("MOBILE FACE LOGIN MODEL ERROR:", repr(error.__cause__ or error))
+        raise HTTPException(status_code, str(error)) from error
     if not matched:
         raise HTTPException(403, "Your face did not match the registration photo. Sign-in was denied.")
     user_service.activate_expired_suspension(db, user)
