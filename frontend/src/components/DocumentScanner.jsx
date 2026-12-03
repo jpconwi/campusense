@@ -44,13 +44,13 @@ function inspectFrame(video, stage, sampleCanvas, previous) {
   return { state: difference / gray.length < 16 ? "ready" : "checking", previous: gray };
 }
 
-async function makePhoto(video, stage, kind) {
-  const frameWidth = stage.clientWidth;
-  const frameHeight = stage.clientHeight;
-  const outputScale = 1600 / Math.max(frameWidth, frameHeight);
+async function makePhoto(video, kind) {
+  const targetRatio = kind === "cor" ? 0.72 : 1.586;
+  const outputWidth = Math.round(targetRatio >= 1 ? 1600 : 1600 * targetRatio);
+  const outputHeight = Math.round(targetRatio >= 1 ? 1600 / targetRatio : 1600);
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(frameWidth * outputScale));
-  canvas.height = Math.max(1, Math.round(frameHeight * outputScale));
+  canvas.width = outputWidth;
+  canvas.height = outputHeight;
   const context = canvas.getContext("2d");
   context.fillStyle = "#202a37";
   context.fillRect(0, 0, canvas.width, canvas.height);
@@ -158,7 +158,7 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
     setStatus("capturing");
     setCameraError("");
     try {
-      const image = await makePhoto(video, stage, kind);
+      const image = await makePhoto(video, kind);
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
       onCaptureRef.current(image);
