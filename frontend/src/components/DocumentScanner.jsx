@@ -216,7 +216,7 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
       {(mode === "scan" || value) && <>
       <div className={`document-scan-stage kind-${kind} ${value ? "captured" : status}`} ref={stageRef}>
         {value
-          ? <img src={preview} alt={`Captured ${label}`} />
+          ? <div className="document-scan-captured"><img src={preview} alt={`Captured ${label}`} /></div>
           : <video ref={videoRef} playsInline muted autoPlay aria-label={`${label} camera preview`} />}
         {!value && <div className="document-scan-guide" aria-hidden="true" />}
         {!value && !enabled && <span className="document-scan-placeholder">Complete the selfie scan to enable the document camera.</span>}
