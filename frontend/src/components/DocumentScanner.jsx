@@ -45,15 +45,6 @@ function inspectFrame(video, stage, sampleCanvas, previous) {
 }
 
 async function makePhoto(video, kind, track) {
-  const targetRatio = kind === "cor" ? 0.72 : 1.586;
-  const outputWidth = Math.round(targetRatio >= 1 ? 1600 : 1600 * targetRatio);
-  const outputHeight = Math.round(targetRatio >= 1 ? 1600 / targetRatio : 1600);
-  const canvas = document.createElement("canvas");
-  canvas.width = outputWidth;
-  canvas.height = outputHeight;
-  const context = canvas.getContext("2d");
-  context.fillStyle = "#202a37";
-  context.fillRect(0, 0, canvas.width, canvas.height);
   let source = video;
   let sourceWidth = video.videoWidth;
   let sourceHeight = video.videoHeight;
@@ -78,10 +69,11 @@ async function makePhoto(video, kind, track) {
     sourceWidth = video.videoWidth;
     sourceHeight = video.videoHeight;
   }
-  const coverScale = Math.max(canvas.width / sourceWidth, canvas.height / sourceHeight);
-  const drawWidth = sourceWidth * coverScale;
-  const drawHeight = sourceHeight * coverScale;
-  context.drawImage(source, (canvas.width - drawWidth) / 2, (canvas.height - drawHeight) / 2, drawWidth, drawHeight);
+  const resize = Math.min(1, 1600 / Math.max(sourceWidth, sourceHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(sourceWidth * resize));
+  canvas.height = Math.max(1, Math.round(sourceHeight * resize));
+  canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
   if (stillUrl) URL.revokeObjectURL(stillUrl);
   const blob = await new Promise((resolve, reject) => canvas.toBlob(
     (image) => image ? resolve(image) : reject(new Error("Could not save the document photo. Try again.")),
