@@ -44,7 +44,7 @@ function inspectFrame(video, stage, sampleCanvas, previous) {
   return { state: difference / gray.length < 16 ? "ready" : "checking", previous: gray };
 }
 
-function centerDocument(canvas) {
+function centerDocument(canvas, kind) {
   const sample = document.createElement("canvas");
   sample.width = 160;
   sample.height = 120;
@@ -58,7 +58,10 @@ function centerDocument(canvas) {
       const i = (y * sample.width + x) * 4;
       const min = Math.min(data[i], data[i + 1], data[i + 2]);
       const max = Math.max(data[i], data[i + 1], data[i + 2]);
-      if (min > 145 && max - min < 105) { rows[y] += 1; columns[x] += 1; }
+      const blueIdMark = kind === "id"
+        && data[i + 2] > 70 && data[i + 2] > data[i] * 1.12 && data[i + 2] > data[i + 1] * 1.03;
+      const lightCorPaper = kind === "cor" && min > 145 && max - min < 105;
+      if (blueIdMark || lightCorPaper) { rows[y] += 1; columns[x] += 1; }
     }
   }
   let top = -1; let bottom = -1; let left = -1; let right = -1;
@@ -68,7 +71,7 @@ function centerDocument(canvas) {
   columns.forEach((count, index) => {
     if (count >= sample.height * 0.045) { if (left < 0) left = index; right = index; }
   });
-  if (top < 0 || left < 0 || bottom - top < 14 || right - left < 18) return canvas;
+  if (top < 0 || left < 0 || bottom - top < 8 || right - left < 8) return canvas;
   const centerX = ((left + right + 1) / 2) * canvas.width / sample.width;
   const centerY = ((top + bottom + 1) / 2) * canvas.height / sample.height;
   const dx = canvas.width / 2 - centerX;
@@ -92,7 +95,7 @@ async function makePhoto(video, stage, kind) {
   canvas.width = Math.round(rect.width * scale);
   canvas.height = Math.round(rect.height * scale);
   canvas.getContext("2d").drawImage(video, rect.left, rect.top, rect.width, rect.height, 0, 0, canvas.width, canvas.height);
-  const centeredCanvas = centerDocument(canvas);
+  const centeredCanvas = centerDocument(canvas, kind);
   const blob = await new Promise((resolve, reject) => centeredCanvas.toBlob(
     (image) => image ? resolve(image) : reject(new Error("Could not save the document photo. Try again.")),
     "image/jpeg", 0.88,
