@@ -131,14 +131,14 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
         const result = inspectFrame(video, stage, sample, previousRef.current, kind);
         previousRef.current = result.previous;
         readyCountRef.current = result.state === "ready" ? readyCountRef.current + 1 : 0;
-        setStatus(readyCountRef.current >= 3 ? "ready" : result.state === "ready" ? "checking" : result.state);
+        setStatus(readyCountRef.current >= 2 ? "ready" : result.state === "ready" ? "checking" : result.state);
       } catch (error) {
         setCameraError(error.message || "Could not capture the document. Try again.");
         setStatus("unclear");
         readyCountRef.current = 0;
         capturingRef.current = false;
       }
-    }, 350);
+    }, 200);
     return () => {
       window.clearInterval(timer);
     };
@@ -147,7 +147,7 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
   async function captureDocument() {
     const video = videoRef.current;
     const stage = stageRef.current;
-    if (!video?.videoWidth || !stage || status !== "ready" || capturingRef.current) return;
+    if (!video?.videoWidth || !stage || capturingRef.current) return;
     capturingRef.current = true;
     setStatus("capturing");
     setCameraError("");
@@ -188,7 +188,7 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
       waiting: "Starting the camera…",
       unclear: "Fit the full document in the guide. Improve the light if needed.",
       checking: "Hold the document steady inside the guide…",
-      ready: "Document is steady. Tap Capture document.",
+      ready: "View is steady. Center the ID or COR, then capture.",
       capturing: "Saving document photo…",
     }[status] || "Fit the full document in the guide.");
 
@@ -225,7 +225,7 @@ export default function DocumentScanner({ label, kind = "id", value, enabled = t
           </>
         ) : (
           <>
-            {cameraOn && <button className="btn small ghost" type="button" disabled={status !== "ready"} onClick={captureDocument}>Capture document</button>}
+            {cameraOn && <button className="btn small ghost" type="button" disabled={status === "capturing"} onClick={captureDocument}>Capture document</button>}
             {!cameraOn && <button className="btn small ghost" type="button" disabled={!enabled} onClick={startCamera}>Start camera</button>}
             <button className="btn small ghost" type="button" disabled={!enabled} onClick={() => { setMode("upload"); uploadRef.current?.click(); }}>Upload file instead</button>
             <button className="btn small ghost" type="button" onClick={() => setMode("")}>Back</button>

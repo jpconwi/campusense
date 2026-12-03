@@ -49,8 +49,8 @@ export default function Register() {
     if (!file || !consentGranted || type !== "student") return;
     const requestId = ++extractionRequest.current;
     setExtracting(true);
-    setFullName("");
-    setStudentId("");
+    const nameAtStart = fullName;
+    const studentIdAtStart = studentId;
     setExtractionMessage("Reading the name and student ID from your document...");
     const form = new FormData();
     form.append("scan_document", file);
@@ -58,8 +58,8 @@ export default function Register() {
     try {
       const result = await api("/api/auth/student-registration/extract", { method: "POST", form });
       if (requestId !== extractionRequest.current) return;
-      if (result.full_name) setFullName(result.full_name);
-      if (result.student_id) setStudentId(result.student_id);
+      if (result.full_name) setFullName((current) => current === nameAtStart ? result.full_name : current);
+      if (result.student_id) setStudentId((current) => current === studentIdAtStart ? result.student_id : current);
       setExtractionMessage(result.message || "Check the detected values before submitting.");
     } catch (err) {
       if (requestId === extractionRequest.current) setExtractionMessage(err.message || "Could not read this document. Enter the values manually.");
@@ -248,7 +248,7 @@ export default function Register() {
                         }} />
                         <span>I consent to AI screening my ID/COR and extracting my printed name and student ID for autofill. Clear matches may be auto-approved; unclear or mismatched results go to an administrator. This screening does not verify document authenticity or signatures. Metadata is removed before processing, and administrators can view my scans.</span>
                       </label>
-                      {extracting && <p className="registration-scan-help" role="status">Reading your document...</p>}
+                      {extracting && <p className="registration-scan-help" role="status">AI autofill is reading your document. You can type or correct these fields while it runs.</p>}
                       {extractionMessage && <p className="registration-scan-help" role="status">{extractionMessage}</p>}
                       <h3 className="registration-scan-result-title">Scan result</h3>
                       <p className="registration-scan-help">Check the detected values and correct them if needed.</p>
