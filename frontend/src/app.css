@@ -133,6 +133,9 @@ td select { padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px;
 .registration-form label { display: grid; gap: 6px; color: var(--ink); font-size: .9rem; font-weight: 600; }
 .registration-form input:not([type="file"]):not([type="checkbox"]) { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 10px 11px; }
 .registration-form select, .registration-form input:not([type="checkbox"]) { width: 100%; min-width: 0; max-width: 100%; }
+@media (max-width: 600px) {
+  .registration-form input:not([type="file"]):not([type="checkbox"]), .registration-form select { font-size: 16px; }
+}
 .registration-form input[type="file"] { max-width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: #fff; }
 .registration-form small, .registration-email { color: var(--muted); font-size: .85rem; }
 .registration-scan-help { margin: 0; color: var(--muted); font-size: .88rem; }
