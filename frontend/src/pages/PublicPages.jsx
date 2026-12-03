@@ -95,7 +95,9 @@ export function PrivacyPolicy() {
               saved registration selfie is used as the reference for a one-to-one face match
               after Google sign-in. The sign-in selfie and comparison features are processed
               temporarily and are not saved. Sign-in is denied when the face does not match.
-              If you do not opt in, sign-in continues with Google alone.
+              Students and instructors may leave this option off and use Google sign-in
+              alone. Administrators and super administrators must enroll a face reference
+              and pass a face match after Google or administrator-password sign-in.
             </li>
             <li>
               <strong>Service content:</strong> questions and chat messages, reports,

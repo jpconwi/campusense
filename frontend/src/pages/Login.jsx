@@ -34,7 +34,10 @@ export default function Login() {
   const [faceError, setFaceError] = useState("");
   const [faceBusy, setFaceBusy] = useState(false);
   const [faceScanKey, setFaceScanKey] = useState(0);
-  const faceVerificationRequired = params.get("face") === "verify";
+  const [faceEnrollmentConsent, setFaceEnrollmentConsent] = useState(false);
+  const faceMode = params.get("face");
+  const faceVerificationRequired = faceMode === "verify";
+  const faceEnrollmentRequired = faceMode === "enroll";
   const code = params.get("error");
   const suspensionEnd = params.get("until") || "";
 
@@ -62,7 +65,9 @@ export default function Login() {
     const form = new FormData();
     form.append("face_photo", files.front);
     try {
-      await api("/api/auth/face-login/verify", { method: "POST", form });
+      const endpoint = faceEnrollmentRequired ? "/api/auth/face-login/enroll" : "/api/auth/face-login/verify";
+      if (faceEnrollmentRequired) form.append("consent", faceEnrollmentConsent ? "true" : "false");
+      await api(endpoint, { method: "POST", form });
       await refresh();
     } catch (error) {
       setFaceError(error.message || "Face verification failed. Try again.");
@@ -92,14 +97,21 @@ export default function Login() {
             NEMSU Tandag Main Campus Assistant
           </p>
 
-          {faceVerificationRequired ? (
+          {faceVerificationRequired || faceEnrollmentRequired ? (
             <section className="face-login-step">
-              <h2>Verify your face</h2>
-              <p className="note">Center your face in the guide. Sign-in continues only if it matches your registration selfie.</p>
+              <h2>{faceEnrollmentRequired ? "Set up admin face sign-in" : "Verify your face"}</h2>
+              <p className="note">{faceEnrollmentRequired
+                ? "Administrators and super administrators must enroll a face before their first sign-in. Your selfie will be stored securely and compared at future sign-ins."
+                : "Center your face in the guide. Sign-in continues only if it matches your enrolled face."}</p>
               {faceError && <div className="flash error" role="alert">{faceError}</div>}
               {faceBusy && <p className="registration-scan-help" role="status">Checking your face…</p>}
-              <FaceScanner key={faceScanKey} registrationSession={false} onComplete={verifyLoginFace} disabled={faceBusy} />
-              <a className="note" href="/login?error=face_cancelled">Cancel and return to sign in</a>
+              {faceEnrollmentRequired && <label className="registration-consent">
+                <input type="checkbox" checked={faceEnrollmentConsent} onChange={(event) => setFaceEnrollmentConsent(event.target.checked)} />
+                <span>I consent to store this face image for biometric sign-in. I understand that future sign-ins require a matching face.</span>
+              </label>}
+              <FaceScanner key={faceScanKey} registrationSession={false} onComplete={verifyLoginFace}
+                disabled={faceBusy || (faceEnrollmentRequired && !faceEnrollmentConsent)} />
+              {!faceEnrollmentRequired && <a className="note" href="/login?error=face_cancelled">Cancel and return to sign in</a>}
             </section>
           ) : <>
           {message && (

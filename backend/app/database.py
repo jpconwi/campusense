@@ -190,6 +190,8 @@ def _add_student_registration_columns():
         "face_image_storage_key": "VARCHAR(500)",
         "face_login_enabled": "BOOLEAN NOT NULL DEFAULT FALSE",
         "face_login_consent_at": "TIMESTAMP",
+        "face_login_image": binary_type,
+        "face_login_image_storage_key": "VARCHAR(500)",
         "face_scan_pdf": binary_type,
         "face_scan_pdf_filename": "VARCHAR(255)",
         "face_scan_pdf_storage_key": "VARCHAR(500)",

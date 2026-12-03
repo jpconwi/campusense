@@ -80,3 +80,8 @@ def verify(registration_photo, login_photo):
         raise FaceVerificationUnavailable("Face comparison is temporarily unavailable. Please try again.") from exc
     threshold = float(config.FACE_LOGIN_MATCH_THRESHOLD)
     return score, score >= threshold
+
+
+def validate_face(photo):
+    """Reject admin enrollment photos that do not contain one usable face."""
+    _face_feature(photo)

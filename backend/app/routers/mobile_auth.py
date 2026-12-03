@@ -31,7 +31,7 @@ from starlette.concurrency import run_in_threadpool
 from app import config
 from app.database import get_db
 from app.routers.auth import _finish_login, _make_face_scan_pdf, _read_face_photo
-from app.security import MESSAGE_WRONG_ACCOUNT, create_mobile_token, is_nemsu_email
+from app.security import MESSAGE_WRONG_ACCOUNT, create_mobile_token, is_admin_email, is_nemsu_email
 from app.services import face_login_service, private_document_service, registration_verification_service, user_service
 from app.services.common import ValidationError, clean_text
 from app.services.google_token import InvalidGoogleToken, verify_google_id_token
@@ -87,9 +87,10 @@ async def mobile_google_login(body: GoogleTokenBody):
         return {"status": "nemsu_registration_required",
                 "email": (info.get("email") or "").strip().lower(),
                 "google_name": (info.get("name") or "").strip()[:120]}
-    if result == "face_verification_required":
-        challenge = _face_challenge_serializer().dumps({"uid": int(user_id), "sub": info["sub"]})
-        return {"status": "face_verification_required", "challenge": challenge,
+    if result in ("face_verification_required", "face_enrollment_required"):
+        mode = "enroll" if result == "face_enrollment_required" else "verify"
+        challenge = _face_challenge_serializer().dumps({"uid": int(user_id), "sub": info["sub"], "mode": mode})
+        return {"status": result, "challenge": challenge,
                 "message": "Capture a selfie to finish signing in."}
     if result == "banned":
         raise HTTPException(403, "Your account has been permanently banned. Contact NEMSU administration if you believe this is a mistake.")
@@ -117,16 +118,25 @@ async def mobile_face_login_verify(id_token: str = Form(...), challenge: str = F
     except (BadSignature, TypeError, ValueError):
         raise HTTPException(401, "Your face sign-in expired. Start again with Google.")
     info = await _verified_claims(id_token)
+    if pending.get("mode") != "verify":
+        raise HTTPException(401, "This face sign-in request is not valid. Start again with Google.")
     if not info.get("sub") or info["sub"] != pending.get("sub"):
         raise HTTPException(401, "The Google account does not match this sign-in request.")
     user = user_service.get_user(db, int(pending.get("uid", 0)))
     if (user is None or user.google_id != info["sub"] or not user.is_active
-            or not user.face_login_enabled or not (user.face_image or user.face_image_storage_key)):
+            or not user.face_login_enabled or not (user.face_login_image or user.face_login_image_storage_key
+                                                   or user.face_image or user.face_image_storage_key)):
         raise HTTPException(401, "Face sign-in is unavailable for this account. Start again with Google.")
     try:
         login_face = await _read_face_photo(face_photo)
-        registered_face = user.face_image or await run_in_threadpool(
-            private_document_service.read_document, user.face_image_storage_key)
+        if user.face_login_image:
+            registered_face = user.face_login_image
+        elif user.face_login_image_storage_key:
+            registered_face = await run_in_threadpool(
+                private_document_service.read_document, user.face_login_image_storage_key)
+        else:
+            registered_face = user.face_image or await run_in_threadpool(
+                private_document_service.read_document, user.face_image_storage_key)
         if not registered_face:
             raise HTTPException(503, "The saved face photo is temporarily unavailable. Contact support.")
         _score, matched = await run_in_threadpool(
@@ -142,6 +152,53 @@ async def mobile_face_login_verify(id_token: str = Form(...), challenge: str = F
     if not user.is_active:
         raise HTTPException(403, "This account is not active.")
     user_service.login_user(db, user.google_id, info.get("name") or user.name, user.email, False)
+    return {"status": "ok", "token": create_mobile_token(user.id), "token_type": "Bearer",
+            "expires_in": config.MOBILE_TOKEN_DAYS * 24 * 3600, "role": user.role}
+
+
+@router.post("/face-login/enroll")
+async def mobile_enroll_admin_face_login(id_token: str = Form(...), challenge: str = Form(...),
+                                         consent: str = Form(""), face_photo: UploadFile = File(...),
+                                         db: Session = Depends(get_db)):
+    try:
+        pending = _face_challenge_serializer().loads(challenge, max_age=5 * 60)
+    except (BadSignature, TypeError, ValueError):
+        raise HTTPException(401, "Admin face setup expired. Start again with Google.")
+    if pending.get("mode") != "enroll" or consent.lower() != "true":
+        raise HTTPException(400, "Consent and a valid admin enrollment request are required.")
+    info = await _verified_claims(id_token)
+    if not info.get("sub") or info["sub"] != pending.get("sub"):
+        raise HTTPException(401, "The Google account does not match this setup request.")
+    user = user_service.get_user(db, int(pending.get("uid", 0)))
+    if (user is None or user.google_id != info["sub"] or not user.is_active
+            or user.role not in ("admin", "super_admin") or not is_admin_email(user.email)):
+        raise HTTPException(401, "Admin face setup is unavailable for this account.")
+    if user.face_login_enabled and (user.face_login_image or user.face_login_image_storage_key):
+        raise HTTPException(409, "Face sign-in is already enrolled. Start a new Google sign-in.")
+    face = await _read_face_photo(face_photo)
+    try:
+        await run_in_threadpool(face_login_service.validate_face, face["data"])
+    except face_login_service.FaceVerificationError as error:
+        status_code = 503 if isinstance(error, face_login_service.FaceVerificationUnavailable) else 400
+        if status_code == 503:
+            print("MOBILE ADMIN FACE ENROLLMENT MODEL ERROR:", repr(error.__cause__ or error))
+        raise HTTPException(status_code, str(error)) from error
+    storage_key = await run_in_threadpool(
+        private_document_service.store_document, face["data"], "admin-face-login.jpg", "image/jpeg")
+    if storage_key is None and config.REGISTRATION_STORAGE_REQUIRED:
+        raise HTTPException(503, "Private face storage is unavailable. Please try again later.")
+    try:
+        user.face_login_image = None if storage_key else face["data"]
+        user.face_login_image_storage_key = storage_key
+        user.face_login_enabled = True
+        user.face_login_consent_at = user_service.now()
+        db.commit()
+    except Exception:
+        db.rollback()
+        if storage_key:
+            await run_in_threadpool(private_document_service.delete_document, storage_key)
+        raise HTTPException(503, "Face sign-in could not be saved. Please try again.")
+    user_service.login_user(db, user.google_id, user.name, user.email, True)
     return {"status": "ok", "token": create_mobile_token(user.id), "token_type": "Bearer",
             "expires_in": config.MOBILE_TOKEN_DAYS * 24 * 3600, "role": user.role}
 

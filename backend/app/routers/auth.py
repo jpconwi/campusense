@@ -26,7 +26,7 @@ from app.security import (NAV, authenticated_only, csrf_protect, ensure_csrf_tok
                           get_current_user, is_admin_email, is_nemsu_email, is_super_admin_email)
 from app.services import (gmail_notification_service, registration_help_service, registration_verification_service,
                           face_login_service, private_document_service, room_service, user_service)
-from app.services.common import ValidationError, clean_text
+from app.services.common import ValidationError, clean_text, now
 
 router = APIRouter(prefix="/api/auth", tags=["auth"], dependencies=[Depends(csrf_protect)])
 
@@ -194,10 +194,21 @@ def _finish_login(info, allow_personal_registration=False):
             return user_service.inactive_login_result(existing), None, None
         role = ("super_admin" if existing and is_super_admin_email(existing.email) else
                 "admin" if existing and is_admin_email(existing.email) else (existing.role if existing else None))
-        if (existing and not is_admin and existing.face_login_enabled
+        if is_admin:
+            # Admin identities are created/updated only after Google verifies them;
+            # then they must enroll a face once and match it on later sign-ins.
+            user = user_service.login_user(db, info["sub"], name, email, True)
+            role = "super_admin" if is_super_admin_email(user.email) else "admin"
+            if not user.face_login_enabled or not (
+                user.face_login_image or user.face_login_image_storage_key
+                or user.face_image or user.face_image_storage_key
+            ):
+                return "face_enrollment_required", user.id, role
+            return "face_verification_required", user.id, role
+        if (existing and existing.face_login_enabled
                 and (existing.face_image or existing.face_image_storage_key)):
             return "face_verification_required", existing.id, role
-        user = user_service.login_user(db, info["sub"], name, email, is_admin)
+        user = user_service.login_user(db, info["sub"], name, email, False)
         role = ("super_admin" if is_super_admin_email(user.email) else
                 "admin" if is_admin_email(user.email) else user.role)
         return "ok", user.id, role
@@ -236,10 +247,13 @@ async def callback(request: Request):
         request.session["nemsu_registration_started_at"] = int(time.time())
         request.session["face_scan_steps"] = []
         return RedirectResponse("/register/nemsu", status_code=302)
-    if result == "face_verification_required":
+    if result in ("face_verification_required", "face_enrollment_required"):
         request.session.clear()
-        request.session["pending_face_login"] = {"user_id": user_id, "started_at": int(time.time()), "attempts": 0}
-        return RedirectResponse("/login?face=verify", status_code=302)
+        request.session["pending_face_login"] = {
+            "user_id": user_id, "started_at": int(time.time()), "attempts": 0,
+            "mode": "enroll" if result == "face_enrollment_required" else "verify",
+        }
+        return RedirectResponse("/login?face=" + ("enroll" if result == "face_enrollment_required" else "verify"), status_code=302)
     if result != "ok":
         if result == "banned":
             return _to_login(request, "banned")
@@ -258,10 +272,54 @@ async def callback(request: Request):
     return RedirectResponse(_landing(role), status_code=302)
 
 
+@router.post("/face-login/enroll")
+async def enroll_admin_face_login(request: Request, face_photo: UploadFile = File(...),
+                                  consent: str = Form(""), db: Session = Depends(get_db)):
+    pending = request.session.get("pending_face_login") or {}
+    if (pending.get("mode") != "enroll"
+            or time.time() - int(pending.get("started_at", 0)) > 5 * 60):
+        request.session.pop("pending_face_login", None)
+        raise HTTPException(401, "Admin face setup expired. Sign in again to continue.")
+    if consent.lower() != "true":
+        raise HTTPException(400, "Consent is required to enroll face sign-in.")
+    user = user_service.get_user(db, int(pending.get("user_id", 0)))
+    if user is None or not user.is_active or user.role not in ("admin", "super_admin"):
+        request.session.pop("pending_face_login", None)
+        raise HTTPException(401, "Admin face setup is unavailable. Sign in again.")
+    face = await _read_face_photo(face_photo)
+    try:
+        await run_in_threadpool(face_login_service.validate_face, face["data"])
+    except face_login_service.FaceVerificationError as error:
+        status_code = 503 if isinstance(error, face_login_service.FaceVerificationUnavailable) else 400
+        if status_code == 503:
+            print("ADMIN FACE ENROLLMENT MODEL ERROR:", repr(error.__cause__ or error))
+        raise HTTPException(status_code, str(error)) from error
+    storage_key = await run_in_threadpool(
+        private_document_service.store_document, face["data"], "admin-face-login.jpg", "image/jpeg")
+    if storage_key is None and config.REGISTRATION_STORAGE_REQUIRED:
+        raise HTTPException(503, "Private face storage is unavailable. Please try again later.")
+    try:
+        user.face_login_image = None if storage_key else face["data"]
+        user.face_login_image_storage_key = storage_key
+        user.face_login_enabled = True
+        user.face_login_consent_at = now()
+        db.commit()
+    except Exception:
+        db.rollback()
+        if storage_key:
+            await run_in_threadpool(private_document_service.delete_document, storage_key)
+        raise HTTPException(503, "Face sign-in could not be saved. Please try again.")
+    request.session.clear()
+    request.session["user_id"] = user.id
+    user_service.login_user(db, user.google_id, user.name, user.email, True)
+    return {"success": True, "next": _landing(user.role)}
+
+
 @router.post("/face-login/verify")
 async def verify_face_login(request: Request, face_photo: UploadFile = File(...), db: Session = Depends(get_db)):
     pending = request.session.get("pending_face_login") or {}
-    if not pending or time.time() - int(pending.get("started_at", 0)) > 5 * 60:
+    if (not pending or pending.get("mode", "verify") != "verify"
+            or time.time() - int(pending.get("started_at", 0)) > 5 * 60):
         request.session.pop("pending_face_login", None)
         raise HTTPException(401, "Your face sign-in expired. Start again with Google.")
     attempts = int(pending.get("attempts", 0))
@@ -272,10 +330,18 @@ async def verify_face_login(request: Request, face_photo: UploadFile = File(...)
         login_face = await _read_face_photo(face_photo)
         user = user_service.get_user(db, int(pending["user_id"]))
         if (user is None or not user.is_active or not user.face_login_enabled
-                or not (user.face_image or user.face_image_storage_key)):
+                or not (user.face_login_image or user.face_login_image_storage_key
+                        or user.face_image or user.face_image_storage_key)):
             request.session.pop("pending_face_login", None)
             raise HTTPException(401, "Face sign-in is unavailable for this account. Start again with Google.")
-        registered_face = user.face_image or private_document_service.read_document(user.face_image_storage_key)
+        if user.face_login_image:
+            registered_face = user.face_login_image
+        elif user.face_login_image_storage_key:
+            registered_face = await run_in_threadpool(
+                private_document_service.read_document, user.face_login_image_storage_key)
+        else:
+            registered_face = user.face_image or await run_in_threadpool(
+                private_document_service.read_document, user.face_image_storage_key)
         if not registered_face:
             request.session.pop("pending_face_login", None)
             raise HTTPException(503, "The saved face photo is temporarily unavailable. Contact support.")

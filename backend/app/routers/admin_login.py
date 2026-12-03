@@ -6,6 +6,7 @@ Anyone who uses a wrong secret just gets a normal 404.
 """
 
 import hmac
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
@@ -58,6 +59,13 @@ def login(secret: str, body: LoginBody, request: Request, db: Session = Depends(
         raise HTTPException(401, WRONG)
 
     admin_auth.clear_failures(ip, email)
-    request.session.clear()                          # fresh session after login
-    request.session["user_id"] = row.id
-    return {"success": True, "next": "/admin"}
+    enrolled = bool(row.face_login_enabled and (
+        row.face_login_image or row.face_login_image_storage_key
+        or row.face_image or row.face_image_storage_key
+    ))
+    mode = "verify" if enrolled else "enroll"
+    request.session.clear()                          # credentials verified, but no authenticated session yet
+    request.session["pending_face_login"] = {
+        "user_id": row.id, "started_at": int(time.time()), "attempts": 0, "mode": mode,
+    }
+    return {"status": "face_verification_required" if enrolled else "face_enrollment_required"}
