@@ -698,7 +698,7 @@ _ROOM_STOPWORDS = {
     "campus", "campuses", "university", "overall", "entire", "universitywide",
     "tandag", "please", "to", "on", "my", "our", "need", "looking", "find",
     "but", "has", "it", "does", "still", "how", "many", "count", "number", "total",
-    "department", "departments", "college", "colleges", "unit", "units", "for",
+    "department", "departments", "college", "colleges", "unit", "units", "for", "their",
     "pila", "kabuok", "daghan", "diay", "naa", "na", "ka", "ang", "sa",
 }
 _FREE_WORDS = ("avail", "vacant", "free", "open", "unoccupied")

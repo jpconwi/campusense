@@ -366,6 +366,18 @@ def test_educ_room_count_uses_cte_building_alias():
     assert len(room_service.filter_rooms_for_count(rooms, ["College of Teacher Education"])) == 8
 
 
+def test_room_name_followup_understands_wala_ng_iba(admin, student):
+    admin.post("/api/admin/rooms", json={
+        "room_id": "FM-203", "name": "FM 203", "building": "CBM Building",
+    })
+
+    first = student.ask("is their room name fm?")
+    assert "FM 203" in first["answer"]
+    followup = student.ask("wala ng iba?", first["session_id"])
+    answer = followup["answer"].lower()
+    assert "no other" in answer or "wala" in answer
+
+
 def test_room_type_options_include_common_school_spaces(admin):
     fields = admin.get("/api/admin/rooms").json()["fields"]
     room_type = next(field for field in fields if field[0] == "room_type")
