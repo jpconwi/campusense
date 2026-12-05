@@ -569,6 +569,53 @@ def room_location_reply(room, include_id=False):
     return f"I found **{name}**, but its building location hasn't been added yet."
 
 
+def building_location_reply(db: Session, question):
+    """Answer a building location question from the room directory."""
+    normalized = " ".join(re.sub(r"[^a-z0-9]+", " ", (question or "").lower()).split())
+    words = set(normalized.split())
+    if not words.intersection({"where", "wheres", "were", "located", "locate", "location",
+                               "find", "found", "asa", "nasaan", "diin", "saan", "dapit", "hain"}):
+        return None
+
+    records = db.execute(select(Room.building, Room.department, Room.floor)).all()
+    buildings = {}
+    query = f" {normalized} "
+    for building, department, floor in records:
+        building = (building or "").strip()
+        if not building:
+            continue
+        aliases = (building, department or "")
+        matched_length = max((
+            len(alias_words)
+            for alias in aliases
+            if (alias_words := " ".join(re.sub(r"[^a-z0-9]+", " ", alias.lower()).split()))
+            and f" {alias_words} " in query
+        ), default=0)
+        if not matched_length:
+            continue
+        record = buildings.setdefault(building, {"department": department or "", "floors": set()})
+        record["matched_length"] = max(record.get("matched_length", 0), matched_length)
+        if floor:
+            record["floors"].add(floor.strip())
+
+    if not buildings:
+        return None
+    building = max(buildings, key=lambda label: buildings[label]["matched_length"])
+    details = buildings[building]
+    department = details["department"]
+    if department:
+        reply = f"The **{department}** is in the **{building}** building."
+    else:
+        reply = f"**{building}** is a listed campus building."
+    floors = sorted(details["floors"], key=lambda floor: (
+        int(re.search(r"\d+", floor).group()) if re.search(r"\d+", floor) else 0,
+        floor.casefold(),
+    ))
+    if floors:
+        reply += f" The room directory lists rooms on the {', '.join(floors)}."
+    return reply
+
+
 def room_locations_reply(rooms, include_id=False):
     """List locations for matching rooms when a name refers to more than one room."""
     unique = {}

@@ -835,6 +835,9 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         if room_service.is_room_location_question(question):
             return response.message("Which room do you mean? Please include its room number or name.")
         return response.message("Which room or room feature are you asking about? Please include a room number, name, or detail such as its building or equipment.")
+    building_location = room_service.building_location_reply(db, question)
+    if building_location:
+        return _data(building_location)
     contact_reply = _campus_contact_reply(db, question, conversation)
     if contact_reply:
         return contact_reply
