@@ -40,7 +40,7 @@ PLACES = {
                    ["volleyball court", "volleyball"]),
     "clinic": ("Clinic", 9.039706, 126.215162, ["clinic", "school clinic", "campus clinic"]),
     "library": ("Library", 9.039372, 126.2150642, ["library"]),
-    "cas": ("CAS Building", 9.0391116, 126.2148098,
+    "cas": ("CAS", 9.0391116, 126.2148098,
             ["cas building", "college of arts and sciences building", "cas",
              "biology", "bs biology", "economics", "ba economics", "english language",
              "ba english", "filipino", "political science", "polsci", "psychology",
