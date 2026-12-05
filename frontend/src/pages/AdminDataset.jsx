@@ -39,6 +39,41 @@ function isRestroom(values) {
   return /restroom|bathroom|washroom|comfort\s*room|\bcr\b|toilet/i.test(String(values.room_type || ""));
 }
 
+function EquipmentSelect({ options, value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const selected = String(value || "").split(",").map((item) => item.trim()).filter(Boolean);
+  const equipmentOptions = [...new Set([
+    ...(options || []),
+    ...selected.filter((item) => !(options || []).includes(item)),
+  ])];
+
+  function toggle(option, checked) {
+    const next = checked
+      ? option === "None" ? [option] : [...selected.filter((item) => item !== "None"), option]
+      : selected.filter((item) => item !== option);
+    onChange(next.join(", "));
+  }
+
+  return (
+    <div className="equipment-select">
+      <button className="equipment-select-trigger" type="button" aria-label="Select equipment"
+        aria-expanded={open} onClick={() => setOpen((current) => !current)}>
+        <span>{selected.length ? selected.join(", ") : "Choose equipment..."}</span>
+        <span className="equipment-select-chevron" aria-hidden="true" />
+      </button>
+      {open && <div className="equipment-select-menu" role="group" aria-label="Available equipment">
+        {equipmentOptions.map((option) => (
+          <label className="equipment-option" key={option}>
+            <input type="checkbox" checked={selected.includes(option)}
+              onChange={(event) => toggle(option, event.target.checked)} />
+            {option}
+          </label>
+        ))}
+      </div>}
+    </div>
+  );
+}
+
 /** Rooms, Campus Information and Announcements: add a row, list rows, delete a row. */
 export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "rooms" | "campus" | "announcements"
   const { setFlash } = useAuth();
@@ -275,7 +310,10 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
                       onChange={(event) => setValues((current) => ({ ...current, [`${name}_custom`]: event.target.value }))} />}
                 </>
               ) : type === "multiselect" ? (
-                <div className="equipment-options">
+                name === "equipment" ? (
+                  <EquipmentSelect options={options} value={values[name]}
+                    onChange={(next) => setValues((current) => ({ ...current, [name]: next }))} />
+                ) : <div className="equipment-options">
                   {[...new Set([...(options || []), ...String(values[name] || "").split(",").map((item) => item.trim()).filter((item) => item && !(options || []).includes(item))])].map((option) => {
                     const selected = String(values[name] || "").split(",").map((item) => item.trim()).filter(Boolean);
                     return <label className="equipment-option" key={option}>
@@ -366,7 +404,10 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
                       {selectOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                     </select>
                   ) : type === "multiselect" ? (
-                    <div className="equipment-options">
+                    name === "equipment" ? (
+                      <EquipmentSelect options={options} value={values[name]}
+                        onChange={(next) => setValues((current) => ({ ...current, [name]: next }))} />
+                    ) : <div className="equipment-options">
                       {[...new Set([...(options || []), ...String(values[name] || "").split(",").map((item) => item.trim()).filter((item) => item && !(options || []).includes(item))])].map((option) => {
                         const selected = String(values[name] || "").split(",").map((item) => item.trim()).filter(Boolean);
                         return <label className="equipment-option" key={option}>

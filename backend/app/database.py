@@ -35,6 +35,7 @@ def init_db():
     _add_room_department_column()
     _add_room_floor_column()
     _add_room_availability_columns()
+    _widen_room_equipment_column()
     _add_student_registration_columns()
     _add_help_message_category()
     _widen_campus_info_columns()
@@ -131,6 +132,15 @@ def _add_room_availability_columns():
                 conn.execute(text(f"ALTER TABLE rooms ADD COLUMN IF NOT EXISTS {name} {sql_type}"))
             elif name not in columns:
                 conn.execute(text(f"ALTER TABLE rooms ADD COLUMN {name} {sql_type}"))
+
+
+def _widen_room_equipment_column():
+    """Allow a full multi-selection of the room equipment options."""
+    if engine.dialect.name != "postgresql":
+        return
+    from sqlalchemy import text
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE rooms ALTER COLUMN equipment TYPE VARCHAR(500)"))
 
 
 def _widen_campus_info_columns():

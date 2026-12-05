@@ -334,6 +334,17 @@ def test_rooms_and_campus_admin(admin, student):
     assert admin.post("/api/admin/campus", json={"topic": "registrar", "keywords": "a", "answer": "b"}).status_code == 400
 
 
+def test_rooms_accept_multiple_equipment_values(admin):
+    equipment = ", ".join(f"Equipment {index}" for index in range(30))
+    assert len(equipment) > 200
+
+    response = admin.post("/api/admin/rooms", json={
+        "room_id": "equipment-room", "name": "Equipment room", "equipment": equipment,
+    })
+    assert response.status_code == 200
+    assert admin.get("/api/admin/rooms").json()["rows"][0]["equipment"] == equipment
+
+
 # ----------------------------------------------------------------- faculty
 def add_faculty(db, name, status="Absent", email="", ret="2026-12-31"):
     db.add(FacultyReport(instructor=name, reason="sick", start_date=datetime.now().date(),

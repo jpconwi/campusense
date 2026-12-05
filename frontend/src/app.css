@@ -250,6 +250,15 @@ button.send:hover { background: var(--blue-deep); } button.send:disabled { backg
 .equipment-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 4px 14px; padding: 4px 0; }
 .inline-form .equipment-option { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font-size: .86rem; font-weight: 500; }
 .inline-form .equipment-option input[type="checkbox"] { flex: 0 0 16px; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--blue); }
+.equipment-select { position: relative; }
+.equipment-select-trigger { display: flex; width: 100%; min-height: 36px; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.equipment-select-trigger > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.equipment-select-trigger:focus-visible { outline: 3px solid rgba(22,135,248,.14); border-color: var(--blue); }
+.equipment-select-chevron { flex: 0 0 8px; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); }
+.equipment-select-menu { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; left: 0; max-height: min(280px, 42vh); overflow-y: auto; padding: 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+.equipment-select-menu .equipment-option { padding: 5px 6px; border-radius: 5px; cursor: pointer; }
+.equipment-select-menu .equipment-option:hover { background: var(--paper); }
+.equipment-select-menu .equipment-option input[type="checkbox"] { flex: 0 0 16px; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--blue); }
 .inline-form input[readonly] { background: var(--paper); color: var(--muted); }
 .inline-form .invalid { border-color: var(--error); }
 .inline-form textarea { min-height: 80px; resize: vertical; }
@@ -1980,6 +1989,7 @@ button.send:disabled { background: #c4d2df; box-shadow: none; }
   padding: 6px 8px;
   font-size: .78rem;
 }
+.admin-dataset-page .equipment-select-trigger { padding: 6px 8px; font-size: .78rem; }
 .admin-dataset-page .equipment-options { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 3px 8px; }
 .admin-dataset-page .inline-form .equipment-option { gap: 5px; font-size: .7rem; }
 .room-day-time-row { display: grid; grid-template-columns: minmax(110px, .7fr) minmax(180px, 1fr); gap: 4px 10px; align-items: end; margin-bottom: 6px; }
@@ -2292,7 +2302,8 @@ html[data-theme="dark"] .data-table tbody tr:hover td.status-cell { background: 
 html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
 html[data-theme="dark"] select,
 html[data-theme="dark"] textarea,
-html[data-theme="dark"] .search-box { background-color: #101a29; border-color: #39485c; color: var(--ink); }
+html[data-theme="dark"] .search-box,
+html[data-theme="dark"] .equipment-select-trigger { background-color: #101a29; border-color: #39485c; color: var(--ink); }
 html[data-theme="dark"] input::placeholder,
 html[data-theme="dark"] textarea::placeholder { color: #8292a8; }
 html[data-theme="dark"] .btn.ghost,

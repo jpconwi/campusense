@@ -355,7 +355,7 @@ def _room_values(form):
         "department": clean_text(form.get("department"), "Department", 80, required=False),
         "room_type": clean_text(form.get("room_type"), "Room type", 60, required=False),
         "capacity": clean_text(form.get("capacity"), "Capacity", 10, required=False),
-        "equipment": clean_text(form.get("equipment"), "Equipment", 200, required=False),
+        "equipment": clean_text(form.get("equipment"), "Equipment", 500, required=False),
         "status": clean_text(form.get("status"), "Status", 40, required=False),
         "available_days": clean_text(form.get("available_days"), "Days available", 120, required=False),
         "available_time": clean_text(form.get("available_time"), "Available time", 80, required=False),
