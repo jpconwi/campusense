@@ -1141,7 +1141,8 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         if found.get("count"):
             words = room_service.room_filter_words(found.get("words", []))
             if words:
-                scoped_rooms = room_service.filter_rooms(room_service.list_rooms(db), words)
+                scoped_rooms = room_service.filter_rooms_for_count(
+                    room_service.list_rooms(db), words)
                 matched_rooms = scoped_rooms
                 if found.get("available"):
                     matched_rooms = room_service.available_rooms(matched_rooms)

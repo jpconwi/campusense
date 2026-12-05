@@ -345,6 +345,28 @@ def test_rooms_accept_multiple_equipment_values(admin):
     assert admin.get("/api/admin/rooms").json()["rows"][0]["equipment"] == equipment
 
 
+def test_room_count_scope_excludes_nearby_building_mentions():
+    rooms = [
+        {"building": "EDUC Department", "room_type": "Lecture Room"},
+        {"building": "EDUC Department", "room_type": "Lecture Room"},
+        {"building": "AVC Building (beside Educ building)", "room_type": "Office"},
+    ]
+
+    assert len(room_service.filter_rooms_for_count(rooms, ["EDUC"])) == 2
+    assert len(room_service.filter_rooms_for_count(rooms, ["EDUC", "lecture"])) == 2
+
+
+def test_room_type_options_include_common_school_spaces(admin):
+    fields = admin.get("/api/admin/rooms").json()["fields"]
+    room_type = next(field for field in fields if field[0] == "room_type")
+
+    assert {
+        "Classroom", "Lecture Hall", "Computer Laboratory", "Science Laboratory",
+        "Library", "Faculty Office", "Guidance/Counseling Office", "Clinic",
+        "Restroom", "Canteen/Cafeteria", "Auditorium", "Gymnasium", "Other",
+    }.issubset(set(room_type[4]))
+
+
 def test_dmns_location_question_shows_dmns_map(student):
     result = student.ask("Where is DMNS located?")
     assert result["type"] == "map"

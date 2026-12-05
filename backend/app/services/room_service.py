@@ -750,6 +750,45 @@ def filter_rooms(rooms, question_words):
     return [room for room in rooms if matches(room)]
 
 
+def filter_rooms_for_count(rooms, question_words):
+    """Prefer a building's own name over incidental mentions of it in another location."""
+    rooms = list(rooms)
+    words = room_filter_words(question_words)
+    if not words:
+        return rooms
+
+    building_names = {}
+    for room in rooms:
+        building = str(room.get("building") or "")
+        normalized = " ".join(re.sub(r"[^a-z0-9]+", " ", building.lower()).split())
+        if normalized:
+            building_names[normalized] = normalized.split()[0]
+
+    room_type_words = {
+        part
+        for room in rooms
+        for part in re.sub(r"[^a-z0-9]+", " ", str(room.get("room_type") or "").lower()).split()
+    }
+    building_terms = {
+        word for word in words
+        if word in building_names.values() and word not in room_type_words
+    }
+    if not building_terms:
+        return filter_rooms(rooms, words)
+
+    matched_buildings = {
+        building for building, first_word in building_names.items()
+        if first_word in building_terms
+    }
+    scoped_rooms = [
+        room for room in rooms
+        if " ".join(re.sub(r"[^a-z0-9]+", " ", str(room.get("building") or "").lower()).split())
+        in matched_buildings
+    ]
+    remaining_words = [word for word in words if word not in building_terms]
+    return filter_rooms(scoped_rooms, remaining_words) if remaining_words else scoped_rooms
+
+
 def _room_line(r, include_id=False):
     department = r.get("department")
     building = r.get("building")
