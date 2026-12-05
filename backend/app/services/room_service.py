@@ -753,7 +753,9 @@ def filter_rooms(rooms, question_words):
 def filter_rooms_for_count(rooms, question_words):
     """Prefer a building's own name over incidental mentions of it in another location."""
     rooms = list(rooms)
-    words = room_filter_words(question_words)
+    query = " ".join(question_words).lower()
+    query = re.sub(r"\b(?:college\s+of\s+)?teacher\s+education\b|\beduc\b", " cte ", query)
+    words = room_filter_words([query])
     if not words:
         return rooms
 

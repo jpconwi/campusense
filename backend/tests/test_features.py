@@ -347,13 +347,23 @@ def test_rooms_accept_multiple_equipment_values(admin):
 
 def test_room_count_scope_excludes_nearby_building_mentions():
     rooms = [
-        {"building": "EDUC Department", "room_type": "Lecture Room"},
-        {"building": "EDUC Department", "room_type": "Lecture Room"},
+        {"building": "CTE Building", "room_type": "Lecture Room"},
+        {"building": "CTE Building", "room_type": "Lecture Room"},
         {"building": "AVC Building (beside Educ building)", "room_type": "Office"},
     ]
 
     assert len(room_service.filter_rooms_for_count(rooms, ["EDUC"])) == 2
     assert len(room_service.filter_rooms_for_count(rooms, ["EDUC", "lecture"])) == 2
+
+
+def test_educ_room_count_uses_cte_building_alias():
+    rooms = (
+        [{"building": "CTE Building", "room_type": "Lecture Room"} for _ in range(8)]
+        + [{"building": "EDUC Department", "room_type": "Lab"} for _ in range(11)]
+    )
+
+    assert len(room_service.filter_rooms_for_count(rooms, ["how many rooms in EDUC"])) == 8
+    assert len(room_service.filter_rooms_for_count(rooms, ["College of Teacher Education"])) == 8
 
 
 def test_room_type_options_include_common_school_spaces(admin):

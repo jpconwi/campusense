@@ -247,7 +247,7 @@ def _room_followup_request(db, question, conversation):
         "CBM": ("cbm", "college of business and management"),
         "CET": ("cet", "college of engineering and technology"),
         "CITE": ("cite", "ict", "college of information technology education"),
-        "CTE": ("cte", "college of teacher education"),
+        "CTE": ("cte", "educ", "teacher education", "college of teacher education"),
         "COL": ("col", "college of law"),
         "COM": ("com", "college of medicine"),
         "GS": ("gs", "graduate studies"),
