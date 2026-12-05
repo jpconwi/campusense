@@ -577,22 +577,38 @@ def building_location_reply(db: Session, question):
                                "find", "found", "asa", "nasaan", "diin", "saan", "dapit", "hain"}):
         return None
 
-    records = db.execute(select(Room.building, Room.department, Room.floor)).all()
-    buildings = {}
     query = f" {normalized} "
-    for building, department, floor in records:
-        building = (building or "").strip()
-        if not building:
-            continue
-        aliases = (building, department or "")
-        matched_length = max((
-            len(alias_words)
-            for alias in aliases
-            if (alias_words := " ".join(re.sub(r"[^a-z0-9]+", " ", alias.lower()).split()))
-            and f" {alias_words} " in query
-        ), default=0)
-        if not matched_length:
-            continue
+    def matching_records(records):
+        matches = []
+        for building, department, floor in records:
+            building = (building or "").strip()
+            if not building:
+                continue
+            matched_length = 0
+            for alias in (building, department or ""):
+                alias_words = " ".join(re.sub(r"[^a-z0-9]+", " ", alias.lower()).split())
+                if alias_words and f" {alias_words} " in query:
+                    matched_length = max(matched_length, len(alias_words.split()))
+            if matched_length:
+                matches.append((building, department or "", floor, matched_length))
+        return matches
+
+    records = db.execute(select(Room.building, Room.department, Room.floor)).all()
+    matches = matching_records(records)
+    if not matches:
+        from app import config
+        try:
+            with config.ROOM_SEED_CSV.open("r", newline="", encoding="utf-8-sig") as source:
+                seed_records = [
+                    (values["building"], values["department"], values["floor"])
+                    for values in (_room_seed_values(row) for row in csv.DictReader(source))
+                ]
+        except (OSError, csv.Error) as exc:
+            logging.warning("Could not read room seed for building location query: %s", exc)
+            return None
+        matches = matching_records(seed_records)
+    buildings = {}
+    for building, department, floor, matched_length in matches:
         record = buildings.setdefault(building, {"department": department or "", "floors": set()})
         record["matched_length"] = max(record.get("matched_length", 0), matched_length)
         if floor:

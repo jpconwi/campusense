@@ -345,16 +345,10 @@ def test_rooms_accept_multiple_equipment_values(admin):
     assert admin.get("/api/admin/rooms").json()["rows"][0]["equipment"] == equipment
 
 
-def test_dmns_location_question_returns_department_and_floors(student, db):
-    db.add_all([
-        Room(room_id="DMNS-106", name="DMNS 106", building="DMNS", floor="1st floor",
-             department="Department of Mathematics and Natural Sciences"),
-        Room(room_id="DMNS-201", name="DMNS 201", building="DMNS", floor="2nd floor",
-             department="Department of Mathematics and Natural Sciences"),
-    ])
-    db.commit()
-
-    answer = student.ask("Where is DMNS located?")["answer"]
+def test_dmns_location_question_returns_department_and_floors(student):
+    result = student.ask("Where is DMNS located?")
+    answer = result["answer"]
+    assert result["type"] != "map"
     assert "Department of Mathematics and Natural Sciences" in answer
     assert "DMNS" in answer
     assert "1st floor" in answer and "2nd floor" in answer
