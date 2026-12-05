@@ -345,13 +345,11 @@ def test_rooms_accept_multiple_equipment_values(admin):
     assert admin.get("/api/admin/rooms").json()["rows"][0]["equipment"] == equipment
 
 
-def test_dmns_location_question_returns_department_and_floors(student):
+def test_dmns_location_question_shows_dmns_map(student):
     result = student.ask("Where is DMNS located?")
-    answer = result["answer"]
-    assert result["type"] != "map"
-    assert "Department of Mathematics and Natural Sciences" in answer
-    assert "DMNS" in answer
-    assert "1st floor" in answer and "2nd floor" in answer
+    assert result["type"] == "map"
+    assert result["map"]["title"] == "DMNS"
+    assert "9.038917,126.214528" in result["map"]["url"]
 
 
 # ----------------------------------------------------------------- faculty
