@@ -269,29 +269,29 @@ def _room_followup_request(db, question, conversation):
     buildings = sorted({str(room.get("building") or "").strip()
                         for room in rooms if room.get("building")},
                        key=len, reverse=True)
+    prior_context = f"{previous_user} {previous_ai}"
+    conversation_scope = next((
+        code for code, aliases in scope_aliases.items()
+        if any(re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", prior_context)
+               for alias in aliases)
+    ), None)
 
     if asks_for_other_room:
-        prior_context = f"{previous_user} {previous_ai}"
-        prior_scope = next((
-            code for code, aliases in scope_aliases.items()
-            if any(re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", prior_context)
-                   for alias in aliases)
-        ), None)
         query_words = room_service.room_filter_words(previous_user.split())
-        if prior_scope:
+        if conversation_scope:
             scope_words = {
-                word for alias in scope_aliases[prior_scope]
+                word for alias in scope_aliases[conversation_scope]
                 for word in normalize(alias).split()
             }
             query_words = [word for word in query_words if word not in scope_words]
-        if prior_scope or query_words:
+        if conversation_scope or query_words:
             return {
                 "intent": "rooms_list",
-                "words": ([prior_scope.lower()] if prior_scope else []) + query_words,
+                "words": ([conversation_scope.lower()] if conversation_scope else []) + query_words,
                 "count": False,
                 "available": False,
                 "room_more_followup": True,
-                "room_scope": prior_scope,
+                "room_scope": conversation_scope,
                 "room_query": " ".join(query_words),
                 "previous_room_names": [
                     normalize(room.get("name") or "")
@@ -370,6 +370,17 @@ def _room_followup_request(db, question, conversation):
         or (intents.has(previous_ai, *availability_terms)
             and intents.has(previous_ai, *room_terms))
     )
+    recent_room_listing = intents.has(
+        previous_ai, "room record", "recorded rooms only", "available rooms", "rooms in", "rooms:")
+    if asks_for_name and conversation_scope and (recent_room_listing or recent_availability_context):
+        return {
+            "intent": "rooms_list",
+            "words": [conversation_scope.lower()],
+            "count": False,
+            "available": recent_availability_context,
+            "room_name_followup": True,
+            "room_scope": conversation_scope,
+        }
     weekday = next((day for day in (
         "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"
     ) if re.search(rf"\b{day}\b", q)), None)
@@ -1177,6 +1188,25 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         return _data(text)
 
     if name == "rooms_list":                    # real rooms from the admin's room list
+        if found.get("room_name_followup"):
+            scoped_rooms = room_service.filter_rooms_for_count(
+                room_service.list_rooms(db), found["words"])
+            if found.get("available"):
+                scoped_rooms = room_service.available_rooms(scoped_rooms)
+            room_names = sorted(
+                (str(room.get("name") or "Room").strip() for room in scoped_rooms),
+                key=str.casefold,
+            )
+            if not room_names:
+                scope = found["room_scope"]
+                if found.get("available"):
+                    return _data(f"No room names are recorded in {scope} that are marked available.")
+                return _data(f"I couldn't find any room names recorded in {scope}.")
+            return _data(
+                f"Room names recorded in {found['room_scope']}:\n"
+                + "\n".join(f"- **{name}**" for name in room_names)
+            )
+
         if found.get("room_more_followup"):
             matching_rooms = room_service.filter_rooms_for_count(
                 room_service.list_rooms(db), found["words"])

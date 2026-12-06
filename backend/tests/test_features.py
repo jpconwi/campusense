@@ -378,6 +378,20 @@ def test_room_name_followup_understands_wala_ng_iba(admin, student):
     assert "no other" in answer or "wala" in answer
 
 
+def test_room_name_followup_keeps_previous_building_scope(admin, student):
+    admin.post("/api/admin/rooms", json={
+        "room_id": "CAS-501", "name": "Room 501", "building": "CAS Building",
+    })
+    admin.post("/api/admin/rooms", json={
+        "room_id": "CBM-101", "name": "CBM Room 101", "building": "CBM Building",
+    })
+
+    count = student.ask("how many rooms in CAS?")
+    names = student.ask("what room name?", count["session_id"])
+    assert "Room 501" in names["answer"]
+    assert "CBM Room 101" not in names["answer"]
+
+
 def test_room_type_options_include_common_school_spaces(admin):
     fields = admin.get("/api/admin/rooms").json()["fields"]
     room_type = next(field for field in fields if field[0] == "room_type")
