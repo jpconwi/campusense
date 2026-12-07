@@ -7,6 +7,36 @@ import MapPinLink from "../components/MapPinLink.jsx";
 
 const LONG_TEXT = ["description", "message", "purpose", "additional_info"];
 
+function SaveSuccessModal({ title, titleId, message, returnFocusRef, onClose }) {
+  const doneButton = useRef(null);
+  useEffect(() => { doneButton.current?.focus(); }, []);
+
+  function close() {
+    onClose();
+    returnFocusRef.current?.focus();
+  }
+
+  return <div className="status-save-backdrop" onMouseDown={(event) => {
+    if (event.target === event.currentTarget) close();
+  }} onKeyDown={(event) => {
+    if (event.key === "Escape") close();
+    if (event.key === "Tab") {
+      event.preventDefault();
+      doneButton.current?.focus();
+    }
+  }}>
+    <section className="status-save-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <svg className="status-save-check" viewBox="0 0 52 52" aria-hidden="true">
+        <circle cx="26" cy="26" r="23" />
+        <path d="m14 27 8 8 16-18" />
+      </svg>
+      <h3 id={titleId}>{title}</h3>
+      <p>{message}</p>
+      <button ref={doneButton} className="btn small" type="button" onClick={close}>Done</button>
+    </section>
+  </div>;
+}
+
 function StatusForm({ kind, row, statuses, onChanged }) {
   const { setFlash } = useAuth();
   const [value, setValue] = useState(row.status);
@@ -17,19 +47,10 @@ function StatusForm({ kind, row, statuses, onChanged }) {
   const cameraInput = useRef(null);
   const uploadInput = useRef(null);
   const saveButton = useRef(null);
-  const successButton = useRef(null);
   useEffect(() => {
     setValue(row.status);
     setRequiresResolutionPhoto(row.status !== "Resolved");
   }, [row.status]);
-  useEffect(() => {
-    if (savedStatus) successButton.current?.focus();
-  }, [savedStatus]);
-
-  function closeSuccess() {
-    setSavedStatus("");
-    saveButton.current?.focus();
-  }
 
   async function save(e) {
     e.preventDefault();
@@ -104,25 +125,8 @@ function StatusForm({ kind, row, statuses, onChanged }) {
         {saving ? "Saving…" : "Save"}
       </button>
     </form>
-    {savedStatus && <div className="status-save-backdrop" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) closeSuccess();
-    }} onKeyDown={(event) => {
-      if (event.key === "Escape") closeSuccess();
-      if (event.key === "Tab") {
-        event.preventDefault();
-        successButton.current?.focus();
-      }
-    }}>
-      <section className="status-save-modal" role="dialog" aria-modal="true" aria-labelledby={`status-save-title-${kind}-${row.id}`}>
-        <svg className="status-save-check" viewBox="0 0 52 52" aria-hidden="true">
-          <circle cx="26" cy="26" r="23" />
-          <path d="m14 27 8 8 16-18" />
-        </svg>
-        <h3 id={`status-save-title-${kind}-${row.id}`}>Status saved</h3>
-        <p>{savedStatus}</p>
-        <button ref={successButton} className="btn small" type="button" onClick={closeSuccess}>Done</button>
-      </section>
-    </div>}
+    {savedStatus && <SaveSuccessModal title="Status saved" titleId={`status-save-title-${kind}-${row.id}`}
+      message={savedStatus} returnFocusRef={saveButton} onClose={() => setSavedStatus("")} />}
     </>
   );
 }
@@ -252,15 +256,26 @@ function ReviewWorkflow({ row, kind, assignees, onChanged }) {
   const [note, setNote] = useState(row.workflow_review_note || "");
   const [assignee, setAssignee] = useState(row.assigned_admin_email || "");
   const [priority, setPriority] = useState(row.priority || "Medium");
+  const [prioritySaved, setPrioritySaved] = useState("");
+  const [savingPriority, setSavingPriority] = useState(false);
+  const prioritySaveButton = useRef(null);
   useEffect(() => setPriority(row.priority || "Medium"), [row.priority]);
   const canAssign = assignees.some((admin) => admin.email === assignee && admin.account_active);
   async function savePriority() {
+    setSavingPriority(true);
+    setPrioritySaved("");
     try {
       const result = await api(`/api/admin/records/${kind}/${row.id}/priority`, {
         method: "POST", json: { priority },
       });
-      setFlash({ text: result.message, kind: "info" }); onChanged();
-    } catch (error) { setFlash({ text: error.message, kind: "error" }); }
+      setFlash({ text: result.message, kind: "info" });
+      setPrioritySaved(result.message || `Priority set to ${priority}.`);
+      onChanged();
+    } catch (error) {
+      setFlash({ text: error.message, kind: "error" });
+    } finally {
+      setSavingPriority(false);
+    }
   }
   async function decide(decision) {
     try {
@@ -279,15 +294,19 @@ function ReviewWorkflow({ row, kind, assignees, onChanged }) {
       setFlash({ text: result.message, kind: "info" }); onChanged();
     } catch (error) { setFlash({ text: error.message, kind: "error" }); }
   }
-  return <section className="report-review-workflow">
+  return <>
+  <section className="report-review-workflow">
     <h4>Report actions</h4>
     <p><b>Review status:</b> {row.workflow_review || "Pending"}</p>
     <div className="report-priority-control">
       <label htmlFor={`priority-${kind}-${row.id}`}>Set work priority</label>
-      <select id={`priority-${kind}-${row.id}`} value={priority} onChange={(event) => setPriority(event.target.value)}>
+      <select id={`priority-${kind}-${row.id}`} value={priority} disabled={savingPriority} onChange={(event) => setPriority(event.target.value)}>
         {["Urgent", "High", "Medium", "Low"].map((level) => <option key={level}>{level}</option>)}
       </select>
-      <button className="btn small" type="button" disabled={priority === (row.priority || "Medium")} onClick={savePriority}>Save priority</button>
+      <button ref={prioritySaveButton} className="btn small" type="button"
+        disabled={savingPriority || priority === (row.priority || "Medium")} onClick={savePriority}>
+        {savingPriority ? "Saving…" : "Save priority"}
+      </button>
     </div>
     {row.workflow_reviewed_by && <p className="muted">Reviewed by {row.workflow_reviewed_by}{row.workflow_reviewed_at ? ` on ${row.workflow_reviewed_at}` : ""}</p>}
     {row.workflow_review_note && <p>{row.workflow_review_note}</p>}
@@ -303,7 +322,10 @@ function ReviewWorkflow({ row, kind, assignees, onChanged }) {
       <AdminPicker id={`assign-review-${kind}-${row.id}`} admins={assignees} value={assignee} onChange={setAssignee} />
       <button className="btn small" type="submit" disabled={!canAssign}>Assign</button>
     </form>}
-  </section>;
+  </section>
+  {prioritySaved && <SaveSuccessModal title="Priority saved" titleId={`priority-save-title-${kind}-${row.id}`}
+    message={prioritySaved} returnFocusRef={prioritySaveButton} onClose={() => setPrioritySaved("")} />}
+  </>;
 }
 
 function DeleteRecordButton({ row, onChanged }) {
