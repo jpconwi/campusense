@@ -91,8 +91,8 @@ export function PrivacyPolicy() {
               registration, or selfie for account review.
             </li>
             <li>
-              <strong>Optional face sign-in:</strong> if you opt in during registration, your
-              saved registration selfie is used as the reference for a one-to-one face match
+              <strong>Optional face sign-in:</strong> if you opt in during registration or
+              Profile, your enrolled selfie is used as the reference for a one-to-one face match
               after Google sign-in. The sign-in selfie and comparison features are processed
               temporarily and are not saved. Sign-in is denied when the face does not match.
               Students and instructors may leave this option off and use Google sign-in

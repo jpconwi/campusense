@@ -17,6 +17,7 @@ export default function Register() {
   const [departmentOptions, setDepartmentOptions] = useState([]);
   const [faceFiles, setFaceFiles] = useState(null);
   const [faceConsent, setFaceConsent] = useState(false);
+  const [faceLoginConsent, setFaceLoginConsent] = useState(false);
   const [studentDocumentType, setStudentDocumentType] = useState("school_id");
   const [idFile, setIdFile] = useState(null);
   const [idBackFile, setIdBackFile] = useState(null);
@@ -99,6 +100,7 @@ export default function Register() {
     if (department.trim().length < 2) return setError("Select a department.");
     form.append("face_photo_front", faceFiles.front);
     form.append("face_photo_consent", "true");
+    form.append("face_login_consent", faceLoginConsent ? "true" : "false");
     form.append("department", department.trim());
     if (registrationType === "instructor") {
       if (studentId.trim().length < 3) return setError("Enter your instructor ID number.");
@@ -184,6 +186,10 @@ export default function Register() {
                   <label className="registration-consent">
                     <input type="checkbox" checked={faceConsent} required onChange={(e) => setFaceConsent(e.target.checked)} />
                     <span>I consent to an AI check for face visibility and framing. One selfie will be saved for administrator review; the AI does not identify me or compare my face with my ID.</span>
+                  </label>
+                  <label className="registration-consent">
+                    <input type="checkbox" checked={faceLoginConsent} onChange={(e) => setFaceLoginConsent(e.target.checked)} />
+                    <span>Optional: I consent to face verification at sign-in using this selfie. If the faces do not match, face sign-in will be denied. I can leave this unchecked and use Google sign-in.</span>
                   </label>
                   <FaceScanner onComplete={setFaceFiles} disabled={busy || !faceConsent} />
                   {registrationType === "instructor" ? (

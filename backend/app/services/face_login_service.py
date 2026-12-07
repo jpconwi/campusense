@@ -39,7 +39,7 @@ def _models():
         raise FaceVerificationUnavailable("Face verification is temporarily unavailable. Please try again.") from exc
 
 
-def _face_feature(image_bytes):
+def _face_feature(image_bytes, photo_label="photo"):
     encoded = np.frombuffer(image_bytes, dtype=np.uint8)
     image = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
     if image is None or image.size == 0:
@@ -56,7 +56,11 @@ def _face_feature(image_bytes):
             "We couldn't read a clear face. Center your face, improve the lighting, and try again."
         )
     if len(faces) > 1:
-        raise FaceVerificationError("Only one face should be visible. Try again with others out of the frame.")
+        raise FaceVerificationError(
+            f"More than one face was detected in the {photo_label}. "
+            "For sign-in, keep other faces and face images out of the frame and try again. "
+            "If this is the saved registration selfie, update it in Profile settings or contact support if you cannot sign in."
+        )
     x, y, face_width, face_height = faces[0][:4]
     if min(face_width / width, face_height / height) < 0.12:
         raise FaceVerificationError("Your face looks too far away. Move closer and try again.")
@@ -71,8 +75,8 @@ def verify(registration_photo, login_photo):
     """Return similarity score and 1:1 match decision using OpenCV SFace."""
     try:
         detector, recognizer = _models()
-        registered = _face_feature(registration_photo)
-        login = _face_feature(login_photo)
+        registered = _face_feature(registration_photo, "saved registration selfie")
+        login = _face_feature(login_photo, "current sign-in selfie")
         score = float(recognizer.match(registered, login, cv2.FaceRecognizerSF_FR_COSINE))
     except FaceVerificationError:
         raise

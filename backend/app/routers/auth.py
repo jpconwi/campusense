@@ -23,7 +23,8 @@ from starlette.concurrency import run_in_threadpool
 from app import config
 from app.database import SessionLocal, get_db
 from app.security import (NAV, authenticated_only, csrf_protect, ensure_csrf_token,
-                          get_current_user, is_admin_email, is_nemsu_email, is_super_admin_email)
+                          get_current_user, is_admin_email, is_nemsu_email, is_super_admin_email,
+                          login_required)
 from app.services import (gmail_notification_service, registration_help_service, registration_verification_service,
                           face_login_service, private_document_service, room_service, user_service)
 from app.services.common import ValidationError, clean_text, now
@@ -112,6 +113,13 @@ def _to_login(request: Request, code, until=None):
     return RedirectResponse(f"/login?error={code}{suffix}", status_code=302)
 
 
+def _has_face_login(user):
+    return bool(user and user.face_login_enabled and (
+        user.face_login_image or user.face_login_image_storage_key
+        or user.face_image or user.face_image_storage_key
+    ))
+
+
 def _landing(role):
     if role is None:
         return "/select-role"
@@ -177,7 +185,7 @@ def _finish_login(info, allow_personal_registration=False):
             user_service.activate_expired_suspension(db, existing)
             if not existing.is_active:
                 return user_service.inactive_login_result(existing), None, None
-            if existing.face_login_enabled and (existing.face_image or existing.face_image_storage_key):
+            if _has_face_login(existing):
                 return "face_verification_required", existing.id, existing.role
             user = user_service.login_user(db, info["sub"], name, email, False)
             return "ok", user.id, user.role
@@ -199,14 +207,10 @@ def _finish_login(info, allow_personal_registration=False):
             # then they must enroll a face once and match it on later sign-ins.
             user = user_service.login_user(db, info["sub"], name, email, True)
             role = "super_admin" if is_super_admin_email(user.email) else "admin"
-            if not user.face_login_enabled or not (
-                user.face_login_image or user.face_login_image_storage_key
-                or user.face_image or user.face_image_storage_key
-            ):
+            if not _has_face_login(user):
                 return "face_enrollment_required", user.id, role
             return "face_verification_required", user.id, role
-        if (existing and existing.face_login_enabled
-                and (existing.face_image or existing.face_image_storage_key)):
+        if _has_face_login(existing):
             return "face_verification_required", existing.id, role
         user = user_service.login_user(db, info["sub"], name, email, False)
         role = ("super_admin" if is_super_admin_email(user.email) else
@@ -364,6 +368,88 @@ async def verify_face_login(request: Request, face_photo: UploadFile = File(...)
     request.session["user_id"] = user.id
     user_service.login_user(db, user.google_id, user.name, user.email, False)
     return {"success": True, "next": _landing(user.role)}
+
+
+def _face_settings_user(user, db):
+    if user.role not in ("student", "instructor"):
+        raise HTTPException(403, "Face sign-in settings are only available for student and instructor accounts.")
+    row = user_service.get_user(db, user.id)
+    if row is None or not row.is_active:
+        raise HTTPException(401, "Please sign in again.")
+    return row
+
+
+@router.get("/face-login/profile")
+def face_login_profile(user=Depends(login_required), db: Session = Depends(get_db)):
+    row = _face_settings_user(user, db)
+    return {"enabled": _has_face_login(row)}
+
+
+@router.post("/face-login/profile/enroll")
+async def enroll_profile_face_login(
+    face_photo: UploadFile = File(...),
+    consent: str = Form(""),
+    user=Depends(login_required),
+    db: Session = Depends(get_db),
+):
+    if consent.lower() != "true":
+        raise HTTPException(400, "Consent is required to enroll face sign-in.")
+    row = _face_settings_user(user, db)
+    face = await _read_face_photo(face_photo)
+    try:
+        await run_in_threadpool(face_login_service.validate_face, face["data"])
+    except face_login_service.FaceVerificationError as error:
+        status_code = 503 if isinstance(error, face_login_service.FaceVerificationUnavailable) else 400
+        if status_code == 503:
+            print("PROFILE FACE ENROLLMENT MODEL ERROR:", repr(error.__cause__ or error))
+        raise HTTPException(status_code, str(error)) from error
+    storage_key = await run_in_threadpool(
+        private_document_service.store_document, face["data"], "face-login.jpg", "image/jpeg")
+    if storage_key is None and config.REGISTRATION_STORAGE_REQUIRED:
+        raise HTTPException(503, "Private face storage is unavailable. Please try again later.")
+    old_storage_key = row.face_login_image_storage_key
+    try:
+        row.face_login_image = None if storage_key else face["data"]
+        row.face_login_image_storage_key = storage_key
+        row.face_login_enabled = True
+        row.face_login_consent_at = user_service.now()
+        db.commit()
+    except Exception:
+        db.rollback()
+        if storage_key:
+            await run_in_threadpool(private_document_service.delete_document, storage_key)
+        raise HTTPException(503, "Face sign-in could not be saved. Please try again.")
+    warning = ""
+    if old_storage_key and old_storage_key != storage_key:
+        try:
+            await run_in_threadpool(private_document_service.delete_document, old_storage_key)
+        except Exception as error:
+            print("PROFILE FACE PHOTO CLEANUP ERROR:", repr(error))
+            warning = "Face sign-in is enabled, but the previous face photo could not be removed. Contact support."
+    return {"enabled": True, "warning": warning}
+
+
+@router.delete("/face-login/profile")
+async def disable_profile_face_login(user=Depends(login_required), db: Session = Depends(get_db)):
+    row = _face_settings_user(user, db)
+    old_storage_key = row.face_login_image_storage_key
+    try:
+        row.face_login_image = None
+        row.face_login_image_storage_key = None
+        row.face_login_enabled = False
+        row.face_login_consent_at = None
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(503, "Face sign-in could not be disabled. Please try again.")
+    warning = ""
+    if old_storage_key:
+        try:
+            await run_in_threadpool(private_document_service.delete_document, old_storage_key)
+        except Exception as error:
+            print("PROFILE FACE PHOTO CLEANUP ERROR:", repr(error))
+            warning = "Face sign-in is disabled, but its saved face photo could not be removed. Contact support."
+    return {"enabled": False, "warning": warning}
 
 
 @router.post("/face-guidance")
