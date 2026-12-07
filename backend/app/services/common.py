@@ -36,6 +36,7 @@ COLUMNS = {
         ("ID", "id", False), ("Submitted", "created_at", False),
         ("Name", "reporter_name", True), ("Email", "reporter_email", True),
         ("From", "submitter_role", True),
+        ("Department", "submitter_department", True),
         ("Type", "concern_type", False), ("Location", "location", False),
         ("Room", "room", False), ("Description", "description", False),
         ("Assigned department", "assigned_admin_email", True),
@@ -45,6 +46,7 @@ COLUMNS = {
         ("ID", "id", False), ("Submitted", "created_at", False),
         ("Reporter", "reporter_name", True), ("Email", "reporter_email", True),
         ("From", "submitter_role", True),
+        ("Department", "submitter_department", True),
         ("Flags", "flags", True),
         ("Type", "report_type", False), ("Location", "location", False),
         ("Area", "area", False), ("Room", "room", False),
@@ -269,7 +271,7 @@ def _model(table):
 def list_rows(db: Session, table, user_id=None, status=None, limit=None, sentiment=None):
     """Newest first. Optional filter by owner and/or status."""
     model = _model(table)
-    query = select(model, User.role).outerjoin(User, User.id == model.user_id)
+    query = select(model, User.role, User.department).outerjoin(User, User.id == model.user_id)
     if user_id is not None:
         query = query.where(model.user_id == user_id)
     if status:
@@ -280,9 +282,10 @@ def list_rows(db: Session, table, user_id=None, status=None, limit=None, sentime
     if limit:
         query = query.limit(int(limit))
     rows = []
-    for obj, role in db.execute(query).all():
+    for obj, role, department in db.execute(query).all():
         data = row_to_dict(obj)
         data["submitter_role"] = role
+        data["submitter_department"] = department
         rows.append(_add_extras(data))
     return rows
 

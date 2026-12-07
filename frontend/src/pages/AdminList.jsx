@@ -301,7 +301,7 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
   const nameKey = ["reporter_name", "name", "requester_name"].find((key) => row[key] !== undefined);
   const emailKey = ["reporter_email", "email", "requester_email"].find((key) => row[key] !== undefined);
   const details = columns.filter(([, key]) => !["id", "created_at", "status", "assigned_admin_email",
-    nameKey, emailKey, "submitter_role"].includes(key) && row[key]);
+    nameKey, emailKey, "submitter_role", "submitter_department"].includes(key) && row[key]);
   const isReservation = kind === "reservations";
   const reviewDetails = isReservation ? details.filter(([, key]) => ["reviewed_by", "reviewed_at", "review_note"].includes(key)) : [];
   const requestDetails = isReservation ? details.filter(([, key]) => !["reviewed_by", "reviewed_at", "review_note"].includes(key)) : details;
@@ -315,6 +315,7 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
       <strong>{row[nameKey] || "Unknown sender"}</strong>
       {row[emailKey] && <a href={`mailto:${row[emailKey]}`}>{row[emailKey]}</a>}
       {row.submitter_role && <small>{row.submitter_role}</small>}
+      {["reports", "concerns"].includes(kind) && <small>Department: {row.submitter_department || "Not provided"}</small>}
       {row.source === "photo" && <span className="badge ai-guess">Photo + NEMSAI · unverified</span>}
     {(kind === "concerns" || kind === "reports") && <span className={`badge priority-${slug(row.priority || "Medium")}`}>{row.priority || "Medium"} priority</span>}
     </div>
@@ -503,6 +504,7 @@ function RecordDetail({ row, apiKind, assignees, statuses, onChanged, superAdmin
             <b>Submitted by</b>
             <strong>{row.reporter_name || "Unknown"}</strong>
             {row.reporter_email && <a href={`mailto:${row.reporter_email}`}>{row.reporter_email}</a>}
+            <small>Department: {row.submitter_department || "Not provided"}</small>
             {row.submitter_role && <small>{row.submitter_role}</small>}
             {row.image_filename && <ReportPhoto filename={row.image_filename} />}
           </aside>
@@ -722,7 +724,8 @@ export default function AdminList({ kind }) {
                   <span><b>Location</b>{r.location || "Not provided"}{r.area && <small>Area: {r.area}</small>}
                     {r.room && <small>{r.room}</small>}
                     {r.latitude != null && r.longitude != null && <MapPinLink latitude={r.latitude} longitude={r.longitude}>View map pin</MapPinLink>}</span>
-                  <span><b>Reporter</b>{r.reporter_name || "Unknown"}{r.reporter_email && <small>{r.reporter_email}</small>}</span>
+                  <span><b>Reporter</b>{r.reporter_name || "Unknown"}{r.reporter_email && <small>{r.reporter_email}</small>}
+                    <small>Department: {r.submitter_department || "Not provided"}</small></span>
                   <span><b>Assigned</b>{r.assigned_admin_email || "Unassigned"}</span>
                   <span className="report-manage-flags"><b>Flags</b><Flags r={r} />{r.ai?.status === "analyzed" && <span className={`badge severity-${r.ai.severity || "unclear"}`}>{(r.ai.severity || "unclear").toUpperCase()}</span>}</span>
                 </div>
