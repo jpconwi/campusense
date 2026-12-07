@@ -12,27 +12,42 @@ function StatusForm({ kind, row, statuses, onChanged }) {
   const [value, setValue] = useState(row.status);
   const [resolutionPhoto, setResolutionPhoto] = useState(null);
   const [requiresResolutionPhoto, setRequiresResolutionPhoto] = useState(row.status !== "Resolved");
+  const [savedStatus, setSavedStatus] = useState("");
+  const [saving, setSaving] = useState(false);
   const cameraInput = useRef(null);
   const uploadInput = useRef(null);
+  const saveButton = useRef(null);
+  const successButton = useRef(null);
   useEffect(() => {
     setValue(row.status);
     setRequiresResolutionPhoto(row.status !== "Resolved");
   }, [row.status]);
+  useEffect(() => {
+    if (savedStatus) successButton.current?.focus();
+  }, [savedStatus]);
+
+  function closeSuccess() {
+    setSavedStatus("");
+    saveButton.current?.focus();
+  }
 
   async function save(e) {
     e.preventDefault();
     const formElement = e.currentTarget;
+    let needsPhoto = false;
+    if (value === row.status && !resolutionPhoto) {
+      setFlash({ text: "The report already has this status.", kind: "info" });
+      return;
+    }
+    needsPhoto = ["reports", "concerns"].includes(kind) && value === "Resolved"
+      && (requiresResolutionPhoto || Boolean(resolutionPhoto));
+    if (needsPhoto && !resolutionPhoto) {
+      setFlash({ text: "Take or select a completion photo before resolving this report.", kind: "error" });
+      return;
+    }
+    setSavedStatus("");
+    setSaving(true);
     try {
-      const needsPhoto = ["reports", "concerns"].includes(kind) && value === "Resolved"
-        && (requiresResolutionPhoto || Boolean(resolutionPhoto));
-      if (value === row.status && !resolutionPhoto) {
-        setFlash({ text: "The report already has this status.", kind: "info" });
-        return;
-      }
-      if (needsPhoto && !resolutionPhoto) {
-        setFlash({ text: "Take or select a completion photo before resolving this report.", kind: "error" });
-        return;
-      }
       let r;
       if (needsPhoto) {
         const form = new FormData();
@@ -45,20 +60,24 @@ function StatusForm({ kind, row, statuses, onChanged }) {
         throw new Error("The server did not confirm that the report was resolved with its completion photo. Refresh and try again.");
       }
       setFlash({ text: r.message, kind: "info" });
+      setSavedStatus(r.message || `Status changed to ${value}.`);
       if (needsPhoto) {
         setResolutionPhoto(null);
         formElement.elements.image.value = "";
         formElement.elements.upload_image.value = "";
       }
+      onChanged();
     } catch (err) {
       setFlash({ text: err.message, kind: "error" });
+    } finally {
+      setSaving(false);
     }
-    onChanged();
   }
 
   return (
+    <>
     <form className="inline" onSubmit={save}>
-      <select id={`status-${kind}-${row.id}`} aria-label="New status" value={value} onChange={(e) => {
+      <select id={`status-${kind}-${row.id}`} aria-label="New status" value={value} disabled={saving} onChange={(e) => {
         setValue(e.target.value);
         setRequiresResolutionPhoto(e.target.value === "Resolved" && (row.status !== "Resolved" || value !== "Resolved"));
         if (e.target.value !== "Resolved") setResolutionPhoto(null);
@@ -71,8 +90,8 @@ function StatusForm({ kind, row, statuses, onChanged }) {
         </label>
         <div className="resolution-photo-picker">
           <div className="resolution-photo-options">
-            <button type="button" className="btn small ghost" onClick={() => cameraInput.current?.click()}>Take a photo</button>
-            <button type="button" className="btn small ghost" onClick={() => uploadInput.current?.click()}>Upload a photo</button>
+            <button type="button" className="btn small ghost" disabled={saving} onClick={() => cameraInput.current?.click()}>Take a photo</button>
+            <button type="button" className="btn small ghost" disabled={saving} onClick={() => uploadInput.current?.click()}>Upload a photo</button>
           </div>
           <input ref={cameraInput} id={`resolution-camera-${kind}-${row.id}`} name="image" type="file" accept="image/*"
             capture="environment" hidden onChange={(e) => setResolutionPhoto(e.target.files?.[0] || null)} />
@@ -81,8 +100,30 @@ function StatusForm({ kind, row, statuses, onChanged }) {
           {resolutionPhoto && <small className="resolution-photo-name">Selected: {resolutionPhoto.name}</small>}
         </div>
       </>}
-      <button className="btn small" type="submit" disabled={value === row.status && !resolutionPhoto}>Save</button>
+      <button ref={saveButton} className="btn small" type="submit" disabled={saving || (value === row.status && !resolutionPhoto)}>
+        {saving ? "Saving…" : "Save"}
+      </button>
     </form>
+    {savedStatus && <div className="status-save-backdrop" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) closeSuccess();
+    }} onKeyDown={(event) => {
+      if (event.key === "Escape") closeSuccess();
+      if (event.key === "Tab") {
+        event.preventDefault();
+        successButton.current?.focus();
+      }
+    }}>
+      <section className="status-save-modal" role="dialog" aria-modal="true" aria-labelledby={`status-save-title-${kind}-${row.id}`}>
+        <svg className="status-save-check" viewBox="0 0 52 52" aria-hidden="true">
+          <circle cx="26" cy="26" r="23" />
+          <path d="m14 27 8 8 16-18" />
+        </svg>
+        <h3 id={`status-save-title-${kind}-${row.id}`}>Status saved</h3>
+        <p>{savedStatus}</p>
+        <button ref={successButton} className="btn small" type="button" onClick={closeSuccess}>Done</button>
+      </section>
+    </div>}
+    </>
   );
 }
 

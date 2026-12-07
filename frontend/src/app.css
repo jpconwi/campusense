@@ -1502,6 +1502,20 @@ button:focus-visible, a:focus-visible { outline-color: #6b9bc3; }
 .report-admin-status > label { grid-column: 1 / -1; color: var(--muted); font-size: .78rem; font-weight: 700; letter-spacing: .035em; text-transform: uppercase; }
 .report-admin-status form.inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .report-admin-status form.inline select { min-height: 38px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; }
+.status-save-backdrop { position: fixed; inset: 0; z-index: 1500; display: grid; place-items: center; padding: 16px; background: rgba(13,23,39,.36); animation: status-save-fade .16s ease-out; }
+.status-save-modal { display: grid; justify-items: center; gap: 9px; width: min(320px, 100%); padding: 23px; border: 1px solid var(--ok-line); border-radius: 16px; background: var(--card); box-shadow: 0 16px 44px rgba(10,25,44,.22); text-align: center; animation: status-save-pop .22s cubic-bezier(.2,.8,.2,1); }
+.status-save-modal h3 { margin: 0; color: #167447; font-family: var(--sans); font-size: 1.08rem; }
+.status-save-modal p { margin: 0 0 5px; color: var(--muted); font-size: .9rem; }
+.status-save-check { width: 54px; height: 54px; overflow: visible; }
+.status-save-check circle { fill: var(--ok-bg); stroke: #1b9b62; stroke-width: 2.5; stroke-dasharray: 145; stroke-dashoffset: 145; animation: status-save-draw .45s ease-out forwards; }
+.status-save-check path { fill: none; stroke: #1b9b62; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 36; stroke-dashoffset: 36; animation: status-save-draw .28s .32s ease-out forwards; }
+@keyframes status-save-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes status-save-pop { from { opacity: 0; transform: scale(.9) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+@keyframes status-save-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .status-save-backdrop, .status-save-modal, .status-save-check circle, .status-save-check path { animation: none; }
+  .status-save-check circle, .status-save-check path { stroke-dashoffset: 0; }
+}
 .report-review-workflow .admin-update-form { padding-top: 10px; border-top: 1px solid var(--line); }
 .report-review-workflow > label, .admin-assignment-form > label { color: var(--muted); font-size: .78rem; font-weight: 700; letter-spacing: .035em; text-transform: uppercase; }
 .report-priority-control { display: grid; grid-template-columns: minmax(180px, 260px) auto; align-items: end; gap: 7px 9px; }
