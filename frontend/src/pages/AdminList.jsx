@@ -229,18 +229,18 @@ function adminActivityLabel(admin) {
   return `Last active ${days} ${days === 1 ? "day" : "days"} ago`;
 }
 
-function AdminPicker({ id, admins, value, onChange }) {
+function AdminPicker({ id, admins, value, onChange, disabled = false }) {
   const [open, setOpen] = useState(false);
   const selected = admins.find((admin) => admin.email === value);
   return <div className="admin-picker">
-    <button id={id} className="admin-picker-trigger" type="button" aria-haspopup="listbox" aria-expanded={open}
+    <button id={id} className="admin-picker-trigger" type="button" aria-haspopup="listbox" aria-expanded={open} disabled={disabled}
       onClick={() => setOpen((current) => !current)}>
       {selected ? <><i className={`admin-picker-dot${selected.online ? " is-online" : ""}`} />{selected.name}</> : "Choose an administrator"}
       <span aria-hidden="true">⌄</span>
     </button>
     {open && <div className="admin-picker-options" role="listbox" aria-label="Available administrators">
       {admins.length ? admins.map((admin) => <button key={admin.id} type="button" role="option"
-        aria-selected={admin.email === value} disabled={!admin.account_active}
+        aria-selected={admin.email === value} disabled={disabled || !admin.account_active}
         className="admin-picker-option" onClick={() => { onChange(admin.email); setOpen(false); }}>
         <i className={`admin-picker-dot${admin.online ? " is-online" : ""}`} />
         <span className="admin-picker-person"><strong>{admin.name}</strong><small>{admin.email}</small></span>
@@ -259,6 +259,9 @@ function ReviewWorkflow({ row, kind, assignees, onChanged }) {
   const [prioritySaved, setPrioritySaved] = useState("");
   const [savingPriority, setSavingPriority] = useState(false);
   const prioritySaveButton = useRef(null);
+  const [assignmentSaved, setAssignmentSaved] = useState("");
+  const [savingAssignment, setSavingAssignment] = useState(false);
+  const assignmentButton = useRef(null);
   useEffect(() => setPriority(row.priority || "Medium"), [row.priority]);
   const canAssign = assignees.some((admin) => admin.email === assignee && admin.account_active);
   async function savePriority() {
@@ -287,12 +290,20 @@ function ReviewWorkflow({ row, kind, assignees, onChanged }) {
   }
   async function assign(event) {
     event.preventDefault();
+    setSavingAssignment(true);
+    setAssignmentSaved("");
     try {
       const result = await api(`/api/admin/records/${kind}/${row.id}/assign`, {
         method: "POST", json: { assigned_admin_email: assignee },
       });
-      setFlash({ text: result.message, kind: "info" }); onChanged();
-    } catch (error) { setFlash({ text: error.message, kind: "error" }); }
+      setFlash({ text: result.message, kind: "info" });
+      setAssignmentSaved(result.message || `Assigned to ${assignee}.`);
+      onChanged();
+    } catch (error) {
+      setFlash({ text: error.message, kind: "error" });
+    } finally {
+      setSavingAssignment(false);
+    }
   }
   return <>
   <section className="report-review-workflow">
@@ -319,12 +330,17 @@ function ReviewWorkflow({ row, kind, assignees, onChanged }) {
       </div>
     </> : row.workflow_review === "Accepted" && <form className="admin-assignment-form" onSubmit={assign}>
       <label htmlFor={`assign-review-${kind}-${row.id}`}>Assign to administrator</label>
-      <AdminPicker id={`assign-review-${kind}-${row.id}`} admins={assignees} value={assignee} onChange={setAssignee} />
-      <button className="btn small" type="submit" disabled={!canAssign}>Assign</button>
+      <AdminPicker id={`assign-review-${kind}-${row.id}`} admins={assignees} value={assignee} onChange={setAssignee}
+        disabled={savingAssignment} />
+      <button ref={assignmentButton} className="btn small" type="submit" disabled={!canAssign || savingAssignment}>
+        {savingAssignment ? "Assigning…" : "Assign"}
+      </button>
     </form>}
   </section>
   {prioritySaved && <SaveSuccessModal title="Priority saved" titleId={`priority-save-title-${kind}-${row.id}`}
     message={prioritySaved} returnFocusRef={prioritySaveButton} onClose={() => setPrioritySaved("")} />}
+  {assignmentSaved && <SaveSuccessModal title="Administrator assigned" titleId={`assignment-save-title-${kind}-${row.id}`}
+    message={assignmentSaved} returnFocusRef={assignmentButton} onClose={() => setAssignmentSaved("")} />}
   </>;
 }
 
