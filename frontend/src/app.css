@@ -1432,7 +1432,8 @@ button:focus-visible, a:focus-visible { outline-color: #6b9bc3; }
 .system-health-card small { color: var(--muted); font-size: .72rem; }
 .system-health-status { flex: 0 0 auto; padding: 4px 7px; border-radius: 999px; background: #eef1f5; color: #596677; font-size: .68rem; font-weight: 750; text-transform: capitalize; }
 .system-health-status.healthy { background: #e5f6ec; color: #176742; }
-.system-health-status.unavailable, .system-health-status.incomplete, .system-health-status.rate_limited { background: #fff0e8; color: #9d3e12; }
+.system-health-status.unavailable, .system-health-status.incomplete, .system-health-status.rate_limited,
+.system-health-status.invalid_credentials, .system-health-status.model_unavailable { background: #fff0e8; color: #9d3e12; }
 .system-health-empty { margin: 0 0 18px; padding: 12px 14px; border: 1px dashed #cbd6e2; border-radius: 10px; color: var(--muted); font-size: .85rem; }
 .capacity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; margin: 10px 0 20px; }
 .capacity-card { display: grid; justify-items: center; gap: 8px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); text-align: center; }

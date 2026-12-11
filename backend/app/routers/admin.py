@@ -1119,6 +1119,39 @@ def system_integrations_health(_me: CurrentUser = Depends(super_admin_required))
     except Exception:
         services.append(result(database_name, "unavailable", "Could not connect to the database.", started))
 
+    if not config.GROQ_API_KEY:
+        services.append(result("Speech-to-text (Groq)", "not_configured",
+                               "Groq credentials are not configured; voice dictation is unavailable."))
+    else:
+        started = time.perf_counter()
+        try:
+            response = httpx.get("https://api.groq.com/openai/v1/models",
+                                 headers={"Authorization": f"Bearer {config.GROQ_API_KEY}"}, timeout=8)
+            if response.status_code in (401, 403):
+                services.append(result("Speech-to-text (Groq)", "invalid_credentials",
+                                       "Groq rejected the configured API key.", started, response.status_code))
+            elif response.status_code == 429:
+                services.append(result("Speech-to-text (Groq)", "rate_limited",
+                                       "Groq rate limit reached; try the health check again later.", started, response.status_code))
+            elif response.is_success:
+                payload = response.json()
+                models = payload.get("data", []) if isinstance(payload, dict) else []
+                available_models = {item.get("id") for item in models if isinstance(item, dict)}
+                if config.GROQ_STT_MODEL in available_models:
+                    services.append(result("Speech-to-text (Groq)", "healthy",
+                                           f"Groq accepted the API key and {config.GROQ_STT_MODEL} is available. No audio was sent.",
+                                           started, response.status_code))
+                else:
+                    services.append(result("Speech-to-text (Groq)", "model_unavailable",
+                                           f"The configured transcription model ({config.GROQ_STT_MODEL}) is not available to this Groq API key.",
+                                           started, response.status_code))
+            else:
+                services.append(result("Speech-to-text (Groq)", "unavailable",
+                                       f"Groq model check failed (HTTP {response.status_code}).", started, response.status_code))
+        except (httpx.HTTPError, ValueError):
+            services.append(result("Speech-to-text (Groq)", "unavailable",
+                                   "Could not reach Groq or read its model list.", started))
+
     cloudinary_values = (config.CLOUDINARY_CLOUD_NAME, config.CLOUDINARY_API_KEY, config.CLOUDINARY_API_SECRET)
     if not any(cloudinary_values):
         services.append(result("Cloudinary storage", "not_configured", "Cloudinary credentials are not configured."))

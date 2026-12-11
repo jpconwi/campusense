@@ -242,10 +242,10 @@ export default function SuperAdmin() {
 
     <div className="ai-integrations-heading"><h3>Connected services</h3>
       <button className="btn small ghost" type="button" disabled={checkingServices}
-        title="Runs read-only connection checks. No email is sent."
+        title="Runs read-only connection checks. No email is sent and no audio is transcribed."
         onClick={checkConnectedServices}>{checkingServices ? "Checking services…" : "Check service health"}</button>
     </div>
-    <p className="muted">Checks Neon/PostgreSQL, Cloudinary storage, Brevo email, Google sign-in, and the optional Gmail fallback. These checks are read-only; the email checks do not send messages. Google OAuth client credentials are verified during sign-in.</p>
+    <p className="muted">Checks Neon/PostgreSQL, Groq speech-to-text, Cloudinary storage, Brevo email, Google sign-in, and the optional Gmail fallback. Speech-to-text health checks only verify the Groq key and configured model; they do not send audio or use transcription quota. Email checks do not send messages. Google OAuth client credentials are verified during sign-in.</p>
     {serviceHealth ? <section className="system-health-grid" aria-live="polite" aria-label="Connected service health">
       {serviceHealth.map((service) => <article className="system-health-card" key={service.name}>
         <div><strong>{service.name}</strong><span className={`system-health-status ${service.status}`}>{service.status.replaceAll("_", " ")}</span></div>
