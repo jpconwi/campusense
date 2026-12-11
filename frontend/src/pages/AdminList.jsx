@@ -163,19 +163,25 @@ function AssignmentForm({ row, kind, assignees, onChanged }) {
 
 function AdminUpdateForm({ row, kind, onChanged }) {
   const { setFlash } = useAuth();
-  const [message, setMessage] = useState(row.admin_feedback || "");
+  const [message, setMessage] = useState("");
   const [sent, setSent] = useState("");
   const [saving, setSaving] = useState(false);
-  const sendButton = useRef(null);
-  useEffect(() => setMessage(row.admin_feedback || ""), [row.admin_feedback]);
+  const messageInput = useRef(null);
+  useEffect(() => setMessage(""), [row.id]);
   async function save(event) {
     event.preventDefault();
+    const trimmedMessage = message.trim();
+    if (!trimmedMessage) {
+      setFlash({ text: "Enter an update before sending it to the reporter.", kind: "error" });
+      return;
+    }
     setSaving(true);
     try {
       const result = await api(`/api/admin/records/${kind}/${row.id}/feedback`, {
-        method: "POST", json: { message },
+        method: "POST", json: { message: trimmedMessage },
       });
       setFlash({ text: result.message, kind: "info" });
+      setMessage("");
       setSent("Your update to the reporter has been sent.");
       onChanged();
     } catch (error) { setFlash({ text: error.message, kind: "error" }); }
@@ -184,14 +190,14 @@ function AdminUpdateForm({ row, kind, onChanged }) {
   return <>
     <form className="admin-update-form" onSubmit={save}>
       <label htmlFor={`admin-update-${kind}-${row.id}`}>Update for reporter</label>
-      <textarea id={`admin-update-${kind}-${row.id}`} rows={3} maxLength={2000} value={message}
+      <textarea ref={messageInput} id={`admin-update-${kind}-${row.id}`} rows={3} maxLength={2000} value={message}
         onChange={(event) => setMessage(event.target.value)} placeholder="Share a status update or resolution details." />
-      <button ref={sendButton} className="btn small" type="submit" disabled={saving}>
+      <button className="btn small" type="submit" disabled={saving || !message.trim()}>
         {saving ? "Sending…" : "Send update"}
       </button>
     </form>
     {sent && <SaveSuccessModal title="Update sent to reporter" titleId={`update-sent-title-${kind}-${row.id}`}
-      message={sent} returnFocusRef={sendButton} onClose={() => setSent("")} />}
+      message={sent} returnFocusRef={messageInput} onClose={() => setSent("")} />}
   </>;
 }
 
