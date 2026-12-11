@@ -7,6 +7,7 @@ import MapPinLink from "../components/MapPinLink.jsx";
 
 const LONG_TEXT = ["description", "message", "purpose", "additional_info"];
 const ReportLocationMap = lazy(() => import("../components/ReportLocationMap.jsx"));
+const formatUserType = (value) => String(value || "").replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 function SaveSuccessModal({ title, titleId, message, returnFocusRef, onClose }) {
   const doneButton = useRef(null);
@@ -413,7 +414,7 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
     <div className="record-card-person">
       <strong>{row[nameKey] || "Unknown sender"}</strong>
       {row[emailKey] && <a href={`mailto:${row[emailKey]}`}>{row[emailKey]}</a>}
-      {row.submitter_role && <small>{row.submitter_role}</small>}
+      {row.submitter_role && <small>User type: {formatUserType(row.submitter_role)}</small>}
       {["reports", "concerns"].includes(kind) && <small>Department: {row.submitter_department || "Not provided"}</small>}
       {row.source === "photo" && <span className="badge ai-guess">Photo + NEMSAI · unverified</span>}
     {(kind === "concerns" || kind === "reports") && <span className={`badge priority-${slug(row.priority || "Medium")}`}>{row.priority || "Medium"} priority</span>}
@@ -614,7 +615,7 @@ function RecordDetail({ row, apiKind, assignees, statuses, onChanged, superAdmin
             <strong>{row.reporter_name || "Unknown"}</strong>
             {row.reporter_email && <a href={`mailto:${row.reporter_email}`}>{row.reporter_email}</a>}
             <small>Department: {row.submitter_department || "Not provided"}</small>
-            {row.submitter_role && <small>{row.submitter_role}</small>}
+            {row.submitter_role && <small>User type: {formatUserType(row.submitter_role)}</small>}
             {row.image_filename && <ReportPhoto filename={row.image_filename} />}
           </aside>
         </div>
