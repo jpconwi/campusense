@@ -25,6 +25,22 @@ BISAYA = {
     "kahibalo", "kahibaw", "kabalo", "kabuok", "daghan", "gamay", "duol", "dool", "layo",
     "unsaon", "ngadto", "ari", "anha", "unya", "dayon", "gani", "ba", "nakit-an",
 }
+# Surigaonon vocabulary supplied for speech and language recognition. Keep the
+# variants together so the transcript prompt and language detector use the same list.
+SURIGAONON_HINTS = (
+    "ug sanan kay ky dakan ra ayaw gayud gyud sab dab iban yaon naa wara wala amo oo dili indi sa "
+    "ako ko ikaw kaw siya iya niya imo iyo kami mi kita ta sila unsa uno kinsa siman hain kanus-a nus-a ngano pila pilay "
+    "ngadi nganha ngaton ngadto ton sulod gawas ibabaw taas ibayom ubos bukid ilaya suba dagat "
+    "gwapa gwapo ganahan pasikat sikat madayaw maayo yaot bati dako gamay hamok daghan paso init tignaw bugnaw kapoy gutom "
+    "kaon inom tulog mata panaw lakaw dagan laong sulti tan-aw atud ingkod tindog suyat palit hatag kuha huyat katawa hibi "
+    "hilam-os hugas ligo luto silhig labay lukso saka hulog abri sira pangutana tubag hinumdom kalimot "
+    "uyan hangin adlaw bulan bituon kahoy bato lupa sagbot bulak buwak kayayo tubig ido miya manok baboy "
+    "isda bayay pultahan bintana salog atop hagdan kusina pinggan plato kutsara baso kaldero unlan habol "
+    "banig kan-on suda gulay utan karne itlog asin asukar suka toyo marasa lami tam-is parat aslom pait "
+    "halang hilaw hinog buntag hapon duyom gabii kuman karon silom ugma kagahapon "
+    "isa duha tulo upat lima unom pito walo siyam napulo gatos libo"
+)
+BISAYA.update(word.lower() for word in re.findall(r"[^\W\d_']+", SURIGAONON_HINTS, re.UNICODE))
 TAGALOG = {
     "ano", "saan", "sino", "bakit", "paano", "kailan", "magkano", "nasaan", "hindi", "ako",
     "ikaw", "kami", "tayo", "kayo", "ito", "iyan", "iyon", "yan", "yun", "po", "opo", "ng",
@@ -63,6 +79,9 @@ def normalize_speech(text):
     """Repair a few high-confidence Cebuano phrases commonly mangled by speech recognition."""
     text = str(text or "")
     fixes = (
+        (r"\bkinsai\b", "kinsay"),
+        (r"\bkinsay\s+creator\s+n[e]mo\b", "Kinsay creator nimo"),
+        (r"\btaga\s+hainkaw\b", "Taga-hain ka"),
         (r"\btaga[\s-]*hain\s+ka\b", "Taga-hain ka"),
         (r"\btagakasa\s+daika\b", "Taga-asa diay ka"),
         (r"\btaga[,\s]+asa[,\s]+diay[,\s]+ka\b", "Taga-asa diay ka"),

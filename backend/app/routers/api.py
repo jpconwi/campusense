@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app import config
 from app.ai.ai_engine import ask_ai
-from app.ai.language import normalize_speech
+from app.ai.language import SURIGAONON_HINTS, normalize_speech
 from app.database import get_db
 from app.models import PhotoDraft, User, UserDailyActivity, UserPresence
 from app.security import CurrentUser, csrf_protect, login_required, role_required
@@ -49,7 +49,7 @@ async def transcribe_voice(audio: UploadFile = File(...), language: str = Form("
         raise HTTPException(413, "That recording is too long. Please record a shorter message.")
 
     prompts = {
-        "mixed": "Listen to the entire recording carefully and transcribe only what is actually spoken. It may be Cebuano/Bisaya (including Surigaonon), Filipino/Tagalog, English, or natural code-switching. Keep the spoken language; never translate, paraphrase, or complete a sentence from context. Use the audio pronunciation to choose words and do not replace local words with similar-sounding English or Tagalog. If a word is unclear, make the most conservative transcription rather than inventing one.",
+        "mixed": "Transcribe the entire audio verbatim. Preserve Surigaonon/Bisaya, Filipino, English, and code-switching. Do not translate, paraphrase, or guess. Surigaonon spellings: " + SURIGAONON_HINTS + ".",
         "fil": "Transcribe in natural Filipino or Tagalog exactly as spoken. Preserve English campus terms and code-switching. Do not translate.",
         "ceb": "Isulat ang gisulti sa natural nga Cebuano/Bisaya. Ibilin ang English campus terms ug code-switching. Ayaw hubara ngadto sa laing pinulongan.",
         "taglish": "Transcribe natural Taglish exactly as spoken, preserving Filipino and English code-switching. Do not translate.",
