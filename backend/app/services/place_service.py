@@ -50,6 +50,10 @@ PLACES = {
     "dmns": ("DMNS", 9.038917, 126.214528,
              ["dmns", "dmns building", "department of mathematics and natural sciences",
               "mathematics and natural sciences", "mathematics", "bs mathematics"]),
+    "com": ("College of Medicine (COM)", 9.037998, 126.215038,
+            ["college of medicine", "college of medicine building", "com building",
+             "nemsu college of medicine", "medicine building", "doctor of medicine",
+             "md building", "com"]),
     "admin": ("NEMSU Administration Building", 9.0384389, 126.2148704,
               ["nemsu administration building", "administration building", "admin building",
                "administration office", "admin office"]),
@@ -122,6 +126,7 @@ def place_map(key):
         "cbm": "CBM is near the 1st Gate and not far from the 2nd Gate.",
         "cas": "CAS is near the Library and the 2nd Canteen.",
         "dmns": "DMNS is the Department of Mathematics and Natural Sciences.",
+        "com": "The College of Medicine is near the 3rd Gate on the Tandag Main Campus.",
         "midwifery": "The Midwifery Building is in the academic area of the campus.",
     }
     guide = guides.get(key)

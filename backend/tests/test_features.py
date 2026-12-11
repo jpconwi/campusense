@@ -533,6 +533,10 @@ def test_campus_places_get_map_cards(student):
     assert r["type"] == "map" and r["map"]["title"] == "Library"
     assert "output=embed" in r["map"]["embed_url"]
     assert ask("map of the 2nd canteen")["map"]["title"] == "2nd Canteen"
+    com = ask("Where is the College of Medicine?")
+    assert com["type"] == "map"
+    assert com["map"]["title"] == "College of Medicine (COM)"
+    assert "9.037998,126.215038" in com["map"]["url"]
     assert ask("where is the gate")["type"] == "message"        # asks which gate
     assert ask("what time does the library open")["type"] != "map"
 
