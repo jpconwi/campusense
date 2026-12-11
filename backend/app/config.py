@@ -75,6 +75,7 @@ CLOUDFLARE_MODEL = os.getenv("CLOUDFLARE_MODEL")
 
 GROQ_API_KEY = (os.getenv("GROQ_API_KEY") or "").strip()
 GROQ_MODEL = os.getenv("GROQ_MODEL")
+GROQ_STT_MODEL = (os.getenv("GROQ_STT_MODEL") or "whisper-large-v3").strip()
 
 GOOGLE_API_KEY = (os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip()
 GOOGLE_MODEL = os.getenv("GOOGLE_MODEL") or os.getenv("GEMINI_MODEL")

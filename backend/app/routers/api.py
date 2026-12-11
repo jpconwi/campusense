@@ -49,7 +49,7 @@ async def transcribe_voice(audio: UploadFile = File(...), language: str = Form("
         raise HTTPException(413, "That recording is too long. Please record a shorter message.")
 
     prompts = {
-        "mixed": "Transcribe in the language or languages actually spoken. Detect Filipino/Tagalog, Cebuano/Bisaya, English, and natural code-switching. Preserve every spoken language as spoken; do not translate, normalize into English, or omit non-English words.",
+        "mixed": 'Transcribe in the language or languages actually spoken: Filipino/Tagalog, Cebuano/Bisaya, English, or code-switching. Preserve Cebuano words and spelling, including "kabalo", "unsay", "kasabot", "maka sabut", "ug", and "Bisaya". Do not reinterpret Cebuano as English or translate any words.',
         "fil": "Transcribe in natural Filipino or Tagalog exactly as spoken. Preserve English campus terms and code-switching. Do not translate.",
         "ceb": "Isulat ang gisulti sa natural nga Cebuano/Bisaya. Ibilin ang English campus terms ug code-switching. Ayaw hubara ngadto sa laing pinulongan.",
         "taglish": "Transcribe natural Taglish exactly as spoken, preserving Filipino and English code-switching. Do not translate.",
@@ -62,8 +62,9 @@ async def transcribe_voice(audio: UploadFile = File(...), language: str = Form("
                 "https://api.groq.com/openai/v1/audio/transcriptions",
                 headers={"Authorization": f"Bearer {config.GROQ_API_KEY}"},
                 data={
-                    "model": "whisper-large-v3-turbo",
+                    "model": config.GROQ_STT_MODEL,
                     "response_format": "json",
+                    "temperature": 0.0,
                     "prompt": prompt + " Campus terms: NEMSU, Tandag, CITE, Computer Science, rooms, concerns, and reports.",
                 },
                 files={"file": (f"voice.{extension}", audio_bytes, content_type)},
