@@ -481,6 +481,8 @@ def _unclear_message_reply(lang):
 
 
 def _smalltalk_reply(question, lang, conversation=None):
+    if normalize(question) == "bayot ka":
+        return response.message("Di ko bayot.")
     reply = understand.smalltalk(question, ask_model, conversation=conversation)
     if not reply:
         if lang == "ceb":

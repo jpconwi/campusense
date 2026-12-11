@@ -1157,6 +1157,11 @@ def test_smalltalk_gets_a_friendly_reply_and_offtopic_is_still_refused(student, 
     assert student.ask("who won the nba finals")["answer"] == OFF_TOPIC_RESPONSE
 
 
+def test_bayot_question_gets_the_expected_bisaya_reply(student, monkeypatch):
+    _fake_brain(monkeypatch, '{"kind":"smalltalk","english":"Are you gay?"}')
+    assert student.ask("bayot ka?")["answer"] == "Di ko bayot."
+
+
 def test_model_down_or_garbage_still_refuses_safely(student, monkeypatch):
     from app.ai import ai_engine
     for broken in (lambda s, q: None, lambda s, q: "not json at all", lambda s, q: '{"kind":"campus"}'):
