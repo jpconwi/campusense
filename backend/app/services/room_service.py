@@ -106,6 +106,7 @@ def list_building_options(db: Session):
     except (OSError, csv.Error) as exc:
         logging.warning("Could not read room building options from %s: %s", path, exc)
         return []
+    buildings.update({"Midwifery", "College of Medicine"})
     department_labels = {
         option["label"].strip().casefold()
         for option in list_department_options(db)

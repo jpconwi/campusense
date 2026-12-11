@@ -180,7 +180,7 @@ def test_instructors_can_browse_room_directory(instructor, student, db):
     buildings = response.json()["building_options"]
     assert {option["value"] for option in buildings} >= {
         "ICT Building", "CITE", "CBM", "CAS", "CTE", "College of Law",
-        "Midwifery", "Administration", "Library", "Gymnasium", "Other",
+        "Midwifery", "College of Medicine", "Administration", "Library", "Gymnasium", "Other",
     }
     assert response.json()["rows"] == [{
         "name": "Computer Laboratory", "building": "CITE",
@@ -537,6 +537,11 @@ def test_campus_places_get_map_cards(student):
     assert com["type"] == "map"
     assert com["map"]["title"] == "College of Medicine (COM)"
     assert "9.037998,126.215038" in com["map"]["url"]
+    bs_medicine = ask("Where is BS medicine?")
+    assert bs_medicine["type"] == "map"
+    assert bs_medicine["map"]["title"] == "College of Medicine (COM)"
+    assert "9.037998,126.215038" in bs_medicine["map"]["url"]
+    assert ask("BS medicine")["type"] != "map"
     assert ask("where is the gate")["type"] == "message"        # asks which gate
     assert ask("what time does the library open")["type"] != "map"
 

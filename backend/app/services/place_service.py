@@ -53,7 +53,7 @@ PLACES = {
     "com": ("College of Medicine (COM)", 9.037998, 126.215038,
             ["college of medicine", "college of medicine building", "com building",
              "nemsu college of medicine", "medicine building", "doctor of medicine",
-             "md building", "com"]),
+             "bs medicine", "medicine course", "md program", "md building", "com"]),
     "admin": ("NEMSU Administration Building", 9.0384389, 126.2148704,
               ["nemsu administration building", "administration building", "admin building",
                "administration office", "admin office"]),
@@ -94,7 +94,8 @@ PROGRAM_PLACE_TERMS = (
     "computer science", "computer science department", "comscie", "compsci", "bscs",
     "biology", "bs biology", "economics", "ba economics", "english language", "ba english",
     "filipino", "political science", "polsci", "psychology", "bs psychology", "mathematics",
-    "bs mathematics", "environmental science", "envsci", "hospitality management", "bshm",
+    "bs mathematics",     "environmental science", "envsci", "bs medicine", "medicine course", "md program",
+    "hospitality management", "bshm",
     "financial management", "bsba fm", "human resource management", "bsba hrm",
     "marketing management", "bsba mm", "public administration", "bpa",
 )
