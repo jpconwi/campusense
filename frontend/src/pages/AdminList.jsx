@@ -599,7 +599,6 @@ function RecordDetail({ row, apiKind, assignees, statuses, onChanged, superAdmin
         <div className="report-admin-status"><label>Update status</label><StatusForm kind={apiKind} row={row} statuses={statuses} onChanged={onChanged} /></div>
         <div className="report-review-actions">
           <a className="btn small ghost" href={`/api/pdf/${apiKind}/${row.id}`} target="_blank" rel="noopener noreferrer">Download PDF</a>
-          <DeleteRecordButton row={row} onChanged={onChanged} />
         </div>
         <AdminUpdateForm row={row} kind={apiKind} onChanged={onChanged} />
         {row.admin_feedback && <p className="report-last-update">Last update sent to the reporter: {row.admin_feedback}</p>}
