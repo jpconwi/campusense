@@ -49,7 +49,7 @@ async def transcribe_voice(audio: UploadFile = File(...), language: str = Form("
         raise HTTPException(413, "That recording is too long. Please record a shorter message.")
 
     prompts = {
-        "mixed": 'Transcribe in the language or languages actually spoken: Filipino/Tagalog, Cebuano/Bisaya, English, or code-switching. Preserve Cebuano words and spelling, including "kabalo", "unsay", "kasabot", "maka sabut", "ug", and "Bisaya". Do not reinterpret Cebuano as English or translate any words.',
+        "mixed": 'Transcribe exactly in the language spoken: Cebuano/Bisaya/Surigaonon, Filipino/Tagalog, English, or mixed. Never translate. Preserve local words and spellings. Surigaonon/Bisaya vocabulary hints: sanan, dakan, aya, ayaw, gayud, sab, dab, iban, yaon, wayâ, amo, indi, dimudo, ngayan, huyat anay, uno, siman, hain, ngain, kanu-o, uno-on, ngadi, didi, nganha, did-on, ngadto, ton, ibayom, panaw, laong, atud, ingkod, suyat, hibi, hilam-os, silhig, uyan, kayayo, ido, miya, bayay, habol, kan-on, suda, utan, marasa, madayaw, yaot, hamok, tignaw, duyom, kuman, silom, gatos, napulo. Treat these as spoken words, not English.',
         "fil": "Transcribe in natural Filipino or Tagalog exactly as spoken. Preserve English campus terms and code-switching. Do not translate.",
         "ceb": "Isulat ang gisulti sa natural nga Cebuano/Bisaya. Ibilin ang English campus terms ug code-switching. Ayaw hubara ngadto sa laing pinulongan.",
         "taglish": "Transcribe natural Taglish exactly as spoken, preserving Filipino and English code-switching. Do not translate.",
