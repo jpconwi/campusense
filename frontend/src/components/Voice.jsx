@@ -1,6 +1,6 @@
 /*
- * Voice input: all speech uses the server's multilingual transcription endpoint, which
- * detects English, Tagalog, Bisaya and mixed speech. Audio is not saved by this app.
+ * Voice input uses the server's multilingual transcription endpoint to turn dictated
+ * speech into editable composer text. Audio is not saved by this app.
  * Transcribed text stays in the composer for review and is never sent automatically.
  */
 import { useEffect, useRef, useState } from "react";
@@ -26,6 +26,7 @@ export function useVoice(value, onChange, onListeningChange) {
   const silenceMonitor = useRef(null);
   const audioContext = useRef(null);
   const cancelled = useRef(false);
+  const discardNext = useRef(false);
   const starting = useRef(false);
   const base = useRef("");
   const latest = useRef({ value, onChange, onListeningChange });
@@ -38,10 +39,19 @@ export function useVoice(value, onChange, onListeningChange) {
     }
   }
 
+  function cancel() {
+    if (recorder.current?.state === "recording") {
+      discardNext.current = true;
+      try { recorder.current.stop(); }
+      catch { setListening(false); }
+    }
+  }
+
   async function start() {
     if (!voiceSupported() || recorder.current || starting.current || transcribing) return;
     setError("");
     setElapsed(0);
+    discardNext.current = false;
     base.current = latest.current.value ? latest.current.value.replace(/\s+$/, "") + " " : "";
 
     starting.current = true;
@@ -67,7 +77,7 @@ export function useVoice(value, onChange, onListeningChange) {
         if (stream.current === microphone) stream.current = null;
         if (recorder.current === media) recorder.current = null;
         setListening(false);
-        if (cancelled.current) return;
+        if (cancelled.current || discardNext.current) { discardNext.current = false; return; }
         const blob = new Blob(chunks, { type: media.mimeType || "audio/webm" });
         if (!blob.size) return;
         setTranscribing(true);
@@ -75,7 +85,6 @@ export function useVoice(value, onChange, onListeningChange) {
           const extension = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
           const form = new FormData();
           form.append("audio", blob, `voice.${extension}`);
-          // Whisper detects English, Tagalog, Cebuano/Bisaya and mixed speech automatically.
           form.append("language", "mixed");
           const result = await api("/api/voice/transcribe", { method: "POST", form });
           const transcript = String(result.text || "").trim();
@@ -151,7 +160,7 @@ export function useVoice(value, onChange, onListeningChange) {
   }, [listening]);
   const active = listening || transcribing;
   useEffect(() => { latest.current.onListeningChange?.(active); }, [active]);
-  return { supported: voiceSupported(), listening, transcribing, error, elapsed, active,
+  return { supported: voiceSupported(), listening, transcribing, error, elapsed, active, stop, cancel,
     toggle: () => (listening ? stop() : start()) };
 }
 
@@ -169,13 +178,21 @@ export default function MicButton({ value, onChange, onListeningChange, disabled
         )}</span>}
         {!v.transcribing && <span className="voice-time" aria-hidden="true">{time}</span>}
       </span>}
+      {v.listening && compact && <button type="button" className="voice-cancel-btn" aria-label="Cancel dictation"
+        title="Cancel dictation" onClick={v.cancel}>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      </button>}
       <button type="button" className={"mic-btn" + (v.listening ? " on" : "")}
               disabled={disabled || v.transcribing} aria-pressed={v.listening}
-              aria-label={v.listening ? "Finish voice input" : "Speak your message"}
-              title={v.listening ? "Finish recording" : "Speak your message"} onClick={v.toggle}>
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              aria-label={v.listening ? "Stop dictation" : "Speak your message"}
+              title={v.listening ? "Stop dictation" : "Speak your message"} onClick={v.toggle}>
+        {v.listening ? <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="2" />
+        </svg> : <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-        </svg>
+        </svg>}
       </button>
       {v.error && <span className="mic-error" role="alert">{v.error}</span>}
     </span>

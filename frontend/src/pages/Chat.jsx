@@ -446,7 +446,8 @@ export default function Chat() {
                          onChange={(e) => { pickPhoto(e.target.files[0]); e.target.value = ""; }} />
                 </div>
               )}
-              <textarea id="question" ref={input} rows={1} placeholder={photo ? "Describe the problem (optional)" : "Message NEMSAI"} aria-label="Your question"
+              <textarea id="question" ref={input} rows={voiceListening ? 3 : 1}
+                        placeholder={voiceListening ? "Dictated text will appear here when transcription finishes…" : photo ? "Describe the problem (optional)" : "Message NEMSAI"} aria-label="Your question"
                         value={text} onChange={(e) => setText(e.target.value)}
                         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
               <MicButton compact value={text} onChange={setText} onListeningChange={setVoiceListening} disabled={busy} />
