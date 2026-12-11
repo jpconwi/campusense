@@ -195,6 +195,7 @@ function AdminUpdateForm({ row, kind, onChanged }) {
       <button className="btn small" type="submit" disabled={saving || !message.trim()}>
         {saving ? "Sending…" : "Send update"}
       </button>
+      {!message.trim() && !saving && <small className="admin-update-hint">Enter an update to enable sending.</small>}
     </form>
     {sent && <SaveSuccessModal title="Update sent to reporter" titleId={`update-sent-title-${kind}-${row.id}`}
       message={sent} returnFocusRef={messageInput} onClose={() => setSent("")} />}
@@ -591,7 +592,7 @@ function RecordDetail({ row, apiKind, assignees, statuses, onChanged, superAdmin
   return (
     <div className="report-detail">
       {photoReport ? <PhotoDetail row={row} apiKind={apiKind} onChanged={onChanged} /> : (
-        <div className="report-detail-body">
+        <div className={`report-detail-body${row.latitude != null && row.longitude != null ? " has-report-map" : ""}`}>
           <section className="report-detail-main">
             <h4>What was reported</h4>
             <p className="report-card-description">{row.description || "No description provided."}</p>
@@ -605,6 +606,9 @@ function RecordDetail({ row, apiKind, assignees, statuses, onChanged, superAdmin
               {row.observed_cause && <span><b>Cause mentioned</b>{row.observed_cause}</span>}
             </div>
           </section>
+          {row.latitude != null && row.longitude != null && <Suspense fallback={<div className="report-location-map-loading">Loading map…</div>}>
+            <ReportLocationMap latitude={row.latitude} longitude={row.longitude} />
+          </Suspense>}
           <aside className="report-card-reporter">
             <b>Submitted by</b>
             <strong>{row.reporter_name || "Unknown"}</strong>
