@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, apiUrl, slug } from "../api.js";
 import { useAuth } from "../auth.jsx";
@@ -6,6 +6,7 @@ import { EmptyState, Icon, Loading, PATHS, SearchBox } from "../components/Ui.js
 import MapPinLink from "../components/MapPinLink.jsx";
 
 const LONG_TEXT = ["description", "message", "purpose", "additional_info"];
+const ReportLocationMap = lazy(() => import("../components/ReportLocationMap.jsx"));
 
 function SaveSuccessModal({ title, titleId, message, returnFocusRef, onClose }) {
   const doneButton = useRef(null);
@@ -518,14 +519,17 @@ function PhotoDetail({ row, apiKind, onChanged }) {
         <p className="muted">Location: {row.location}{row.noticed_when ? ` · Noticed: ${row.noticed_when}` : ""}{row.observed_cause ? ` · Cause mentioned: ${row.observed_cause}` : ""}</p>
         {row.latitude != null && row.longitude != null &&
           <MapPinLink latitude={row.latitude} longitude={row.longitude} />}
+        {row.latitude != null && row.longitude != null ? <Suspense fallback={<div className="report-location-map-loading">Loading map…</div>}>
+          <ReportLocationMap latitude={row.latitude} longitude={row.longitude} />
+        </Suspense> : <div className="report-location-map-empty">No map pin was provided for this report.</div>}
       </div>
       <div className="photo-detail-analysis">
         <div className="photo-detail-text">
-        <h4>NEMSAI analysis <span className="badge ai-guess">unverified</span></h4>
-        {ai.status === "unavailable" || !row.ai ? <p>{ai.unavailable_reason === "no_provider_configured"
-          ? "No NEMSAI vision provider key is configured for this backend. Add a supported key to the backend environment to enable photo analysis."
-          : "The configured NEMSAI providers could not analyze this photo. Please review it by hand."}</p> : (
-          <>
+          <h4>NEMSAI analysis <span className="badge ai-guess">unverified</span></h4>
+          {ai.status === "unavailable" || !row.ai ? <p>{ai.unavailable_reason === "no_provider_configured"
+            ? "No NEMSAI vision provider key is configured for this backend. Add a supported key to the backend environment to enable photo analysis."
+            : "The configured NEMSAI providers could not analyze this photo. Please review it by hand."}</p> : (
+            <>
             <p><strong>{ai.issue_title || "No clear problem named"}</strong> · category {row.report_type} · {CONF[ai.confidence] || "not sure"}</p>
             {ai.observations && ai.observations.length > 0 && <ul>{ai.observations.map((o, i) => <li key={i}>{o}</li>)}</ul>}
             {row.description && !row.description.startsWith("(The student did not") &&
@@ -550,17 +554,17 @@ function PhotoDetail({ row, apiKind, onChanged }) {
               ))}</ul></div>}
               <small className="muted">NEMSAI screening only, not a diagnosis, quotation, or approved budget. Confirm onsite and price with current local supplier/labor rates.</small>
             </section>
-          </>
-        )}
-        {user?.role === "admin" && <form className="verify-form" onSubmit={save}>
-          <label htmlFor={`v-${row.id}`}>Your verdict on NEMSAI's findings</label>
-          <select id={`v-${row.id}`} value={choice} onChange={(e) => setChoice(e.target.value)}>
-            <option>Unverified</option><option>Confirmed</option><option>Not confirmed</option>
-          </select>
-          <textarea rows={2} maxLength={500} placeholder="Reason or onsite observations (optional)" aria-label="Reason for your verdict" value={note} onChange={(e) => setNote(e.target.value)} />
-          <button className="btn small" type="submit">Save verdict</button>
-          {row.verified_by && <span className="muted">Last set by {row.verified_by}</span>}
-        </form>}
+            </>
+          )}
+          {user?.role === "admin" && <form className="verify-form" onSubmit={save}>
+            <label htmlFor={`v-${row.id}`}>Your verdict on NEMSAI's findings</label>
+            <select id={`v-${row.id}`} value={choice} onChange={(e) => setChoice(e.target.value)}>
+              <option>Unverified</option><option>Confirmed</option><option>Not confirmed</option>
+            </select>
+            <textarea rows={2} maxLength={500} placeholder="Reason or onsite observations (optional)" aria-label="Reason for your verdict" value={note} onChange={(e) => setNote(e.target.value)} />
+            <button className="btn small" type="submit">Save verdict</button>
+            {row.verified_by && <span className="muted">Last set by {row.verified_by}</span>}
+          </form>}
         </div>
       </div>
     </div>
