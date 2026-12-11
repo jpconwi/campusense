@@ -511,13 +511,16 @@ function PhotoDetail({ row, apiKind, onChanged }) {
   return (
     <div className="photo-detail">
       {row.image_filename && <ReportPhoto filename={row.image_filename} />}
-      <div className="photo-detail-text">
+      <div className="photo-detail-summary">
         {row.urgent && <div className="urgent-note"><strong>Possible safety hazard (not confirmed).</strong> {ai.urgent_reason}</div>}
         <h4>Student's report</h4>
         <p>{row.description}</p>
         <p className="muted">Location: {row.location}{row.noticed_when ? ` · Noticed: ${row.noticed_when}` : ""}{row.observed_cause ? ` · Cause mentioned: ${row.observed_cause}` : ""}</p>
         {row.latitude != null && row.longitude != null &&
           <MapPinLink latitude={row.latitude} longitude={row.longitude} />}
+      </div>
+      <div className="photo-detail-analysis">
+        <div className="photo-detail-text">
         <h4>NEMSAI analysis <span className="badge ai-guess">unverified</span></h4>
         {ai.status === "unavailable" || !row.ai ? <p>{ai.unavailable_reason === "no_provider_configured"
           ? "No NEMSAI vision provider key is configured for this backend. Add a supported key to the backend environment to enable photo analysis."
@@ -558,6 +561,7 @@ function PhotoDetail({ row, apiKind, onChanged }) {
           <button className="btn small" type="submit">Save verdict</button>
           {row.verified_by && <span className="muted">Last set by {row.verified_by}</span>}
         </form>}
+        </div>
       </div>
     </div>
   );
