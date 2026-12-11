@@ -49,13 +49,13 @@ async def transcribe_voice(audio: UploadFile = File(...), language: str = Form("
         raise HTTPException(413, "That recording is too long. Please record a shorter message.")
 
     prompts = {
-        "mixed": 'Transcribe exactly in the language spoken: Cebuano/Bisaya/Surigaonon, Filipino/Tagalog, English, or mixed. Never translate. Preserve local words and spellings. Surigaonon/Bisaya vocabulary hints: sanan, dakan, aya, ayaw, gayud, sab, dab, iban, yaon, wayâ, amo, indi, dimudo, ngayan, huyat anay, uno, siman, hain, ngain, kanu-o, uno-on, ngadi, didi, nganha, did-on, ngadto, ton, ibayom, panaw, laong, atud, ingkod, suyat, hibi, hilam-os, silhig, uyan, kayayo, ido, miya, bayay, habol, kan-on, suda, utan, marasa, madayaw, yaot, hamok, tignaw, duyom, kuman, silom, gatos, napulo. Treat these as spoken words, not English.',
+        "mixed": "Listen to the entire recording carefully and transcribe only what is actually spoken. It may be Cebuano/Bisaya (including Surigaonon), Filipino/Tagalog, English, or natural code-switching. Keep the spoken language; never translate, paraphrase, or complete a sentence from context. Use the audio pronunciation to choose words and do not replace local words with similar-sounding English or Tagalog. If a word is unclear, make the most conservative transcription rather than inventing one.",
         "fil": "Transcribe in natural Filipino or Tagalog exactly as spoken. Preserve English campus terms and code-switching. Do not translate.",
         "ceb": "Isulat ang gisulti sa natural nga Cebuano/Bisaya. Ibilin ang English campus terms ug code-switching. Ayaw hubara ngadto sa laing pinulongan.",
         "taglish": "Transcribe natural Taglish exactly as spoken, preserving Filipino and English code-switching. Do not translate.",
         "bislish": "Transcribe natural Bislish/Cebuano-English exactly as spoken. Preserve Cebuano and English code-switching. Do not translate.",
     }
-    prompt = prompts.get(language, "Transcribe exactly as spoken, preserving Filipino, Cebuano/Bisaya, English, and natural code-switching. Do not translate.")
+    prompt = prompts.get(language, "Listen to the entire recording and transcribe only what is spoken, preserving Filipino, Cebuano/Bisaya, English, and natural code-switching. Do not translate, paraphrase, or guess unclear words.")
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(25, connect=5)) as client:
             response = await client.post(
@@ -65,7 +65,7 @@ async def transcribe_voice(audio: UploadFile = File(...), language: str = Form("
                     "model": config.GROQ_STT_MODEL,
                     "response_format": "json",
                     "temperature": 0.0,
-                    "prompt": prompt + " Campus terms: NEMSU, Tandag, CITE, Computer Science, rooms, concerns, and reports.",
+                    "prompt": prompt + " Common campus names and terms may include NEMSU, Tandag, CITE, and Computer Science; use them only when they match the audio.",
                 },
                 files={"file": (f"voice.{extension}", audio_bytes, content_type)},
             )

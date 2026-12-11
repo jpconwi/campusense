@@ -63,6 +63,7 @@ def normalize_speech(text):
     """Repair a few high-confidence Cebuano phrases commonly mangled by speech recognition."""
     text = str(text or "")
     fixes = (
+        (r"\btaga[\s-]*hain\s+ka\b", "Taga-hain ka"),
         (r"\btagakasa\s+daika\b", "Taga-asa diay ka"),
         (r"\btaga[,\s]+asa[,\s]+diay[,\s]+ka\b", "Taga-asa diay ka"),
         (r"\bmaka\s+(?:sebut|sabut|sabot)\s+(?:ka\s+ug\s+bisaya|kau?\s*(?:ug\s*)?bisa(?:,\s*|\s+)ya)\b", "Makasabot ka ug Bisaya"),
