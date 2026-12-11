@@ -49,13 +49,19 @@ async def transcribe_voice(audio: UploadFile = File(...), language: str = Form("
         raise HTTPException(413, "That recording is too long. Please record a shorter message.")
 
     prompts = {
-        "mixed": "Transcribe the entire audio verbatim. Preserve Surigaonon/Bisaya, Filipino, English, and code-switching. Do not translate, paraphrase, or guess. Surigaonon spellings: " + SURIGAONON_HINTS + ".",
+        "mixed": "Transcribe verbatim in the spoken language; preserve code-switching and do not translate or guess. Surigaonon spellings: " + SURIGAONON_HINTS + ".",
         "fil": "Transcribe in natural Filipino or Tagalog exactly as spoken. Preserve English campus terms and code-switching. Do not translate.",
         "ceb": "Isulat ang gisulti sa natural nga Cebuano/Bisaya. Ibilin ang English campus terms ug code-switching. Ayaw hubara ngadto sa laing pinulongan.",
         "taglish": "Transcribe natural Taglish exactly as spoken, preserving Filipino and English code-switching. Do not translate.",
         "bislish": "Transcribe natural Bislish/Cebuano-English exactly as spoken. Preserve Cebuano and English code-switching. Do not translate.",
     }
-    prompt = prompts.get(language, "Listen to the entire recording and transcribe only what is spoken, preserving Filipino, Cebuano/Bisaya, English, and natural code-switching. Do not translate, paraphrase, or guess unclear words.")
+    prompt = prompts.get(language, "Transcribe verbatim in the spoken language. Preserve code-switching; do not translate or guess.")
+    prompt += " Campus names: NEMSU, Tandag, CITE, Computer Science."
+    # Groq's transcription endpoint rejects prompts longer than 896 characters.
+    # The complete glossary still feeds language detection; only the speech hint
+    # is shortened here to fit the provider's limit.
+    if len(prompt) > 896:
+        prompt = prompt[:896].rsplit(" ", 1)[0]
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(25, connect=5)) as client:
             response = await client.post(
@@ -65,7 +71,7 @@ async def transcribe_voice(audio: UploadFile = File(...), language: str = Form("
                     "model": config.GROQ_STT_MODEL,
                     "response_format": "json",
                     "temperature": 0.0,
-                    "prompt": prompt + " Common campus names and terms may include NEMSU, Tandag, CITE, and Computer Science; use them only when they match the audio.",
+                    "prompt": prompt,
                 },
                 files={"file": (f"voice.{extension}", audio_bytes, content_type)},
             )
