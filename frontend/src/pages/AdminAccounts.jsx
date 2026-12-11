@@ -201,7 +201,9 @@ function AccountDetail({ row, isSuperAdmin, onChanged }) {
         {row.has_face_image && <div className="account-selfie-review">
           <div><b>Selfie review: {row.face_review_status || "Pending"}</b><span>AI pose detection does not verify identity.</span></div>
           <div className="account-selfie-actions">
-            <button className="btn small success" type="button" disabled={Boolean(busy) || !canCheck} onClick={() => run("face-review", { status: "Verified" }, "face-verified")}>
+            <button className="btn small success" type="button" disabled={Boolean(busy) || !canCheck
+              || ["Verified", "Not required"].includes(row.face_review_status)}
+              onClick={() => setConfirm("face-verified")}>
               {busy === "face-verified" ? <><span className="spinner" aria-hidden="true" /> Saving…</> : "Mark Verified"}</button>
             <button className="btn small outline-danger" type="button" disabled={Boolean(busy) || !canCheck || row.approval_status === "Approved"} onClick={() => run("face-review", { status: "Rejected" }, "face-rejected")}>
               {busy === "face-rejected" ? <><span className="spinner" aria-hidden="true" /> Saving…</> : "Mark Rejected"}</button>
@@ -217,14 +219,16 @@ function AccountDetail({ row, isSuperAdmin, onChanged }) {
     </div>
 
     <footer className="account-sticky-actions">
-      <button className="btn small" type="button" disabled={Boolean(busy) || !canCheck} onClick={() => run("check", { note, flag: false })}>
+      <button className="btn small" type="button" disabled={Boolean(busy) || !canCheck || row.review_status === "Checked"}
+        onClick={() => setConfirm("check")}>
         {busy === "check" ? <><span className="spinner" aria-hidden="true" /> Saving…</> : "Mark checked"}
       </button>
       <button className="btn small outline-amber" type="button" disabled={Boolean(busy) || !canCheck} onClick={startFlag}>
         {busy === "flag" ? <><span className="spinner" aria-hidden="true" /> Saving…</> : "Flag as suspicious"}
       </button>
       <button className="btn small outline-danger" type="button" disabled={Boolean(busy) || row.approval_status !== "Pending"} onClick={() => setConfirm("reject")}>Reject</button>
-      <button className="btn small success" type="button" disabled={Boolean(busy) || !canApprove} aria-describedby={`approve-help-${row.id}`} onClick={() => run("approve")}>
+      <button className="btn small success" type="button" disabled={Boolean(busy) || !canApprove}
+        aria-describedby={`approve-help-${row.id}`} onClick={() => setConfirm("approve")}>
         {busy === "approve" ? <><span className="spinner" aria-hidden="true" /> Saving…</> : alreadyActiveNemsuNeedsReview ? "Complete review" : "Approve"}
       </button>
       {isSuperAdmin && row.approval_status === "Rejected" && <button className="btn small outline-danger" type="button" disabled={Boolean(busy)} onClick={() => setConfirm("delete")}>Delete rejected account</button>}
@@ -236,13 +240,26 @@ function AccountDetail({ row, isSuperAdmin, onChanged }) {
     </footer>
 
     {confirm && <ConfirmDialog
-      title={confirm === "approve" ? "Confirm account approval" : confirm === "delete" ? "Delete rejected account" : "Reject account registration"}
-      text={confirm === "approve" ? alreadyActiveNemsuNeedsReview ? `Complete the review for ${row.name} (${row.email})? The account is already active.` : `Approve ${row.name} (${row.email})? They will be able to sign in.` : confirm === "delete" ? `Delete ${row.name} (${row.email})? The account will be disabled and scheduled for permanent deletion.` : `Reject ${row.name}'s registration? Add a reason that will be saved with the account.`}
-      confirmLabel={confirm === "approve" ? alreadyActiveNemsuNeedsReview ? "Complete review" : "Approve account" : confirm === "delete" ? "Delete account" : "Reject account"}
-      tone={confirm === "approve" ? "success" : "outline-danger"}
+      title={confirm === "face-verified" ? "Confirm selfie verification"
+        : confirm === "check" ? "Confirm account check"
+          : confirm === "approve" ? "Confirm account approval"
+            : confirm === "delete" ? "Delete rejected account" : "Reject account registration"}
+      text={confirm === "face-verified" ? `Mark ${row.name}'s selfie as verified?`
+        : confirm === "check" ? `Mark ${row.name}'s account as checked?`
+          : confirm === "approve" ? alreadyActiveNemsuNeedsReview ? `Complete the review for ${row.name} (${row.email})? The account is already active.` : `Approve ${row.name} (${row.email})? They will be able to sign in.`
+            : confirm === "delete" ? `Delete ${row.name} (${row.email})? The account will be disabled and scheduled for permanent deletion.` : `Reject ${row.name}'s registration? Add a reason that will be saved with the account.`}
+      confirmLabel={confirm === "face-verified" ? "Mark Verified"
+        : confirm === "check" ? "Mark checked"
+          : confirm === "approve" ? alreadyActiveNemsuNeedsReview ? "Complete review" : "Approve account"
+            : confirm === "delete" ? "Delete account" : "Reject account"}
+      tone={["approve", "face-verified", "check"].includes(confirm) ? "success" : "outline-danger"}
       reason={confirm === "reject" ? rejectReason : undefined} setReason={setRejectReason}
       busy={Boolean(busy)} onCancel={() => setConfirm("")}
-      onConfirm={() => run(confirm, confirm === "reject" ? { reason: rejectReason } : {})} />}
+      onConfirm={() => {
+        if (confirm === "face-verified") run("face-review", { status: "Verified" }, "face-verified");
+        else if (confirm === "check") run("check", { note, flag: false });
+        else run(confirm, confirm === "reject" ? { reason: rejectReason } : {});
+      }} />}
     {lightbox && <DocumentLightbox file={lightbox} onClose={() => setLightbox(null)} />}
   </>;
 }
