@@ -1607,6 +1607,14 @@ button:focus-visible, a:focus-visible { outline-color: #6b9bc3; }
 .report-admin-status form.inline { min-width: 0; }
 .report-admin-status form.inline select { max-width: 100%; }
 .report-review-workflow .admin-update-form { min-width: 0; }
+.report-review-workflow .admin-update-form { gap: 9px; padding-top: 12px; }
+.report-review-workflow .admin-update-form textarea { min-height: 88px; line-height: 1.45; }
+.report-review-workflow .admin-update-form .btn { min-height: 40px; padding-inline: 15px; }
+.status-save-modal { width: min(390px, 100%); gap: 12px; padding: 28px 26px; border-radius: 20px; }
+.status-save-modal h3 { color: var(--blue-deep); font-size: 1.12rem; }
+.status-save-modal p { max-width: 30ch; line-height: 1.5; }
+.status-save-modal .btn { min-width: 112px; min-height: 40px; }
+.status-save-check { width: 58px; height: 58px; padding: 2px; border-radius: 50%; background: var(--ok-bg); }
 
 @container (max-width: 760px) {
   .photo-detail { grid-template-columns: minmax(0, 1fr); gap: 14px; }

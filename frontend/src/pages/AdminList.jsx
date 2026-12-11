@@ -163,23 +163,35 @@ function AssignmentForm({ row, kind, assignees, onChanged }) {
 function AdminUpdateForm({ row, kind, onChanged }) {
   const { setFlash } = useAuth();
   const [message, setMessage] = useState(row.admin_feedback || "");
+  const [sent, setSent] = useState("");
+  const [saving, setSaving] = useState(false);
+  const sendButton = useRef(null);
   useEffect(() => setMessage(row.admin_feedback || ""), [row.admin_feedback]);
   async function save(event) {
     event.preventDefault();
+    setSaving(true);
     try {
       const result = await api(`/api/admin/records/${kind}/${row.id}/feedback`, {
         method: "POST", json: { message },
       });
       setFlash({ text: result.message, kind: "info" });
+      setSent("Your update to the reporter has been sent.");
       onChanged();
     } catch (error) { setFlash({ text: error.message, kind: "error" }); }
+    finally { setSaving(false); }
   }
-  return <form className="admin-update-form" onSubmit={save}>
-    <label htmlFor={`admin-update-${kind}-${row.id}`}>Update for reporter</label>
-    <textarea id={`admin-update-${kind}-${row.id}`} rows={2} maxLength={2000} value={message}
-      onChange={(event) => setMessage(event.target.value)} placeholder="Share a status update or resolution details." />
-    <button className="btn small" type="submit">Send update</button>
-  </form>;
+  return <>
+    <form className="admin-update-form" onSubmit={save}>
+      <label htmlFor={`admin-update-${kind}-${row.id}`}>Update for reporter</label>
+      <textarea id={`admin-update-${kind}-${row.id}`} rows={3} maxLength={2000} value={message}
+        onChange={(event) => setMessage(event.target.value)} placeholder="Share a status update or resolution details." />
+      <button ref={sendButton} className="btn small" type="submit" disabled={saving}>
+        {saving ? "Sending…" : "Send update"}
+      </button>
+    </form>
+    {sent && <SaveSuccessModal title="Update sent to reporter" titleId={`update-sent-title-${kind}-${row.id}`}
+      message={sent} returnFocusRef={sendButton} onClose={() => setSent("")} />}
+  </>;
 }
 
 function FeedbackAdminTools({ row, onChanged }) {
