@@ -1591,6 +1591,43 @@ button:focus-visible, a:focus-visible { outline-color: #6b9bc3; }
 }
 @media (prefers-reduced-motion: reduce) { .report-toggle .ico { transition: none; } }
 
+/* Admin and super-admin report details share one responsive review dialog. */
+.report-dialog { width: min(100%, 1160px); max-height: min(92dvh, 960px); }
+.report-dialog-content { container-type: inline-size; overscroll-behavior: contain; }
+.report-detail, .photo-detail, .photo-detail-text, .report-review-workflow { min-width: 0; }
+.photo-detail { grid-template-columns: minmax(280px, .8fr) minmax(0, 1.2fr); gap: 22px; }
+.photo-detail .report-photo-link { min-width: 0; }
+.photo-detail-text { line-height: 1.5; }
+.photo-detail-text p, .photo-admin-estimate p { overflow-wrap: anywhere; }
+.report-priority-control { grid-template-columns: minmax(180px, 260px) max-content; justify-content: start; }
+.admin-assignment-form { grid-template-columns: minmax(220px, 360px) max-content; justify-content: start; }
+.admin-picker { width: 100%; }
+.admin-picker-options { width: max(100%, 320px); max-width: min(420px, calc(100vw - 40px)); }
+.report-review-workflow textarea, .verify-form textarea { min-width: 0; }
+.report-admin-status form.inline { min-width: 0; }
+.report-admin-status form.inline select { max-width: 100%; }
+.report-review-workflow .admin-update-form { min-width: 0; }
+
+@container (max-width: 760px) {
+  .photo-detail { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .photo-detail .report-photo-link { width: 100%; max-width: none; }
+  .photo-detail .report-photo-thumb { width: 100%; max-width: 560px; max-height: 42vh; }
+  .report-detail { padding: 16px; }
+  .report-detail-body { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .report-card-reporter { width: 100%; }
+  .report-priority-control, .admin-assignment-form { grid-template-columns: minmax(0, 1fr) max-content; }
+}
+
+@container (max-width: 440px) {
+  .report-priority-control, .admin-assignment-form, .report-admin-status { grid-template-columns: minmax(0, 1fr); }
+  .report-priority-control > label, .admin-assignment-form > label, .report-admin-status > label { grid-column: 1; }
+  .report-priority-control select, .report-priority-control > .btn,
+  .admin-assignment-form > .btn, .admin-picker, .report-admin-status form.inline,
+  .report-admin-status form.inline select, .report-admin-status form.inline .btn { width: 100%; max-width: none; }
+  .report-admin-status form.inline { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .report-review-actions > .btn { flex: 1 1 auto; justify-content: center; }
+}
+
 /* ---- Student and faculty report tracking ---- */
 .user-report-list { display: grid; gap: 14px; }
 .user-report-card { padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card);
