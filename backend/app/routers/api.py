@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app import config
 from app.ai.ai_engine import ask_ai
+from app.ai.language import normalize_speech
 from app.database import get_db
 from app.models import PhotoDraft, User, UserDailyActivity, UserPresence
 from app.security import CurrentUser, csrf_protect, login_required, role_required
@@ -68,7 +69,7 @@ async def transcribe_voice(audio: UploadFile = File(...), language: str = Form("
                 files={"file": (f"voice.{extension}", audio_bytes, content_type)},
             )
             response.raise_for_status()
-            text = str(response.json().get("text") or "").strip()
+            text = normalize_speech(str(response.json().get("text") or "").strip())
     except httpx.TimeoutException:
         raise HTTPException(504, "Voice transcription took too long. Please try again or type your message.")
     except httpx.HTTPStatusError as error:

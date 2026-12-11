@@ -1012,6 +1012,11 @@ def test_language_detection():
     assert detect("図書館はどこですか") == "other"
 
 
+def test_speech_recovery_repairs_ambut_nimo():
+    from app.ai.language import normalize_speech
+    assert normalize_speech("I am bor Nemo") == "ay ambut nimo"
+
+
 def test_the_questions_that_used_to_fail(student):
     a = student.ask("kasabot ka ug tagalog ug bisaya?")["answer"]
     assert a.startswith("Oo! Makasabot ko")                                     # in Bisaya

@@ -70,6 +70,7 @@ def normalize_speech(text):
         (r"\bpilei\s+akyurit\s+n[ií]mo\b", "pila ka accurate nimo"),
         (r"\bpilei\s+accurate\s+n[ií]mo\b", "pila ka accurate nimo"),
         (r"\bpilei\s+accurate\s+nemu\b", "pila ka accurate nimo"),
+        (r"\bi\s+am\s+bor\s+nemo\b", "ay ambut nimo"),
     )
     for pattern, replacement in fixes:
         text = re.sub(pattern, replacement, text, flags=re.IGNORECASE)
