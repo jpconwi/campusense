@@ -585,8 +585,8 @@ tr.row-urgent > td:first-child { box-shadow: inset 5px 0 0 var(--error); }
 tr.detail-row > td { background: var(--paper); }
 .photo-detail { display: grid; grid-template-columns: minmax(260px, .85fr) minmax(0, 1.15fr); align-items: start; gap: 20px; padding: 6px 2px; }
 .photo-detail img { width: 260px; max-width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; }
-.photo-detail .report-photo-link { width: 100%; align-items: flex-start; justify-content: center; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #f4f7fb; }
-.photo-detail .report-photo-thumb { width: 100%; max-width: 520px; height: auto; max-height: min(62vh, 560px); object-fit: contain; border: 0; }
+.photo-detail .report-photo-link { width: 100%; align-items: center; justify-content: center; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #f4f7fb; }
+.photo-detail .report-photo-thumb { width: 100%; max-width: 520px; height: auto; max-height: min(40vh, 360px); object-fit: contain; border: 0; }
 .report-photo-link { display: inline-flex; align-items: center; }
 .report-photo-thumb { display: block; width: 82px; height: 72px; object-fit: cover; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .report-photo-link:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 8px; }
@@ -1625,9 +1625,6 @@ button:focus-visible, a:focus-visible { outline-color: #6b9bc3; }
 .report-dialog-content { container-type: inline-size; overscroll-behavior: contain; }
 .report-detail, .photo-detail, .photo-detail-text, .report-review-workflow { min-width: 0; }
 .photo-detail { grid-template-columns: minmax(280px, .8fr) minmax(0, 1.2fr); gap: 22px; }
-.photo-detail.has-landscape-photo { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.photo-detail.has-landscape-photo .report-photo-link { width: 100%; max-width: none; }
-.photo-detail.has-landscape-photo .report-photo-thumb { width: 100%; max-width: 800px; max-height: min(42vh, 420px); }
 .photo-detail .report-photo-link { min-width: 0; }
 .photo-detail-text { line-height: 1.5; }
 .photo-detail-text p, .photo-admin-estimate p { overflow-wrap: anywhere; }
