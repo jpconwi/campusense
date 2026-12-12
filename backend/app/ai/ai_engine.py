@@ -1129,6 +1129,14 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         return response.message(
             "I'm sorry you're dealing with that. I can listen or help you think through what to "
             "say to her. If you meant a concern about something on campus, tell me what happened.")
+    if (name == "ack" and role in ("admin", "super_admin")
+            and "admin dashboard" in recent_ai_for_admin
+            and any(phrase in recent_ai_for_admin for phrase in ("show you how to access", "guide you to the pending"))):
+        if lang == "ceb":
+            return response.message("Sige! Sa Admin Dashboard, ablihi ang Reports ug pilia ang Pending filter. Para sa concerns, ablihi ang Concerns ug pilia usab ang Pending.")
+        if lang == "tl":
+            return response.message("Sige! Sa Admin Dashboard, buksan ang Reports at piliin ang Pending filter. Para sa concerns, buksan ang Concerns at piliin din ang Pending.")
+        return response.message("Sure. In the Admin Dashboard, open Reports and choose the Pending filter. For concerns, open Concerns and choose Pending.")
     if name in ("about_me", "about_system", "about_accuracy", "languages", "thanks", "friends", "how_are_you", "ack"):
         return response.message(texts.en(name))
 

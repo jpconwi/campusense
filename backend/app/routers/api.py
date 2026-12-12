@@ -49,7 +49,11 @@ async def transcribe_voice(audio: UploadFile = File(...), language: str = Form("
         raise HTTPException(413, "That recording is too long. Please record a shorter message.")
 
     prompts = {
-        "mixed": "Transcribe verbatim in the spoken language; preserve code-switching and do not translate or guess. Surigaonon spellings: " + SURIGAONON_HINTS + ".",
+        "mixed": ("Transcribe verbatim in the spoken language; preserve English/Filipino/Bisaya code-switching. "
+                  "Write Filipino and Bisaya using the Latin alphabet. Never provide translations, alternatives, "
+                  "or phonetic spellings in Japanese, Korean, Chinese, or another script. If the short spoken "
+                  "acknowledgment sounds like 'see-geh', write exactly 'sige'. Do not guess. Surigaonon spellings: "
+                  + SURIGAONON_HINTS + "."),
         "fil": "Transcribe in natural Filipino or Tagalog exactly as spoken. Preserve English campus terms and code-switching. Do not translate.",
         "ceb": "Isulat ang gisulti sa natural nga Cebuano/Bisaya. Ibilin ang English campus terms ug code-switching. Ayaw hubara ngadto sa laing pinulongan.",
         "taglish": "Transcribe natural Taglish exactly as spoken, preserving Filipino and English code-switching. Do not translate.",
