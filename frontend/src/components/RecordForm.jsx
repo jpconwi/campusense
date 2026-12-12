@@ -1,6 +1,6 @@
 /*
  * RecordForm.jsx - one place that defines every form (concern, report, feedback,
- * reservation, faculty). The chat window and the normal pages both use it.
+ * reservation). The chat window and the normal pages both use it.
  * Name and email are NOT typed by the user: the server takes them from the
  * signed-in Google account.
  */
@@ -60,7 +60,7 @@ export const FORMS = {
       { name: "additional_info", label: "Additional information", type: "textarea", placeholder: "optional" },
     ],
   },
-  faculty: {
+  /* Temporarily disabled: faculty: {
     title: "Faculty Availability Form", endpoint: "/api/faculty/submit",
     desc: "Fill in all fields so your availability report can be recorded.",
     fields: [
@@ -68,7 +68,7 @@ export const FORMS = {
       { name: "start_date", label: "Date of absence", type: "date", required: true, today: true, half: true },
       { name: "expected_return", label: "Expected date to return", type: "date", required: true, half: true },
     ],
-  },
+  }, */
 };
 
 export function todayISO() {

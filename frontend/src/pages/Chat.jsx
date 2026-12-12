@@ -10,7 +10,8 @@ import { ChatSkeleton, ReplySkeleton } from "../components/Skeletons.jsx";
 
 const FORM_TYPES = {
   concern_form: "concern", report_form: "report", feedback_form: "feedback",
-  reservation_form: "reservation", faculty_form: "faculty",
+  reservation_form: "reservation",
+  // Temporarily disabled: faculty_form: "faculty",
 };
 
 const MAX_PHOTO_MB = 5;
@@ -373,7 +374,7 @@ export default function Chat() {
     ["Report a concern", "How do I report a broken facility?"],
     ["Find a campus location", "Where is the NEMSU Tandag campus?"],
   ...(user.role === "student" ? [
-    ["Check faculty or instructor availability", "Is my instructor available today?"],
+    // Temporarily disabled: ["Check faculty or instructor availability", "Is my instructor available today?"],
     ["Track my reports", "Show my pending reports"],
     ["Share campus feedback", "How do I share feedback about a campus facility?"],
   ] : []),
@@ -402,8 +403,7 @@ export default function Chat() {
                   ))}
                 </div>
                 {canPhoto && <p className="side-note">Something broken or unsafe? Tap the camera button to take or upload a photo, and say what's wrong by typing or speaking.</p>}
-                {user.role === "instructor" && <p className="side-note">Instructors who cannot come to school can type "I am sick and cannot come to school" to file an availability report.</p>}
-                {user.role === "student" && <p className="side-note">You can ask whether a faculty member or instructor is available today to check if they are in school.</p>}
+                {/* Temporarily disabled: instructor availability guidance. */}
               </div>
             )}
             {items.map((item) => <Row key={item.id} item={item} onSuggest={(q) => send(q)} />)}

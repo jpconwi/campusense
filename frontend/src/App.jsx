@@ -8,15 +8,15 @@ const AdminDashboard = lazy(() => import("./pages/AdminDashboard.jsx"));
 const AdminAccounts = lazy(() => import("./pages/AdminAccounts.jsx"));
 const AdminCampusData = lazy(() => import("./pages/AdminCampusData.jsx"));
 const AdminDataset = lazy(() => import("./pages/AdminDataset.jsx"));
-const AdminFaculty = lazy(() => import("./pages/AdminFaculty.jsx"));
+// Temporarily disabled: const AdminFaculty = lazy(() => import("./pages/AdminFaculty.jsx"));
 const AdminHelpMessages = lazy(() => import("./pages/AdminHelpMessages.jsx"));
 const AdminList = lazy(() => import("./pages/AdminList.jsx"));
 const AdminLogin = lazy(() => import("./pages/AdminLogin.jsx"));
 const AdminUsers = lazy(() => import("./pages/AdminUsers.jsx"));
-const SuperAdminFacultyFeedback = lazy(() => import("./pages/SuperAdminFacultyFeedback.jsx"));
+// Temporarily disabled: const SuperAdminFacultyFeedback = lazy(() => import("./pages/SuperAdminFacultyFeedback.jsx"));
 const SuperAdmin = lazy(() => import("./pages/SuperAdmin.jsx"));
 const Chat = lazy(() => import("./pages/Chat.jsx"));
-const Faculty = lazy(() => import("./pages/Faculty.jsx"));
+// Temporarily disabled: const Faculty = lazy(() => import("./pages/Faculty.jsx"));
 const Home = lazy(() => import("./pages/Home.jsx"));
 const Login = lazy(() => import("./pages/Login.jsx"));
 const MyList = lazy(() => import("./pages/MyList.jsx"));
@@ -78,7 +78,7 @@ export default function App() {
         <Route path="/feedback" element={page(<MyList kind="feedback" />, person)} />
         <Route path="/my-feedback" element={<Navigate to="/feedback" replace />} />
         <Route path="/reservations" element={page(<MyList kind="reservations" />, ["instructor"])} />
-        <Route path="/faculty" element={page(<Faculty />, ["instructor"])} />
+        {/* Temporarily disabled: <Route path="/faculty" element={page(<Faculty />, ["instructor"])} /> */}
 
         <Route path="/admin" element={page(<AdminDashboard />, ["admin"])} />
         <Route path="/admin/accounts" element={<AccountChecksRoute />} />
@@ -86,9 +86,9 @@ export default function App() {
         <Route path="/admin/system" element={page(<SuperAdmin />, ["super_admin"])} />
         <Route path="/admin/online-users" element={<Navigate to="/admin/users?view=online" replace />} />
         <Route path="/admin/help-messages" element={page(<AdminHelpMessages />, ["super_admin"])} />
-        <Route path="/admin/faculty-feedback" element={page(<SuperAdminFacultyFeedback />, ["super_admin"])} />
+        {/* Temporarily disabled: <Route path="/admin/faculty-feedback" element={page(<SuperAdminFacultyFeedback />, ["super_admin"])} /> */}
         <Route path="/admin/concerns" element={<Navigate to="/admin/reports?type=concern" replace />} />
-        <Route path="/admin/faculty" element={page(<AdminFaculty />, ["admin"])} />
+        {/* Temporarily disabled: <Route path="/admin/faculty" element={page(<AdminFaculty />, ["admin"])} /> */}
         <Route path="/admin/campus-data" element={page(<AdminCampusData />, ["super_admin"])} />
         <Route path="/admin/rooms" element={page(<AdminDataset kind="rooms" />, ["super_admin"])} />
         <Route path="/admin/campus" element={page(<AdminDataset kind="campus" />, ["super_admin"])} />

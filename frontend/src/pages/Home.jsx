@@ -33,7 +33,7 @@ export default function Home() {
   const instructor = user.role === "instructor";
   const tiles = [
     { to: "/ai", title: "NEMSAI Assistant", icon: PATHS.chat, tone: "blue", wide: true,
-      text: "Ask about rooms, facilities, locations and instructors. You can type, speak or send a photo." },
+      text: "Ask about rooms, facilities and campus locations. You can type, speak or send a photo." },
     { to: "/reports", title: "My Reports", icon: PATHS.report, tone: "teal", track: true,
       pending: counts && (counts.concerns || 0) + (counts.reports || 0),
       text: "Submit and track concerns or problems." },
@@ -42,8 +42,10 @@ export default function Home() {
     ...(instructor ? [
       { to: "/reservations", title: "Reservations", icon: PATHS.reserve, tone: "green", track: true, pending: counts && counts.reservations,
         text: "Request a room or facility." },
-      { to: "/faculty", title: "Faculty Availability", icon: PATHS.faculty, tone: "blue",
-        text: "Report an absence or mark yourself available." },
+      /* Temporarily disabled: {
+        to: "/faculty", title: "Faculty Availability", icon: PATHS.faculty, tone: "blue",
+        text: "Report an absence or mark yourself available."
+      }, */
     ] : []),
     { to: "/profile", title: "Profile", icon: PATHS.profile, tone: "slate", text: "Your account details." },
   ];

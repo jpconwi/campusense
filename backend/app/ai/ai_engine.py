@@ -2,7 +2,7 @@
 ai/ai_engine.py - the brain of NEMSAI.
 
 Order of work for every question:
-  1. rule-based intent (greeting, private data, records, faculty, forms)
+  1. rule-based intent (greeting, private data, records, forms)
   2. campus information and room data from the CSV files
   3. strict off-topic check
   4. only then the language model: Hugging Face first, then Cloudflare, Groq,
@@ -19,7 +19,7 @@ from app.ai.context import build_system_prompt, build_user_context
 from app.model.systemAi import ask_model
 from app.prompts.locationPrompt import (CAMPUS_EMBED_URL, CAMPUS_LOCATION_TEXT,
                                         CAMPUS_MAP_URL, other_campus_map)
-from app.services import (announcement_service, campus_service, common, faculty_service,
+from app.services import (announcement_service, campus_service, common,
                           knowledge_service, place_service, room_service)
 from app.services.campus_service import normalize
 
@@ -53,7 +53,7 @@ topics, reply with the standard off-topic response. Follow the user's language a
 only to resolve references."""
 
 ADMIN_ASSISTANT_PROMPT = """You are NEMSAI, an operational assistant for NEMSU campus administrators.
-Help with assigned reports and concerns, account reviews, faculty availability records, feedback,
+Help with assigned reports and concerns, account reviews, feedback,
 announcements, and the admin tools available to this role. Recommend practical ways to improve
 campus support and these workflows. For troubleshooting, give a short verify-first checklist, likely
 causes, safe next steps, and prevention advice. Separate verified facts from recommendations, and
@@ -1364,21 +1364,7 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
     if name == "records":
         return _records(db, user, found)
 
-    if name == "faculty_availability":
-        return _data(faculty_service.availability_reply(db, found["name"]))
-
-    if name == "faculty_availability_ask":
-        return response.message(texts.en("faculty_availability_ask"))
-
-    if name == "faculty_return":
-        return _data(faculty_service.return_reply(db, found["name"]))
-
-    if name == "faculty_absence":
-        if role == "instructor":
-            return response.form("faculty_form", texts.en("form_faculty"))
-        if role in ("admin", "super_admin"):
-            return response.message(texts.en("faculty_admin"))
-        return response.message(texts.en("faculty_student"))
+    # Temporarily disabled: instructor availability and absence-report chat flows.
 
     if name == "lost_item":
         return _lost_item_reply(role, found)

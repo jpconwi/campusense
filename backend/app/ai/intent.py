@@ -8,7 +8,7 @@ Only normal campus questions are sent to the language model.
 import re
 
 from app.ai import preprocessing
-from app.services import campus_service, faculty_service, room_service
+from app.services import campus_service, room_service
 from app.services.campus_service import normalize
 
 # ----------------------------------------------------------------- helpers
@@ -428,8 +428,9 @@ def _faculty_target(db, q):
         return name
     if has(q, *FACILITY_WORDS):
         return None
-    if faculty_service.has_record(db, name):
-        return name
+    # Temporarily disabled: stored faculty-availability lookups.
+    # if faculty_service.has_record(db, name):
+    #     return name
     return None
 
 
@@ -565,22 +566,8 @@ def asks_location(q):
 
 def detect(db, question, role):
     """Return a dict: {"intent": ..., plus extra data}."""
-    # Check faculty availability against the original wording before campus
-    # vocabulary correction can alter a staff member's name.
-    raw_q = normalize(question)
-    raw_tokens = raw_q.split()
-    raw_availability = ("available", "availability", "present today", "is present",
-                        "at school today", "in school today", "working today", "work today",
-                        "here today", "absent today")
-    raw_first_person = bool(raw_tokens) and raw_tokens[0] in ("i", "im", "ill", "ive")
-    if not raw_first_person and has(raw_q, *raw_availability):
-        target = _faculty_target(db, raw_q)
-        if target:
-            return {"intent": "faculty_availability", "name": target}
-        if has(raw_q, "instructor", "teacher", "professor", "faculty"):
-            # Handle faculty availability before the broader program availability
-            # rules, which also match words such as "in" and "availability".
-            return {"intent": "faculty_availability_ask"}
+    # Temporarily disabled: instructor availability checks used the original wording
+    # before campus vocabulary correction could alter a staff member's name.
 
     # Clean high-confidence typos against the official campus vocabulary before
     # classifying intent; keep `question` unchanged for form fields and replies.
@@ -811,27 +798,7 @@ def detect(db, question, role):
         # language model, which can alternate between guessing and clarification.
         return {"intent": "my_records_ask"}
 
-    # faculty (answered from the CSV, never by the LLM)
-    first_person = bool(tokens) and tokens[0] in ("i", "im", "ill", "ive")
-    availability_phrases = ["available", "availability", "in school", "at school",
-                            "in campus", "on campus", "working today", "work today",
-                            "here today", "absent today", "present today"]
-    if not first_person and has(q, *availability_phrases):
-        target = _faculty_target(db, q)
-        if target:
-            return {"intent": "faculty_availability", "name": target}
-        if has(q, "instructor", "teacher", "professor", "faculty"):
-            return {"intent": "faculty_availability_ask"}
-
-    if not first_person and (has(q, "when") and has(q, "return", "back", "come back",
-                                                    "coming back")
-                             or has(q, "expected return")):
-        target = _faculty_target(db, q)
-        if target:
-            return {"intent": "faculty_return", "name": target}
-
-    if has(q, *ABSENCE_PATTERNS):
-        return {"intent": "faculty_absence"}
+    # Temporarily disabled: faculty availability, return-date and absence intents.
 
     # announcements, news, events, champions the admin posted
     ann = announcements_request(q)

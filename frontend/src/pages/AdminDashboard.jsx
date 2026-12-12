@@ -114,7 +114,7 @@ export default function AdminDashboard() {
       <div className="chart-grid">
         <div className="card chart-card"><h3>Concerns by status</h3><Donut chart={c.concern_status} /></div>
         <div className="card chart-card"><h3>Reports by status</h3><Donut chart={c.report_status} /></div>
-        <div className="card chart-card"><h3>Faculty reports</h3><Donut chart={c.faculty_status} /></div>
+        {/* Temporarily disabled: <div className="card chart-card"><h3>Faculty reports</h3><Donut chart={c.faculty_status} /></div> */}
         <div className="card chart-card"><h3>Concerns by type</h3><HBars items={c.concern_types} /></div>
         <div className="card chart-card"><h3>Reports by type</h3><HBars items={c.report_types} /></div>
         <div className="card chart-card"><h3>Top locations (concerns + reports)</h3><HBars items={c.locations} /></div>

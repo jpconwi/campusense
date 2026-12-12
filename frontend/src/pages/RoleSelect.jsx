@@ -58,7 +58,7 @@ export default function RoleSelect() {
           </div>
           <div className="role-card">
             <h3>Instructor</h3>
-            <p>Everything students can do, plus room reservations, faculty availability and absence reports.</p>
+            <p>Everything students can do, plus room reservations.</p>
             <button className="btn" type="button" onClick={() => choose("instructor")}>Continue</button>
           </div>
           <button className="btn ghost small" type="button" onClick={logout}>Use a different account</button>
