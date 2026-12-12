@@ -262,7 +262,21 @@ def rooms_request(q, original):
             "count": count,
             "category": "restroom" if is_restroom else None,
             "available": has(q, "available", "availability", "vacant", "free",
-                             "open", "unoccupied")}
+                             "open", "unoccupied"),
+            "availability_summary": asks_all_rooms_availability(q)}
+
+
+def asks_all_rooms_availability(q):
+    """True for yes/no questions asking whether every room is available."""
+    q = normalize(q)
+    asks_if_all = bool(re.search(
+        r"\b(?:are|is|do|does)\s+(?:all|every|each)\s+(?:the\s+)?"
+        r"(?:recorded\s+|campus\s+)?(?:rooms?|classrooms?|labs?)\b", q)
+        or re.search(
+            r"\b(?:all|every|each)\s+(?:the\s+)?(?:rooms?|classrooms?|labs?)\s+"
+            r"(?:currently\s+)?(?:available|free|vacant|open|unoccupied)\b", q))
+    asks_availability = has(q, "available", "availability", "vacant", "free", "open", "unoccupied")
+    return asks_if_all and asks_availability
 
 
 def other_campus_key(q):

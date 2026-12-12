@@ -848,6 +848,22 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
                            or room_service.is_room_details_question(question)
                            or room_service.is_room_information_question(question)
                            or bare_room_reference or bool(room_code)))
+    if room_lookup_request and room_service.is_room_location_question(question):
+        referential_room = bool(set(normalized.split()) & {
+            "that", "this", "those", "these", "it", "yaun", "kana", "kadto", "adto",
+        })
+        if referential_room:
+            previous_ai_text = next((m.get("text", "") for m in reversed(conversation or [])
+                                     if m.get("role") == "ai"), "")
+            listed_names = re.findall(
+                r"(?m)^\s*[-•]\s+\*\*(.+?)\*\*\s*:?(?:\s|$)", previous_ai_text)
+            if listed_names:
+                wanted_names = {normalize(name) for name in listed_names}
+                contextual_rooms = [room for room in room_service.list_rooms(db)
+                                    if normalize(room.get("name") or "") in wanted_names]
+                if contextual_rooms:
+                    return _data(room_service.room_locations_reply(
+                        contextual_rooms, include_id=role in ("admin", "super_admin")))
     room = room_service.find_mentioned_room(db, question) if room_lookup_request else None
     if room_lookup_request and room is None and room_code:
         room = room_service.find_room(db, room_code)
@@ -1289,6 +1305,26 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
             return _data(
                 f"I have **{total} room{'s' if total != 1 else ''} recorded** in NEMSAI's room database. "
                 "This is the number of records currently entered, not a verified count of every room on the NEMSU Tandag campus."
+            )
+        if found.get("availability_summary"):
+            matching_rooms = room_service.list_rooms(db)
+            words = room_service.room_filter_words(found.get("words", []))
+            if words:
+                matching_rooms = room_service.filter_rooms_for_count(matching_rooms, words)
+            if not matching_rooms:
+                return _data("I couldn't find any room records matching that campus or building.")
+            available = room_service.available_rooms(matching_rooms)
+            total_count = len(matching_rooms)
+            available_count = len(available)
+            if available_count == total_count:
+                return _data(f"Yes. All {total_count} matching room records are marked available in NEMSU's room directory.")
+            if not available_count:
+                return _data(f"No. None of the {total_count} matching room records are marked available in NEMSU's room directory.")
+            names = ", ".join(f"**{(room.get('name') or 'Room').strip()}**" for room in available[:20])
+            more = f" There are {available_count - 20} more." if available_count > 20 else ""
+            return _data(
+                f"No. **{available_count} of {total_count}** matching room records are marked available in NEMSU's room directory: "
+                f"{names}.{more} The remaining records are not marked available; that does not confirm whether they are occupied."
             )
         if found.get("available"):
             candidates = room_service.list_rooms(db)
