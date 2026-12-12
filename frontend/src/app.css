@@ -1625,6 +1625,9 @@ button:focus-visible, a:focus-visible { outline-color: #6b9bc3; }
 .report-dialog-content { container-type: inline-size; overscroll-behavior: contain; }
 .report-detail, .photo-detail, .photo-detail-text, .report-review-workflow { min-width: 0; }
 .photo-detail { grid-template-columns: minmax(280px, .8fr) minmax(0, 1.2fr); gap: 22px; }
+.photo-detail.has-landscape-photo { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.photo-detail.has-landscape-photo .report-photo-link { width: 100%; max-width: none; }
+.photo-detail.has-landscape-photo .report-photo-thumb { width: 100%; max-width: 800px; max-height: min(42vh, 420px); }
 .photo-detail .report-photo-link { min-width: 0; }
 .photo-detail-text { line-height: 1.5; }
 .photo-detail-text p, .photo-admin-estimate p { overflow-wrap: anywhere; }

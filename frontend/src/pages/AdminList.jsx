@@ -477,7 +477,7 @@ const CHECK = { supports: "matches the photo", partly: "partly matches the photo
                 contradicts: "does not match the photo", cannot_tell: "cannot tell from the photo" };
 const PESO = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 0 });
 
-function ReportPhoto({ filename, alt = "Student's uploaded report photo", title = "Open the student's uploaded photo" }) {
+function ReportPhoto({ filename, alt = "Student's uploaded report photo", title = "Open the student's uploaded photo", onLoad }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [filename]);
   if (!filename) return null;
@@ -486,7 +486,7 @@ function ReportPhoto({ filename, alt = "Student's uploaded report photo", title 
     <a className="report-photo-link" href={url} target="_blank" rel="noopener noreferrer"
        title={title}>
       <img className="report-photo-thumb" src={url} alt={alt}
-           loading="lazy" onError={() => setFailed(true)} />
+           loading="lazy" onLoad={onLoad} onError={() => setFailed(true)} />
     </a>
   );
 }
@@ -509,6 +509,7 @@ function PhotoDetail({ row, apiKind, onChanged }) {
   const ai = row.ai || {};
   const [choice, setChoice] = useState(row.verification || "Unverified");
   const [note, setNote] = useState(row.verification_note || "");
+  const [landscapePhoto, setLandscapePhoto] = useState(false);
   async function save(e) {
     e.preventDefault();
     try {
@@ -518,8 +519,9 @@ function PhotoDetail({ row, apiKind, onChanged }) {
     onChanged();
   }
   return (
-    <div className="photo-detail">
-      {row.image_filename && <ReportPhoto filename={row.image_filename} />}
+    <div className={`photo-detail${landscapePhoto ? " has-landscape-photo" : ""}`}>
+      {row.image_filename && <ReportPhoto filename={row.image_filename}
+        onLoad={(event) => setLandscapePhoto(event.currentTarget.naturalWidth > event.currentTarget.naturalHeight)} />}
       <div className="photo-detail-summary">
         {row.urgent && <div className="urgent-note"><strong>Possible safety hazard (not confirmed).</strong> {ai.urgent_reason}</div>}
         <h4>Student's report</h4>
