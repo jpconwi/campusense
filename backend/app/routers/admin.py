@@ -25,10 +25,10 @@ from zoneinfo import ZoneInfo
 from app import config
 from app.database import engine, get_db
 from app.models import (AIProviderSetting, AdminActivityLog, CampusDepartment, User, Feedback,
-                        UserDailyActivity, UserPresence, FacultyReport, Reservation, Concern, Report, Room)
+                        UserDailyActivity, UserPresence, Reservation, Concern, Report, Room)
 from app.security import (CurrentUser, admin_required, csrf_protect, is_admin_email,
                           is_nemsu_email, super_admin_required)
-from app.services import (announcement_service, campus_service, chart_service, common, concern_service, faculty_service,
+from app.services import (announcement_service, campus_service, chart_service, common, concern_service,
                           photo_report_service, registration_help_service, report_service, reservation_service,
                           room_service, upload_service, user_service)
 from app.services import gmail_notification_service
@@ -126,7 +126,7 @@ def _urgent_open(db):
 # ------------------------------------------------------------- dashboard
 @router.get("/dashboard")
 def dashboard(me: CurrentUser = Depends(admin_required), db: Session = Depends(get_db)):
-    faculty = faculty_service.load_records(db)
+    # Temporarily disabled: faculty availability no longer appears in dashboard totals.
     pending_accounts = sum(
         row["approval_status"] == "Pending"
         or (row["review_status"] == "Unreviewed" and row["is_nemsu"])
@@ -180,7 +180,6 @@ def dashboard(me: CurrentUser = Depends(admin_required), db: Session = Depends(g
             ["Pending Reports", common.count_rows(db, "reports", "Pending")],
             ["Urgent Photo Reports (open)", len(_urgent_open(db))],
             ["Resolved Reports", common.count_rows(db, "reports", "Resolved")],
-            ["Faculty Reports", len(faculty)],
             ["Total Feedback", common.count_rows(db, "feedback")],
             ["Total Reservations", common.count_rows(db, "reservations")],
             ["Pending Accounts", pending_accounts],
@@ -195,12 +194,11 @@ def dashboard(me: CurrentUser = Depends(admin_required), db: Session = Depends(g
             stat("Pending Reports", stats[4][1], "/admin/reports?status=Pending", "amber", "report"),
             stat("Urgent Photo Reports (open)", stats[5][1], "/admin/reports?urgent=1", "red", "alert"),
             stat("Resolved Reports", stats[6][1], "/admin/reports?status=Resolved", "green", "report"),
-            stat("Faculty Reports", stats[7][1], "/admin/faculty", "blue", "faculty"),
-            stat("Total Feedback", stats[8][1], "/admin/feedback?scope=all", "violet", "feedback"),
-            stat("Total Reservations", stats[9][1], "/admin/reservations", "green", "reserve"),
-            stat("Pending Accounts", stats[10][1], "/admin/accounts?status=Pending", "amber", "users"),
-            stat("Reports to Finish", stats[11][1], "/admin/reports?open_only=true", "amber", "report"),
-            stat("Completed Reports", stats[12][1], "/admin/reports?status=Resolved", "green", "report"),
+            stat("Total Feedback", stats[7][1], "/admin/feedback?scope=all", "violet", "feedback"),
+            stat("Total Reservations", stats[8][1], "/admin/reservations", "green", "reserve"),
+            stat("Pending Accounts", stats[9][1], "/admin/accounts?status=Pending", "amber", "users"),
+            stat("Reports to Finish", stats[10][1], "/admin/reports?open_only=true", "amber", "report"),
+            stat("Completed Reports", stats[11][1], "/admin/reports?status=Resolved", "green", "report"),
         ]
     else:
         stats = [
@@ -210,7 +208,6 @@ def dashboard(me: CurrentUser = Depends(admin_required), db: Session = Depends(g
             ["Pending Reports", counts["pending_reports"]],
             ["Urgent Photo Reports (open)", counts["urgent_reports"]],
             ["Resolved Reports", counts["resolved_reports"]],
-            ["Faculty Reports", len(faculty)],
             ["Campus Feedback", counts["feedback"]],
             ["Total Reservations", common.count_rows(db, "reservations")],
             ["Pending Accounts", pending_accounts],
@@ -224,12 +221,11 @@ def dashboard(me: CurrentUser = Depends(admin_required), db: Session = Depends(g
             stat("Pending Reports", stats[3][1], "/admin/reports?type=problem&status=Pending", "amber", "report"),
             stat("Urgent Photo Reports (open)", stats[4][1], "/admin/reports?urgent=1", "red", "alert"),
             stat("Resolved Reports", stats[5][1], "/admin/reports?type=problem&status=Resolved", "green", "report"),
-            stat("Faculty Reports", stats[6][1], "/admin/faculty", "blue", "faculty"),
-            stat("Campus Feedback", stats[7][1], "/admin/feedback?scope=campus", "violet", "feedback"),
-            stat("Total Reservations", stats[8][1], "/admin/reservations", "green", "reserve"),
-            stat("Pending Accounts", stats[9][1], "/admin/accounts?status=Pending", "amber", "users"),
-            stat("Reports to Finish", stats[10][1], "/admin/reports?open_only=true", "amber", "report"),
-            stat("Completed Reports", stats[11][1], "/admin/reports?status=Resolved", "green", "report"),
+            stat("Campus Feedback", stats[6][1], "/admin/feedback?scope=campus", "violet", "feedback"),
+            stat("Total Reservations", stats[7][1], "/admin/reservations", "green", "reserve"),
+            stat("Pending Accounts", stats[8][1], "/admin/accounts?status=Pending", "amber", "users"),
+            stat("Reports to Finish", stats[9][1], "/admin/reports?open_only=true", "amber", "report"),
+            stat("Completed Reports", stats[10][1], "/admin/reports?status=Resolved", "green", "report"),
         ]
     recent_reports = common.list_rows(db, "reports", status="Pending")
     recent_concerns = common.list_rows(db, "concerns", status="Pending")
@@ -716,30 +712,28 @@ def verify_photo_concern(concern_id: int, body: VerifyBody, me: CurrentUser = De
     return {"success": True, "message": f"Concern #{concern_id} marked {body.verification}."}
 
 
-# ------------------------------------------------------------- faculty
-@router.get("/faculty")
-def faculty(_me: CurrentUser = Depends(admin_required), db: Session = Depends(get_db)):
-    return {"rows": list(reversed(faculty_service.load_records(db)))}
-
-
-class FacultyReviewBody(BaseModel):
-    decision: str = ""
-    note: str = ""
-
-
-@router.post("/faculty/{record_id}/review")
-def review_faculty(record_id: int, body: FacultyReviewBody,
-                   me: CurrentUser = Depends(admin_required), db: Session = Depends(get_db)):
-    decision = body.decision.strip().title()
-    record = faculty_service.get_record(db, record_id)
-    if record is None or not faculty_service.review_record(
-            db, record_id, me.email, decision, body.note):
-        raise ValidationError("This faculty report is no longer awaiting review.")
-    _log_admin_action(db, me.email, "faculty_report_" + decision.lower(),
-                      record.get("instructor_email"),
-                      f"Faculty report #{record_id} {decision.lower()}."
-                      + (f" Note: {body.note.strip()[:350]}" if body.note.strip() else ""))
-    return {"success": True, "message": f"Faculty report {decision.lower()}."}
+# Temporarily disabled: faculty availability report review endpoints.
+# @router.get("/faculty")
+# def faculty(_me: CurrentUser = Depends(admin_required), db: Session = Depends(get_db)):
+#     return {"rows": list(reversed(faculty_service.load_records(db)))}
+#
+# class FacultyReviewBody(BaseModel):
+#     decision: str = ""
+#     note: str = ""
+#
+# @router.post("/faculty/{record_id}/review")
+# def review_faculty(record_id: int, body: FacultyReviewBody,
+#                    me: CurrentUser = Depends(admin_required), db: Session = Depends(get_db)):
+#     decision = body.decision.strip().title()
+#     record = faculty_service.get_record(db, record_id)
+#     if record is None or not faculty_service.review_record(
+#             db, record_id, me.email, decision, body.note):
+#         raise ValidationError("This faculty report is no longer awaiting review.")
+#     _log_admin_action(db, me.email, "faculty_report_" + decision.lower(),
+#                       record.get("instructor_email"),
+#                       f"Faculty report #{record_id} {decision.lower()}."
+#                       + (f" Note: {body.note.strip()[:350]}" if body.note.strip() else ""))
+#     return {"success": True, "message": f"Faculty report {decision.lower()}."}
 
 
 # --------------------------------------------------------------- users
@@ -1030,11 +1024,7 @@ def system_overview(_me: CurrentUser = Depends(super_admin_required), db: Sessio
     from app.model import systemAi
     rows = db.scalars(select(AdminActivityLog).order_by(AdminActivityLog.created_at.desc()).limit(100)).all()
     review_audit = []
-    for row in db.scalars(select(FacultyReport).order_by(FacultyReport.submitted_at.desc()).limit(100)).all():
-        review_audit.append({"kind": "Faculty report", "id": row.id, "submitted_at": row.submitted_at,
-                             "requester": row.instructor, "handler": row.reviewed_by,
-                             "status": row.review_status, "reviewed_at": row.reviewed_at,
-                             "note": row.review_note})
+    # Temporarily disabled: faculty report review history remains in the database.
     for row in db.scalars(select(Reservation).order_by(Reservation.created_at.desc()).limit(100)).all():
         review_audit.append({"kind": "Reservation", "id": row.id, "submitted_at": row.created_at,
                              "requester": row.requester_name, "handler": row.reviewed_by,

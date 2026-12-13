@@ -69,7 +69,7 @@ def test_logout_and_returning_user_keeps_role(client):
 
 def test_nav_depends_on_role(student, instructor, admin):
     assert "Faculty Availability" not in [n["label"] for n in student.me()["nav"]]
-    assert "Faculty Availability" in [n["label"] for n in instructor.me()["nav"]]
+    assert "Faculty Availability" not in [n["label"] for n in instructor.me()["nav"]]
     assert "Dashboard" in [n["label"] for n in admin.me()["nav"]]
 
 
@@ -85,8 +85,8 @@ def test_permissions(client, student, instructor):
     assert student.get("/api/admin/dashboard").status_code == 404           # hidden from students
     assert student.post("/api/admin/records/concerns/1/status", json={"status": "Resolved"}).status_code == 404
     assert instructor.get("/api/admin/dashboard").status_code == 404
-    assert student.post("/api/faculty/submit", data={"reason": "x"}).status_code == 403
-    assert student.get("/api/me/faculty").status_code == 403
+    assert student.post("/api/faculty/submit", data={"reason": "x"}).status_code == 404
+    assert student.get("/api/me/faculty").status_code == 404
     anon = client()
     assert anon.get("/api/home").status_code == 401
     assert anon.post("/api/ask", json={"question": "hi"}).status_code == 401

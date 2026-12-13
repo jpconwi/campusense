@@ -20,7 +20,7 @@ from app.ai.language import SURIGAONON_HINTS, normalize_speech
 from app.database import get_db
 from app.models import PhotoDraft, User, UserDailyActivity, UserPresence
 from app.security import CurrentUser, csrf_protect, login_required, role_required
-from app.services import (announcement_service, chat_history_service, common, concern_service, faculty_service, feedback_service,
+from app.services import (announcement_service, chat_history_service, common, concern_service, feedback_service,
                           pdf_service, photo_report_service, report_service, reservation_service, room_service)
 from app.services import gmail_notification_service, upload_service
 
@@ -423,48 +423,46 @@ def photo_discard(draft_id: int, user: CurrentUser = Depends(role_required("stud
     return {"success": True}
 
 
-# ---------------------------------------------------------------- faculty
-@router.post("/faculty/submit")
-def submit_faculty(
-        reason: str = Form(""), start_date: str = Form(""), expected_return: str = Form(""),
-        user: CurrentUser = Depends(role_required("instructor")),
-        db: Session = Depends(get_db)):
-    form = {"reason": reason, "start_date": start_date, "expected_return": expected_return}
-    row = faculty_service.create_faculty_report(db, user, form)
-    return {
-        "success": True,
-        "message": "Your faculty report was submitted and is pending administrator review.",
-        "id": row["display_id"], "instructor": row["instructor"], "status": row["review_status"],
-        "availability_status": row["status"],
-        "submitted_at": row["submitted_at"], "expected_return": row["expected_return"],
-        "pdf_url": f"/api/pdf/faculty/{row['id']}",
-    }
-
-
-@router.post("/faculty/available")
-def mark_available(user: CurrentUser = Depends(role_required("instructor")),
-                   db: Session = Depends(get_db)):
-    changed = faculty_service.mark_available_for_email(db, user.email)
-    return {"success": True, "changed": changed}
-
-
-@router.get("/faculty/check")
-def check_faculty(name: str = "", user: CurrentUser = Depends(login_required),
-                  db: Session = Depends(get_db)):
-    """Kept from the original app. Reads the table, never asks the AI."""
-    name = name.strip()
-    if not name:
-        raise HTTPException(400, "Instructor name is required.")
-    records = faculty_service.find_current_records(db, name)
-    if not records:
-        return {"available": None, "message": f"I don't have an availability record for {name}."}
-    row = records[0]
-    absent = (row["status"] or "").lower() == "absent"
-    return {
-        "available": not absent, "instructor": row["instructor"],
-        "expected_return": row["expected_return"] if absent else None,
-        "message": faculty_service.availability_reply(db, name),
-    }
+# Temporarily disabled: instructor availability and absence API endpoints.
+# @router.post("/faculty/submit")
+# def submit_faculty(
+#         reason: str = Form(""), start_date: str = Form(""), expected_return: str = Form(""),
+#         user: CurrentUser = Depends(role_required("instructor")),
+#         db: Session = Depends(get_db)):
+#     form = {"reason": reason, "start_date": start_date, "expected_return": expected_return}
+#     row = faculty_service.create_faculty_report(db, user, form)
+#     return {
+#         "success": True,
+#         "message": "Your faculty report was submitted and is pending administrator review.",
+#         "id": row["display_id"], "instructor": row["instructor"], "status": row["review_status"],
+#         "availability_status": row["status"],
+#         "submitted_at": row["submitted_at"], "expected_return": row["expected_return"],
+#         "pdf_url": f"/api/pdf/faculty/{row['id']}",
+#     }
+#
+# @router.post("/faculty/available")
+# def mark_available(user: CurrentUser = Depends(role_required("instructor")),
+#                    db: Session = Depends(get_db)):
+#     changed = faculty_service.mark_available_for_email(db, user.email)
+#     return {"success": True, "changed": changed}
+#
+# @router.get("/faculty/check")
+# def check_faculty(name: str = "", user: CurrentUser = Depends(login_required),
+#                   db: Session = Depends(get_db)):
+#     """Kept from the original app. Reads the table, never asks the AI."""
+#     name = name.strip()
+#     if not name:
+#         raise HTTPException(400, "Instructor name is required.")
+#     records = faculty_service.find_current_records(db, name)
+#     if not records:
+#         return {"available": None, "message": f"I don't have an availability record for {name}."}
+#     row = records[0]
+#     absent = (row["status"] or "").lower() == "absent"
+#     return {
+#         "available": not absent, "instructor": row["instructor"],
+#         "expected_return": row["expected_return"] if absent else None,
+#         "message": faculty_service.availability_reply(db, name),
+#     }
 
 
 # ------------------------------------------- pages for students/instructors
@@ -505,10 +503,11 @@ def my_records(kind: str, user: CurrentUser = Depends(role_required("student", "
     }
 
 
-@router.get("/me/faculty")
-def my_faculty(user: CurrentUser = Depends(role_required("instructor")),
-               db: Session = Depends(get_db)):
-    return {"rows": faculty_service.records_for_email(db, user.email)}
+# Temporarily disabled: instructor's personal availability report list.
+# @router.get("/me/faculty")
+# def my_faculty(user: CurrentUser = Depends(role_required("instructor")),
+#                db: Session = Depends(get_db)):
+#     return {"rows": faculty_service.records_for_email(db, user.email)}
 
 
 @router.get("/announcements")
@@ -521,13 +520,14 @@ def active_announcements(user: CurrentUser = Depends(login_required),
 
 
 # ------------------------------------------------------------------ files
-def _owns_faculty_record(user, record):
-    if user.is_admin:
-        return True
-    if record["instructor_email"]:
-        return record["instructor_email"] == user.email.lower()
-    return faculty_service.normalize_text(record["instructor"]) == \
-        faculty_service.normalize_text(user.name)
+# Temporarily disabled: faculty-report ownership checks and PDF access.
+# def _owns_faculty_record(user, record):
+#     if user.is_admin:
+#         return True
+#     if record["instructor_email"]:
+#         return record["instructor_email"] == user.email.lower()
+#     return faculty_service.normalize_text(record["instructor"]) == \
+#         faculty_service.normalize_text(user.name)
 
 
 @router.get("/pdf/{kind}/{record_id}")
@@ -537,35 +537,36 @@ def pdf(kind: str, record_id: str, user: CurrentUser = Depends(login_required),
     if not record_id.isdigit():
         raise HTTPException(404, "That page was not found.")
     rid = int(record_id)
-    if kind == "faculty":
-        record = faculty_service.get_record(db, rid)
-        if record is None or not _owns_faculty_record(user, record):
-            raise HTTPException(404, "That page was not found.")
-        path = faculty_service.pdf_path(record["id"])
-        pdf_service.ensure_pdf("faculty", record, path)
-    else:
-        builders = {"concerns": concern_service.pdf_path,
-                    "reports": report_service.pdf_path,
-                    "feedback": feedback_service.pdf_path}
-        if kind not in builders:
-            raise HTTPException(404, "That page was not found.")
-        row = common.get_row(db, kind, rid)
-        if row is None or (not user.is_admin and row["user_id"] != user.id):
-            raise HTTPException(404, "That page was not found.")
-        if user.role == "admin" and kind in ("reports", "concerns") and (
-                row.get("workflow_review") != "Accepted"
-                or (row.get("assigned_admin_email") or "").lower() != user.email.lower()):
-            raise HTTPException(404, "That page was not found.")
-        if user.role == "admin" and kind == "feedback" and row.get("feedback_scope") != "campus":
-            raise HTTPException(404, "That page was not found.")
-        path = builders[kind](row["id"])
-        include_ai_estimate = bool(user.role == "super_admin" and kind == "reports" and row.get("source") == "photo")
-        if kind == "reports" and row.get("source") == "photo":
-            # Owner and admin PDFs are separate so admin-only planning estimates can never
-            # leak through a shared cached PDF path.
-            suffix = "_admin" if user.role == "super_admin" else "_assigned" if user.role == "admin" else "_user"
-            path = path.with_name(f"{path.stem}{suffix}{path.suffix}")
-        pdf_service.ensure_pdf(kind, row, path, include_ai_estimate=include_ai_estimate)
+    # Temporarily disabled: faculty PDF access. Keep the records and generated files.
+    # if kind == "faculty":
+    #     record = faculty_service.get_record(db, rid)
+    #     if record is None or not _owns_faculty_record(user, record):
+    #         raise HTTPException(404, "That page was not found.")
+    #     path = faculty_service.pdf_path(record["id"])
+    #     pdf_service.ensure_pdf("faculty", record, path)
+    # else:
+    builders = {"concerns": concern_service.pdf_path,
+                "reports": report_service.pdf_path,
+                "feedback": feedback_service.pdf_path}
+    if kind not in builders:
+        raise HTTPException(404, "That page was not found.")
+    row = common.get_row(db, kind, rid)
+    if row is None or (not user.is_admin and row["user_id"] != user.id):
+        raise HTTPException(404, "That page was not found.")
+    if user.role == "admin" and kind in ("reports", "concerns") and (
+            row.get("workflow_review") != "Accepted"
+            or (row.get("assigned_admin_email") or "").lower() != user.email.lower()):
+        raise HTTPException(404, "That page was not found.")
+    if user.role == "admin" and kind == "feedback" and row.get("feedback_scope") != "campus":
+        raise HTTPException(404, "That page was not found.")
+    path = builders[kind](row["id"])
+    include_ai_estimate = bool(user.role == "super_admin" and kind == "reports" and row.get("source") == "photo")
+    if kind == "reports" and row.get("source") == "photo":
+        # Owner and admin PDFs are separate so admin-only planning estimates can never
+        # leak through a shared cached PDF path.
+        suffix = "_admin" if user.role == "super_admin" else "_assigned" if user.role == "admin" else "_user"
+        path = path.with_name(f"{path.stem}{suffix}{path.suffix}")
+    pdf_service.ensure_pdf(kind, row, path, include_ai_estimate=include_ai_estimate)
     return FileResponse(path, media_type="application/pdf")
 
 

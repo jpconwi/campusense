@@ -7,7 +7,7 @@ export const PATHS = {
   report: "M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6",
   feedback: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
   reserve: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
-  faculty: "M3 9l9-5 9 5-9 5zM7 12v5c3 2 7 2 10 0v-5",
+  // Temporarily disabled: faculty: "M3 9l9-5 9 5-9 5zM7 12v5c3 2 7 2 10 0v-5",
   profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
   users: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M16 11a2.5 2.5 0 1 0 0-5M17 15a5 5 0 0 1 4 5",
   dashboard: "M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z",

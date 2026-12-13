@@ -36,7 +36,10 @@ def map_card(answer, map_url, embed_url, title="NEMSU Tandag Main Campus"):
 
 
 def form(kind, answer, prefill=None):
-    """kind: concern_form, report_form, feedback_form, reservation_form, faculty_form"""
+    """kind: concern_form, report_form, feedback_form, reservation_form.
+
+    faculty_form is temporarily disabled with the instructor-availability feature.
+    """
     result = {"type": kind, "answer": answer}
     if prefill:
         result["prefill"] = prefill

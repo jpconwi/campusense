@@ -13,7 +13,6 @@ from sqlalchemy import Date, cast, func, select, union_all
 from sqlalchemy.orm import Session
 
 from app.models import Concern, Report
-from app.services import faculty_service
 from app.services.common import MODELS, WORKFLOW_STATUSES
 
 STATUS_COLORS = {
@@ -131,13 +130,13 @@ def trend(db: Session, days=14):
             "legend": [{"name": n, "color": c} for _, n, c in SERIES]}
 
 
-# ---------------------------------------------------------- faculty table
-def faculty_status(db: Session):
-    counts = {}
-    for record in faculty_service.load_records(db):
-        status = (record.get("status") or "Unknown").strip() or "Unknown"
-        counts[status] = counts.get(status, 0) + 1
-    return donut("Faculty reports by status", sorted(counts.items(), key=lambda kv: -kv[1]))
+# Temporarily disabled: instructor availability is excluded from dashboard charts.
+# def faculty_status(db: Session):
+#     counts = {}
+#     for record in faculty_service.load_records(db):
+#         status = (record.get("status") or "Unknown").strip() or "Unknown"
+#         counts[status] = counts.get(status, 0) + 1
+#     return donut("Faculty reports by status", sorted(counts.items(), key=lambda kv: -kv[1]))
 
 
 # -------------------------------------------------------------- everything
@@ -146,7 +145,7 @@ def dashboard_charts(db: Session):
         "trend": trend(db),
         "concern_status": by_status(db, "concerns", WORKFLOW_STATUSES),
         "report_status": by_status(db, "reports", WORKFLOW_STATUSES),
-        "faculty_status": faculty_status(db),
+        # Temporarily disabled: "faculty_status": faculty_status(db),
         "concern_types": hbars(_counts(db, "concerns", "concern_type"), color="#17119e"),
         "report_types": hbars(_counts(db, "reports", "report_type"), color="#d99a00"),
         "locations": hbars(top_locations(db), color="#2a9d8f"),

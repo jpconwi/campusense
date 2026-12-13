@@ -93,23 +93,23 @@ TEXTS = {
     "greeting_student": (
         "Hi there! Great to see you 😊 I'm NEMSAI, your NEMSU Tandag Main Campus assistant. "
         "What can I help you with today? I can help with campus locations, rooms, facilities, "
-        "concerns, reports, feedback and instructor availability.",
+        "concerns, reports and campus feedback.",
         "Hi! Masaya akong makausap ka 😊 Ako si NEMSAI, ang assistant mo sa NEMSU Tandag Main "
         "Campus. Ano ang maitutulong ko sa iyo ngayon? Maaari akong tumulong sa mga lokasyon, "
-        "silid, pasilidad, concern, report, feedback at availability ng mga instructor.",
+        "silid, pasilidad, concern, report at feedback tungkol sa campus.",
         "Hi! Nalipay ko nga nakig-istorya ta 😊 Ako si NEMSAI, ang assistant nimo sa NEMSU Tandag "
         "Main Campus. Unsa akong ikatabang nimo karon? Makatabang ko sa mga lokasyon, kwarto, "
-        "pasilidad, concern, report, feedback ug availability sa mga instructor."),
+        "pasilidad, concern, report ug feedback mahitungod sa campus."),
     "greeting_instructor": (
         "Hi there! Great to see you 😊 I'm NEMSAI, your NEMSU Tandag Main Campus assistant. "
         "What can I help you with today? I can help with campus locations, rooms, facilities, "
-        "reservations, concerns, reports, feedback and faculty availability reports.",
+        "reservations, concerns, reports and campus feedback.",
         "Hi! Masaya akong makausap ka 😊 Ako si NEMSAI, ang assistant mo sa NEMSU Tandag Main "
         "Campus. Ano ang maitutulong ko sa iyo ngayon? Maaari akong tumulong sa mga lokasyon, "
-        "silid, pasilidad, reserbasyon, concern, report, feedback at faculty availability report.",
+        "silid, pasilidad, reserbasyon, concern, report at feedback tungkol sa campus.",
         "Hi! Nalipay ko nga nakig-istorya ta 😊 Ako si NEMSAI, ang assistant nimo sa NEMSU Tandag "
         "Main Campus. Unsa akong ikatabang nimo karon? Makatabang ko sa mga lokasyon, kwarto, "
-        "pasilidad, reserbasyon, concern, report, feedback ug faculty availability report."),
+        "pasilidad, reserbasyon, concern, report ug feedback mahitungod sa campus."),
     "greeting_admin": (
         "Hi there! Great to see you 😊 I'm NEMSAI, your NEMSU Tandag Main Campus assistant. "
         "What can I help you with today? I can find campus information or show pending concerns "
@@ -167,16 +167,16 @@ TEXTS = {
         "Sultihi ko unsay gusto nimong mahibaw-an nako ug akong hinumdoman samtang nag-istorya ta."),
     "about_system": (
         "This is NEMSAI, the NEMSU Tandag Main Campus assistant. It helps students, instructors "
-        "and admins find campus locations, rooms and facilities, check instructor availability, "
-        "report concerns and lost items, send feedback and (for instructors) request room "
+        "and admins find campus locations, rooms and facilities, report concerns and lost items, "
+        "send feedback and (for instructors) request room "
         "reservations.",
         "Ito ang NEMSAI, ang assistant ng NEMSU Tandag Main Campus. Tumutulong ito sa mga "
         "estudyante, instructor at admin na hanapin ang mga lokasyon, kwarto at pasilidad sa "
-        "campus, tingnan ang availability ng instructor, mag-report ng concern at nawalang gamit, "
+        "campus, mag-report ng concern at nawalang gamit, "
         "magpadala ng feedback at (para sa mga instructor) mag-request ng reserbasyon ng kwarto.",
         "Kini ang NEMSAI, ang assistant sa NEMSU Tandag Main Campus. Nagatabang kini sa mga "
         "estudyante, instructor ug admin nga makit-an ang mga lokasyon, kwarto ug pasilidad sa "
-        "campus, mahibaw-an ang availability sa instructor, mo-report ug concern ug nawala nga "
+        "campus, mo-report ug concern ug nawala nga "
         "gamit, mopadala ug feedback ug (alang sa mga instructor) mo-request ug reserbasyon sa "
         "kwarto."),
     "languages": (
@@ -192,14 +192,13 @@ TEXTS = {
         "Palihog kumpirmaha sa angay nga opisina sa NEMSU ang importanteng detalye."),
     "help_ask": (
         "Sure, I'm happy to help! What help do you need? You can ask about campus locations, "
-        "rooms, facilities and equipment, report a concern or a lost item, send feedback, or "
-        "check instructor availability.",
+        "rooms, facilities and equipment, report a concern or a lost item, or send campus feedback.",
         "Sige, masaya akong tumulong! Anong tulong ang kailangan mo? Pwede kang magtanong tungkol "
         "sa mga lokasyon sa campus, kwarto, pasilidad at kagamitan, mag-report ng concern o "
-        "nawalang gamit, magpadala ng feedback, o tingnan ang availability ng instructor.",
+        "nawalang gamit, o magpadala ng feedback tungkol sa campus.",
         "Sige, malipay ko nga motabang! Unsang tabang ang imong kinahanglan? Pwede kang mangutana "
         "mahitungod sa mga lokasyon sa campus, kwarto, pasilidad ug kagamitan, mo-report ug concern "
-        "o nawala nga gamit, mopadala ug feedback, o mo-check sa availability sa instructor."),
+        "o nawala nga gamit, o mopadala ug feedback mahitungod sa campus."),
     "emoji_only": (
         "Hi there! What can I help you with today?",
         "Hi! Ano ang maitutulong ko sa iyo ngayon?",

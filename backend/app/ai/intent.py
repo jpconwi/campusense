@@ -1,7 +1,7 @@
 """
 ai/intent.py - decides WHAT the user wants (rule based, no LLM).
 
-Faculty availability, forms, records and privacy are handled by code.
+Forms, records and privacy are handled by code. Instructor availability is temporarily disabled.
 Only normal campus questions are sent to the language model.
 """
 
