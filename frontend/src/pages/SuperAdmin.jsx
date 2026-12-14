@@ -18,6 +18,8 @@ export default function SuperAdmin() {
   const [exportEstimate, setExportEstimate] = useState(null);
   const [estimatingExport, setEstimatingExport] = useState(false);
   const [downloadingExport, setDownloadingExport] = useState(false);
+  const [activitySearch, setActivitySearch] = useState("");
+  const [showAllActivity, setShowAllActivity] = useState(false);
   const load = useCallback(async () => {
     setLoadError("");
     try {
@@ -159,6 +161,12 @@ export default function SuperAdmin() {
     }
     return provider.health === "healthy" ? ["Last request succeeded", "healthy"] : ["Configured · not checked yet", "muted"];
   };
+  const allActivity = Array.isArray(data.activity) ? data.activity : [];
+  const normalizedActivitySearch = activitySearch.trim().toLowerCase();
+  const filteredActivity = allActivity.filter((entry) => !normalizedActivitySearch || [
+    entry.created_at, entry.actor_email, entry.action, entry.target_email, entry.details,
+  ].some((value) => String(value || "").toLowerCase().includes(normalizedActivitySearch)));
+  const visibleActivity = showAllActivity ? filteredActivity : filteredActivity.slice(0, 10);
   return <div className="page">
     <h2 className="page-title">System Control</h2>
     <p className="page-intro">Manage privileged access, review system activity, and monitor campus-wide services.</p>
@@ -290,11 +298,22 @@ export default function SuperAdmin() {
     })}</div>
 
     <h3>Privileged activity</h3>
-    {data.activity.length ? <div className="table-wrap"><table className="data-table">
+    {allActivity.length ? <>
+      <div className="privileged-activity-controls">
+        <label htmlFor="privileged-activity-search">Search activity</label>
+        <input id="privileged-activity-search" type="search" placeholder="Search administrator, action, account, or details" value={activitySearch}
+          onChange={(event) => { setActivitySearch(event.target.value); setShowAllActivity(false); }} />
+        <span className="muted" aria-live="polite">{filteredActivity.length} of {allActivity.length} activities</span>
+      </div>
+      {filteredActivity.length ? <div className="table-wrap"><table className="data-table">
       <thead><tr><th>Time</th><th>Administrator</th><th>Action</th><th>Account</th><th>Details</th></tr></thead>
-      <tbody>{data.activity.map((entry) => <tr key={entry.id}><td>{entry.created_at}</td><td>{entry.actor_email}</td>
+      <tbody>{visibleActivity.map((entry) => <tr key={entry.id}><td>{entry.created_at}</td><td>{entry.actor_email}</td>
         <td>{entry.action.replaceAll("_", " ")}</td><td>{entry.target_email || "\u2014"}</td><td>{entry.details || "\u2014"}</td></tr>)}</tbody>
-    </table></div> : <p className="muted">No privileged changes have been recorded yet.</p>}
+      </table></div> : <p className="muted">No activities match “{activitySearch.trim()}”.</p>}
+      {filteredActivity.length > 10 && <button className="btn small ghost privileged-activity-more" type="button" onClick={() => setShowAllActivity((current) => !current)}>
+        {showAllActivity ? "Show less" : `See more (${filteredActivity.length - 10})`}
+      </button>}
+    </> : <p className="muted">No privileged changes have been recorded yet.</p>}
     <h3>Reservation reviews</h3>
     <p className="muted">Review status, assigned administrator, and decision notes for the latest submissions.</p>
     {data.review_audit?.length ? <div className="table-wrap"><table className="data-table">

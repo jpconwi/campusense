@@ -2716,3 +2716,7 @@ html[data-theme="dark"] .report-status-rejected { color: #ff9da3; }
 @media (max-width: 360px) {
   .stat-grid { grid-template-columns: 1fr; }
 }
+.privileged-activity-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.privileged-activity-controls label { font-weight: 600; }
+.privileged-activity-controls input { flex: 1 1 280px; max-width: 520px; min-width: 180px; }
+.privileged-activity-more { margin-top: 10px; }
