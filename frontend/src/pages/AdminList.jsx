@@ -509,11 +509,14 @@ function PhotoDetail({ row, apiKind, onChanged }) {
   const ai = row.ai || {};
   const [choice, setChoice] = useState(row.verification || "Unverified");
   const [note, setNote] = useState(row.verification_note || "");
+  const [savedVerdict, setSavedVerdict] = useState("");
+  const saveButton = useRef(null);
   async function save(e) {
     e.preventDefault();
     try {
       const r = await api(`/api/admin/${apiKind}/${row.id}/verify`, { method: "POST", json: { verification: choice, note } });
       setFlash({ text: r.message, kind: "info" });
+      setSavedVerdict(r.message || "Your verdict was saved.");
     } catch (err) { setFlash({ text: err.message, kind: "error" }); }
     onChanged();
   }
@@ -570,9 +573,12 @@ function PhotoDetail({ row, apiKind, onChanged }) {
               <option>Unverified</option><option>Confirmed</option><option>Not confirmed</option>
             </select>
             <textarea rows={2} maxLength={500} placeholder="Reason or onsite observations (optional)" aria-label="Reason for your verdict" value={note} onChange={(e) => setNote(e.target.value)} />
-            <button className="btn small" type="submit">Save verdict</button>
+            <button ref={saveButton} className="btn small" type="submit">Save verdict</button>
             {row.verified_by && <span className="muted">Last set by {row.verified_by}</span>}
           </form>}
+          {savedVerdict && <SaveSuccessModal title="Verdict saved"
+            titleId={`verdict-save-title-${row.id}`} message={savedVerdict}
+            returnFocusRef={saveButton} onClose={() => setSavedVerdict("")} />}
         </div>
       </div>
     </div>
