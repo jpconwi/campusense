@@ -263,6 +263,7 @@ def test_admin_can_verify_and_students_cannot_see_admin_notes(student, admin, vi
     assert row["verification"] == "Confirmed" and row["verified_by"] == "admin@nemsu.edu.ph"
 
     mine = student.get("/api/me/records/reports").json()["rows"][0]
+    assert mine["verification"] == "Confirmed"
     for hidden in ("ai_analysis", "verification_note", "verified_by", "sentiment"):
         assert hidden not in mine
     assert mine["status"] == "Pending"

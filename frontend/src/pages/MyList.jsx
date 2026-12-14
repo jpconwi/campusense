@@ -171,6 +171,8 @@ function UserReportDetails({ row, onClose }) {
           <div className="user-report-detail-grid">
             <div><span>Type</span><strong>{row.record_category || (isConcern ? "Concern" : "Problem")}</strong></div>
             <div><span>Status</span><strong><span className={`badge s-${slug(row.status)}`}>{row.status || "Pending"}</span></strong></div>
+            {row.verification && row.verification !== "Unverified" &&
+              <div><span>Administrator verdict</span><strong><span className={`badge ver-${slug(row.verification)}`}>{row.verification}</span></strong></div>}
             <div><span>Submitted</span><strong>{row.created_at || "Not available"}</strong></div>
             {row.record_kind && <div><span>Assigned admin</span><strong>{row.assigned_admin || "Not assigned yet"}</strong></div>}
             <div><span>Location</span><strong>{row.location || "Not provided"}</strong></div>
@@ -333,6 +335,8 @@ export default function MyList({ kind, hideForm = false }) {
                 <WorkflowProgress row={r} />
                 <footer className="user-report-card-foot">
                   <span>{r.created_at || ""}</span>
+                  {r.verification && r.verification !== "Unverified" &&
+                    <span className={`badge ver-${slug(r.verification)}`}>Verdict: {r.verification}</span>}
                   <button className="btn small ghost" type="button" onClick={() => setSelectedRecord(r)}>View details</button>
                 </footer>
               </article>

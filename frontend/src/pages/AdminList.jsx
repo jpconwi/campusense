@@ -576,6 +576,13 @@ function PhotoDetail({ row, apiKind, onChanged }) {
             <button ref={saveButton} className="btn small" type="submit">Save verdict</button>
             {row.verified_by && <span className="muted">Last set by {row.verified_by}</span>}
           </form>}
+          {user?.role === "super_admin" && row.verification && row.verification !== "Unverified" &&
+            <section className="verify-summary">
+              <h4>Administrator verdict</h4>
+              <span className={`badge ver-${slug(row.verification)}`}>{row.verification}</span>
+              {row.verification_note && <p>{row.verification_note}</p>}
+              {row.verified_by && <small className="muted">Set by {row.verified_by}</small>}
+            </section>}
           {savedVerdict && <SaveSuccessModal title="Verdict saved"
             titleId={`verdict-save-title-${row.id}`} message={savedVerdict}
             returnFocusRef={saveButton} onClose={() => setSavedVerdict("")} />}

@@ -615,6 +615,9 @@ tr.detail-row > td { background: var(--paper); }
 .severity-high { background: #ffe2e2; color: #9f2020; }
 .severity-unclear { background: #ececf3; color: #55556b; }
 .verify-form { position: static; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; margin: 16px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); background: transparent; }
+.verify-summary { display: grid; justify-items: start; gap: 7px; margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.verify-summary h4 { margin: 0; color: var(--blue-deep); font-size: .92rem; }
+.verify-summary p { margin: 0; line-height: 1.45; }
 .verify-form label { grid-column: 1 / -1; color: var(--blue-deep); font-weight: 700; font-size: .9rem; }
 .verify-form select, .verify-form textarea { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); padding: 8px 10px; font: inherit; }
 .verify-form textarea { grid-column: 1 / -1; resize: vertical; }
