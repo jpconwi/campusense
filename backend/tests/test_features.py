@@ -274,6 +274,14 @@ def test_admin_chat_reads_real_records(student, student2, admin, prompts):
     assert prompts == []                                                     # never the LLM
 
 
+def test_admin_chat_help_for_report_management(admin, prompts):
+    answer = admin.ask("Help me manage reports.")["answer"]
+    assert "Admin Dashboard → Manage Reports" in answer
+    assert "Pending" in answer and "Resolved" in answer
+    assert "Show pending reports" in answer
+    assert prompts == []
+
+
 def test_user_management(student, admin, client, db, monkeypatch):
     monkeypatch.setattr(config, "super_admin_emails", lambda: {"admin@nemsu.edu.ph"})
     users = admin.get("/api/admin/users").json()["rows"]

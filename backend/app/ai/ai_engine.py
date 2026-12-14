@@ -148,6 +148,29 @@ def _is_admin_support_question(question):
     )
 
 
+def _admin_report_management_reply(question, role):
+    """Give admins deterministic, actionable report-management guidance."""
+    if role not in ("admin", "super_admin"):
+        return None
+    q = normalize(question)
+    report_terms = ("report", "reports", "concern", "concerns")
+    management_terms = ("manage", "management", "help me", "how do i", "how to")
+    if not intents.has(q, *report_terms) or not intents.has(q, *management_terms):
+        return None
+    if intents.has(q, "show", "list", "view", "display", "see"):
+        return None
+    return response.message(
+        "I can help you manage reports. Open **Admin Dashboard → Manage Reports**. "
+        "Use the **Pending** filter for new items, review the report details, then update its "
+        "workflow status and add an administrator note when needed. Assigned work can be "
+        "completed from **Reports to Finish**; mark it **Resolved** only after the required "
+        "resolution photo and checks are complete.\n\n"
+        "For concerns, use the same Manage Reports page and choose the **Concern** type. "
+        "Ask me **“Show pending reports”** or **“Show pending concerns”** to see the current "
+        "database entries."
+    )
+
+
 def _has_explicit_campus_context(question, conversation=None):
     """Use explicit campus terms or a clear reference to a recent campus answer."""
     q = normalize(question)
@@ -1026,6 +1049,9 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         return rejection_reason
 
     role = user.role if user else "student"
+    report_management = _admin_report_management_reply(question, role)
+    if report_management:
+        return report_management
     found = _room_followup_request(db, question, conversation) or intents.detect(db, question, role)
     name = found["intent"]
     admin_support = role in ("admin", "super_admin") and _is_admin_support_question(question)
