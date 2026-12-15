@@ -196,19 +196,10 @@ function AccountDetail({ row, isSuperAdmin, onChanged }) {
             <FilePreview title="ID back" available={row.has_id_back_document} url={apiUrl(`${base}/verification-document/id-back`)} onOpen={setLightbox} />
           </>}
           {hasCorRegistration && <FilePreview title="COR" available={row.has_cor_document || row.has_verification_document} url={apiUrl(`${base}${row.has_cor_document ? "/verification-document/cor" : "/verification-document"}`)} onOpen={setLightbox} />}
-          <FilePreview title="Selfie" available={row.has_face_image} url={apiUrl(`${base}/face-image`)} onOpen={setLightbox} />
+          {/* Private selfie preview intentionally disabled; retain for possible policy changes:
+          {row.has_face_image && <FilePreview title="Selfie" available={row.has_face_image} url={apiUrl(`${base}/face-image`)} onOpen={setLightbox} />}
+          */}
         </div>
-        {row.has_face_image && <div className="account-selfie-review">
-          <div><b>Selfie review: {row.face_review_status || "Pending"}</b><span>AI pose detection does not verify identity.</span></div>
-          <div className="account-selfie-actions">
-            <button className="btn small success" type="button" disabled={Boolean(busy) || !canCheck
-              || ["Verified", "Not required"].includes(row.face_review_status)}
-              onClick={() => setConfirm("face-verified")}>
-              {busy === "face-verified" ? <><span className="spinner" aria-hidden="true" /> Saving…</> : "Mark Verified"}</button>
-            <button className="btn small outline-danger" type="button" disabled={Boolean(busy) || !canCheck || row.approval_status === "Approved"} onClick={() => run("face-review", { status: "Rejected" }, "face-rejected")}>
-              {busy === "face-rejected" ? <><span className="spinner" aria-hidden="true" /> Saving…</> : "Mark Rejected"}</button>
-          </div>
-        </div>}
       </section>
 
       <section className="account-panel-section account-note-section">

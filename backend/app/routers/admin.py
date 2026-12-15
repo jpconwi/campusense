@@ -805,15 +805,16 @@ def user_id_back_document(user_id: int, _me: CurrentUser = Depends(admin_require
                              "Cache-Control": "no-store"})
 
 
-@router.get("/users/{user_id}/face-image")
-def user_face_image(user_id: int, _me: CurrentUser = Depends(admin_required), db: Session = Depends(get_db)):
-    row = user_service.get_user(db, user_id)
-    if row is None or (not row.face_image and not row.face_image_storage_key) or not row.face_image_content_type:
-        raise HTTPException(404, "Selfie not found.")
-    filename = row.face_image_filename or "applicant-selfie.jpg"
-    return Response(_registration_file_bytes(row, "face_image", "face_image_storage_key"), media_type=row.face_image_content_type,
-                    headers={"Content-Disposition": f'inline; filename="{filename}"',
-                             "Cache-Control": "no-store"})
+# Applicant selfies are private biometric data. Keep the old endpoint commented
+# out so it can be restored intentionally if the privacy policy changes.
+# @router.get("/users/{user_id}/face-image")
+# def user_face_image(user_id: int, _me: CurrentUser = Depends(admin_required), db: Session = Depends(get_db)):
+#     row = user_service.get_user(db, user_id)
+#     if row is None or (not row.face_image and not row.face_image_storage_key) or not row.face_image_content_type:
+#         raise HTTPException(404, "Selfie not found.")
+#     filename = row.face_image_filename or "applicant-selfie.jpg"
+#     return Response(_registration_file_bytes(row, "face_image", "face_image_storage_key"), media_type=row.face_image_content_type,
+#                     headers={"Content-Disposition": f'inline; filename="{filename}"', "Cache-Control": "no-store"})
 
 
 @router.get("/users/{user_id}/face-scan-pdf")
