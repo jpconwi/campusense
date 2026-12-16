@@ -50,6 +50,8 @@ Use the conversation (if any) to understand references and short follow-ups. Res
 named campus; never replace Bislig or Cantilan with Tandag. Treat reactions, corrections, and
 complaints about the chatbot as conversational feedback, not as new requests to file a campus
 report. Do not turn "I have a concern" alone into a form request; ask what the user means.
+Understand personal Bisaya statements as casual conversation when their meaning is clear. For
+example, "na ako'y konsensya" means "I have a conscience" and is small talk, not unclear speech.
 Classify the current message by what it asks now. A prior mention of NEMSU or campus information
 does not make a personal question or casual chat a campus request. Questions like "do you know me?"
 are small talk, not questions about NEMSU officials, campuses, or university facts.

@@ -24,6 +24,7 @@ BISAYA = {
     "day", "ayaw", "makig", "amigo", "makiamigo", "mag-amigo", "kauban", "higala", "wa", "mi", "nato", "ato", "ila", "ilang", "niya", "siya", "sila", "mga",
     "kahibalo", "kahibaw", "kabalo", "kabuok", "daghan", "gamay", "duol", "dool", "layo",
     "unsaon", "ngadto", "ari", "anha", "unya", "dayon", "gani", "ba", "nakit-an",
+    "koy", "konsensya", "konsensiya",
 }
 # Surigaonon vocabulary supplied for speech and language recognition. Keep the
 # variants together so the transcript prompt and language detector use the same list.
@@ -79,6 +80,7 @@ def normalize_speech(text):
     """Repair a few high-confidence Cebuano phrases commonly mangled by speech recognition."""
     text = str(text or "")
     fixes = (
+        (r"\b(?:na|naa)\s+ako['’]?y\s+konsens(?:ya|iya)\b", "naa koy konsensya"),
         (r"\bkinsai\b", "kinsay"),
         (r"\bkinsay\s+creator\s+n[e]mo\b", "Kinsay creator nimo"),
         (r"\btaga\s+hainkaw\b", "Taga-hain ka"),

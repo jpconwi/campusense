@@ -154,10 +154,15 @@ def _is_admin_support_question(question):
 def _is_platform_user_count_question(question):
     """Detect platform-wide user totals so they can be answered from the database."""
     q = normalize(question)
+    asks_about_users = bool(re.search(r"\busers?\b|\baccounts?\b|\bmembers?\b", q))
     asks_for_count = bool(re.search(
         r"\bhow many\b|\bnumber of\b|\btotal\b|\bcount\b|\bcurrently have\b", q))
-    asks_about_users = bool(re.search(r"\busers?\b|\baccounts?\b|\bmembers?\b", q))
-    return asks_for_count and asks_about_users
+    asks_about_review_count = (
+        asks_about_users
+        and intents.has(q, "checked", "unreviewed", "flagged", "pending")
+        and (bool(re.search(r"\b\d+\b", q)) or intents.has(q, "only", "see", "show", "but"))
+    )
+    return asks_about_users and (asks_for_count or asks_about_review_count)
 
 
 def _admin_report_management_reply(question, role):
@@ -755,9 +760,35 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         return response.message(texts.en("emoji_only"))
     normalized = normalize(question)
     role = user.role if user else "student"
+    if lang == "ceb" and normalized in ("naa koy konsensya", "naa koy konsensiya"):
+        return response.message(
+            "Kasabot ko. Naa bay nahitabo nga nakapabug-at sa imong konsensya?"
+        )
     if _is_platform_user_count_question(normalized):
         if role not in ("admin", "super_admin"):
             return response.message("Platform-wide user counts are available to administrators only.")
+        if intents.has(normalized, "checked", "unreviewed", "flagged", "pending"):
+            grouped = db.execute(
+                select(User.review_status, func.count(User.id))
+                .where(User.deleted_at.is_(None))
+                .group_by(User.review_status)
+            ).all()
+            by_review_status = {
+                (status or "Not set"): count for status, count in grouped
+            }
+            total = sum(by_review_status.values())
+            checked = by_review_status.get("Checked", 0)
+            other_counts = [f"{count} {status}" for status, count in by_review_status.items()
+                            if status != "Checked" and count]
+            remaining = ("; the remaining accounts are " + ", ".join(other_counts)
+                         if other_counts else "; all accounts are checked")
+            return _data(
+                f"System Control counts all {total} non-deleted user accounts. The Accounts "
+                f"review's Checked filter shows {checked} accounts with review status Checked"
+                f"{remaining}. Pending, unreviewed, inactive, and flagged accounts can still be "
+                "included in the total unless they were deleted. Source: System Control and "
+                "Accounts review."
+            )
         total = db.scalar(select(func.count(User.id)).where(User.deleted_at.is_(None))) or 0
         return _data(
             f"There are {total} registered user accounts in NEMSAI, excluding deleted accounts. "
