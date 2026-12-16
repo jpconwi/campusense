@@ -1384,7 +1384,8 @@ button:focus-visible, a:focus-visible { outline-color: #6b9bc3; }
 .report-manage-title > strong { color: var(--blue-deep); }
 .report-manage-title > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .report-manage-issue { grid-column: 1 / -1; display: grid; gap: 3px; min-width: 0; margin-top: 3px; padding: 9px 11px;
-                       border-left: 3px solid var(--blue); border-radius: 0 8px 8px 0; background: var(--paper); }
+                       border-left: 3px solid var(--blue); border-radius: 0 8px 8px 0; background: var(--blue-soft); }
+.report-manage-card.is-urgent .report-manage-issue { border-left-color: var(--error); background: #fff3f3; }
 .report-manage-issue > small { color: var(--muted); font-size: .68rem; font-weight: 750; letter-spacing: .045em; text-transform: uppercase; }
 .report-manage-issue > strong { display: -webkit-box; overflow: hidden; color: var(--ink); font-size: .94rem; font-weight: 600; line-height: 1.4;
                                overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -2645,6 +2646,8 @@ html[data-theme="dark"] .report-status-progress,
 html[data-theme="dark"] .report-manage-card > .report-status-progress {
   background: #172438; border-color: #34455c;
 }
+html[data-theme="dark"] .report-manage-issue { background: #1b2c43; }
+html[data-theme="dark"] .report-manage-card.is-urgent .report-manage-issue { background: #382228; }
 html[data-theme="dark"] .report-status-node { background: #1b293d; border-color: #485c76; color: #c6d5e9; }
 html[data-theme="dark"] .report-status-progress li.complete { color: #8fddb7; }
 html[data-theme="dark"] .report-status-progress li.current { color: #c6dcff; }
