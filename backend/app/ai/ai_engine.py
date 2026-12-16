@@ -13,10 +13,13 @@ import difflib
 import re
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy import func, select
+
 from app.ai import intent as intents, preprocessing
 from app.ai import language, response, style, texts, understand
 from app.ai.context import build_system_prompt, build_user_context
 from app.model.systemAi import ask_model
+from app.models import User
 from app.prompts.locationPrompt import (CAMPUS_EMBED_URL, CAMPUS_LOCATION_TEXT,
                                         CAMPUS_MAP_URL, other_campus_map)
 from app.services import (announcement_service, campus_service, common,
@@ -146,6 +149,15 @@ def _is_admin_support_question(question):
         "account review", "user account", "user support", "permission settings", "platform issue",
         "dashboard issue", "error message", "login issue", "sign in", "log in", "account access",
     )
+
+
+def _is_platform_user_count_question(question):
+    """Detect platform-wide user totals so they can be answered from the database."""
+    q = normalize(question)
+    asks_for_count = bool(re.search(
+        r"\bhow many\b|\bnumber of\b|\btotal\b|\bcount\b|\bcurrently have\b", q))
+    asks_about_users = bool(re.search(r"\busers?\b|\baccounts?\b|\bmembers?\b", q))
+    return asks_for_count and asks_about_users
 
 
 def _admin_report_management_reply(question, role):
@@ -743,6 +755,14 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         return response.message(texts.en("emoji_only"))
     normalized = normalize(question)
     role = user.role if user else "student"
+    if _is_platform_user_count_question(normalized):
+        if role not in ("admin", "super_admin"):
+            return response.message("Platform-wide user counts are available to administrators only.")
+        total = db.scalar(select(func.count(User.id)).where(User.deleted_at.is_(None))) or 0
+        return _data(
+            f"There are {total} registered user accounts in NEMSAI, excluding deleted accounts. "
+            "Source: Admin Dashboard, Total users."
+        )
     if (intents.has(normalized, "restroom", "restrooms", "comfort room", "comfort rooms", "cr", "toilet")
             and re.search(r"\b(?:is|are)\b", normalized)
             and re.search(r"\broom\??$", normalized)):
