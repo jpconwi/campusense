@@ -1383,7 +1383,11 @@ button:focus-visible, a:focus-visible { outline-color: #6b9bc3; }
 .report-manage-title { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); align-items: center; gap: 6px 10px; min-width: 0; }
 .report-manage-title > strong { color: var(--blue-deep); }
 .report-manage-title > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.report-manage-title > small { grid-column: 1 / -1; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.report-manage-issue { grid-column: 1 / -1; display: grid; gap: 3px; min-width: 0; margin-top: 3px; padding: 9px 11px;
+                       border-left: 3px solid var(--blue); border-radius: 0 8px 8px 0; background: var(--paper); }
+.report-manage-issue > small { color: var(--muted); font-size: .68rem; font-weight: 750; letter-spacing: .045em; text-transform: uppercase; }
+.report-manage-issue > strong { display: -webkit-box; overflow: hidden; color: var(--ink); font-size: .94rem; font-weight: 600; line-height: 1.4;
+                               overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .report-manage-status { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
 .report-manage-status > .ico { color: var(--blue-deep); transition: transform .15s ease; }
 .report-manage-summary:hover .ico { transform: translateX(2px); }
@@ -1610,7 +1614,8 @@ button:focus-visible, a:focus-visible { outline-color: #6b9bc3; }
   .report-manage-title { flex: 1 1 auto; }
   .report-manage-title { grid-template-columns: max-content max-content; gap: 5px 7px; }
   .report-manage-title > b { grid-column: 1 / -1; white-space: normal; }
-  .report-manage-title > small { white-space: normal; }
+  .report-manage-issue { padding: 8px 9px; }
+  .report-manage-issue > strong { font-size: .9rem; }
   .report-manage-status { flex-direction: column; align-items: flex-end; gap: 5px; }
   .report-manage-status > .ico { display: none; }
   .report-manage-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 12px 12px; }
@@ -2664,7 +2669,8 @@ html[data-theme="dark"] .report-status-rejected { color: #ff9da3; }
   .report-manage-summary { gap: 7px; padding: 10px 8px; }
   .report-manage-title { min-width: 0; }
   .report-manage-title > b { font-size: .88rem; }
-  .report-manage-title > small { font-size: .78rem; line-height: 1.35; }
+  .report-manage-issue > small { font-size: .64rem; }
+  .report-manage-issue > strong { font-size: .86rem; line-height: 1.35; }
   .report-manage-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: .8rem; }
   .report-manage-meta > span { min-width: 0; overflow-wrap: anywhere; }
   .report-manage-meta b { font-size: .65rem; }

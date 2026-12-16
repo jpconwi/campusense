@@ -828,12 +828,17 @@ export default function AdminList({ kind }) {
               const rowKey = `${apiKind}-${r.id}`;
               const reference = `${isConcern ? "NEMSAI-C-" : "NEMSAI-"}${String(r.id).padStart(4, "0")}`;
               return <article key={rowKey} className={`report-manage-card${r.urgent ? " is-urgent" : ""}`}>
-                <button type="button" className="report-manage-summary" aria-label={`Open details for ${reference}`} onClick={() => setOpen(rowKey)}>
+                <button type="button" className="report-manage-summary"
+                        aria-label={`Open details for ${reference}: ${shortText(r.description, 220) || "No description provided."}`}
+                        onClick={() => setOpen(rowKey)}>
                   <span className="report-manage-title">
                     <strong>{reference}</strong>
                     <span className={`badge record-kind-badge ${isConcern ? "record-kind-concern" : "record-kind-problem"}`}>{isConcern ? "Concern" : "Problem"}</span>
                     <b>{r.concern_type || r.report_type || (isConcern ? "Campus concern" : "Campus report")}</b>
-                    <small>{shortText(r.description) || "No description provided."}</small>
+                    <span className="report-manage-issue">
+                      <small>What happened</small>
+                      <strong>{shortText(r.description, 220) || "No description provided."}</strong>
+                    </span>
                   </span>
                   <span className="report-manage-status">
                     <span className={`badge priority-${slug(r.priority || "Medium")}`}>{r.priority || "Medium"}</span>
