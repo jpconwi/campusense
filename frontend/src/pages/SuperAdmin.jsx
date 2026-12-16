@@ -131,19 +131,23 @@ export default function SuperAdmin() {
   const storage = data.storage || {};
   const capacityCard = (title, used, limit, available, note) => {
     const hasCapacity = available && Number.isFinite(used) && Number.isFinite(limit) && limit > 0;
-    const percent = hasCapacity ? Math.min(100, Math.round(used * 100 / limit)) : 0;
+    const exactPercent = hasCapacity ? Math.min(100, Math.max(0, used * 100 / limit)) : 0;
+    const percentLabel = exactPercent > 0 && exactPercent < 1
+      ? "<1%" : `${Math.round(exactPercent)}%`;
+    const ringPercent = exactPercent > 0 && exactPercent < 1 ? 1 : exactPercent;
+    const percent = Math.round(exactPercent);
     const state = !hasCapacity ? "unknown" : percent >= 100 ? "full" : percent >= 80 ? "near" : "ok";
     const color = { full: "#dc2626", near: "#f28c28", ok: "#16a34a", unknown: "#aab2bd" }[state];
     const circumference = 2 * Math.PI * 45;
     return <article className="capacity-card" key={title}>
       <strong>{title}</strong>
-      <div className={`capacity-ring ${state}`} role="img" aria-label={hasCapacity ? `${title}: ${percent}% used` : `${title}: capacity unavailable`}>
+      <div className={`capacity-ring ${state}`} role="img" aria-label={hasCapacity ? `${title}: ${percentLabel} used` : `${title}: capacity unavailable`}>
         <svg viewBox="0 0 100 100" aria-hidden="true">
           <circle className="capacity-ring-track" cx="50" cy="50" r="45" />
           <circle className="capacity-ring-value" cx="50" cy="50" r="45"
-            style={{ stroke: color, strokeDasharray: `${circumference * percent / 100} ${circumference}` }} />
+            style={{ stroke: color, strokeDasharray: `${circumference * ringPercent / 100} ${circumference}` }} />
         </svg>
-        <span>{hasCapacity ? `${percent}%` : "—"}</span>
+        <span>{hasCapacity ? percentLabel : "—"}</span>
       </div>
       <b>{available ? `${formatBytes(used)} used${limit ? ` of ${formatBytes(limit)}` : ""}` : "Usage unavailable"}</b>
       <small>{note || (state === "unknown" ? "Capacity limit is not configured." : state === "full" ? "Full" : state === "near" ? "Almost full" : "Available")}</small>
