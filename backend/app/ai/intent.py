@@ -550,7 +550,8 @@ GREETING_FILLER = {"po", "opo", "haha", "hahaha", "hehe", "lol", "pls", "please"
 # a short follow-up such as "asa dapit na?" / "where is it?" (no place named in it)
 _FOLLOWUP_FILLER = {"asa", "dapit", "na", "ba", "diin", "nasaan", "saan", "where", "is", "it", "that",
                     "there", "exactly", "located", "ang", "po", "pa", "kini", "kana", "kadto",
-                    "location", "unsa", "ni", "ha", "gyud", "man", "daw", "ang", "naa", "dapita", "yan"}
+                    "location", "unsa", "ni", "ha", "gyud", "man", "daw", "ang", "naa", "dapita", "yan",
+                    "agihon", "agi", "agian"}
 _ASKS_WHERE = ["asa", "where", "nasaan", "saan", "diin", "location", "located", "locate",
                "find", "map", "directions"]
 

@@ -967,7 +967,11 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
                               user.role if user else "student")
     if earlier and intents.is_location_followup(normalize(question)):
         for old in earlier:
-            if intents.asks_location(normalize(old)):
+            old_normalized = normalize(old)
+            # A previous bare place name such as “CBM building?” may already
+            # have opened a map card even though it has no explicit “where” word.
+            if (intents.asks_location(old_normalized)
+                    or place_service.find_place(old_normalized)):
                 return _answer(db, old, user, None, lang, conversation=conversation)
 
     # A known academic program in "how about Computer Science?" is a request to learn
