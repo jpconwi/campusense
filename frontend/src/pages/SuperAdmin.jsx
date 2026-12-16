@@ -145,7 +145,8 @@ export default function SuperAdmin() {
         <svg viewBox="0 0 100 100" aria-hidden="true">
           <circle className="capacity-ring-track" cx="50" cy="50" r="45" />
           <circle className="capacity-ring-value" cx="50" cy="50" r="45"
-            style={{ stroke: color, strokeDasharray: `${circumference * ringPercent / 100} ${circumference}` }} />
+            style={{ stroke: color, strokeLinecap: exactPercent < 1 ? "butt" : "round",
+              strokeDasharray: `${circumference * ringPercent / 100} ${circumference}` }} />
         </svg>
         <span>{hasCapacity ? percentLabel : "—"}</span>
       </div>
