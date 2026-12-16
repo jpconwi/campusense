@@ -350,14 +350,17 @@ def _room_followup_request(db, question, conversation):
                          or intents.has(previous_ai, "room records", "recorded rooms only"))
         return {"intent": "rooms_list", "words": context_building.split(),
                 "count": count_context, "available": asks_availability}
-    scope_fillers = {"in", "at", "and", "the", "only", "just", "what", "about", "how",
+    scope_fillers = {"in", "at", "sa", "and", "the", "only", "just", "what", "about", "how",
                      "for", "is", "many", "total", "count", "number", "rooms", "room",
                      "i", "mean", "department", "departments", "are", "there", "any", "do",
                      "does", "have", "available", "availability", "vacant", "free", "open",
                      "unoccupied", "currently", "now"}
     if scope_alias:
         scope_fillers.update(normalize(scope_alias).split())
+    recent_room_listing = intents.has(
+        previous_ai, "room record", "recorded rooms only", "available rooms", "rooms in", "rooms:")
     if (scope and len(q.split()) <= 8 and not intents.asks_location(q)
+            and (recent_room_listing or intents.has(previous_user, "room", "rooms", "classroom"))
             and all(token in scope_fillers for token in q.split())):
         scope_word = {"COL": "law", "GS": "graduate"}.get(scope, scope.lower())
         count_context = (
@@ -393,8 +396,6 @@ def _room_followup_request(db, question, conversation):
         or (intents.has(previous_ai, *availability_terms)
             and intents.has(previous_ai, *room_terms))
     )
-    recent_room_listing = intents.has(
-        previous_ai, "room record", "recorded rooms only", "available rooms", "rooms in", "rooms:")
     if asks_for_name and conversation_scope and (recent_room_listing or recent_availability_context):
         return {
             "intent": "rooms_list",
