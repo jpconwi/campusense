@@ -132,8 +132,6 @@ export default function SuperAdmin() {
   const capacityCard = (title, used, limit, available, note) => {
     const hasCapacity = available && Number.isFinite(used) && Number.isFinite(limit) && limit > 0;
     const exactPercent = hasCapacity ? Math.min(100, Math.max(0, used * 100 / limit)) : 0;
-    const percentLabel = exactPercent > 0 && exactPercent < 1
-      ? "Under 1%" : `${Math.round(exactPercent)}%`;
     const ringPercent = exactPercent > 0 && exactPercent < 1 ? 1 : exactPercent;
     const percent = Math.round(exactPercent);
     const state = !hasCapacity ? "unknown" : percent >= 100 ? "full" : percent >= 80 ? "near" : "ok";
@@ -141,18 +139,23 @@ export default function SuperAdmin() {
     const circumference = 2 * Math.PI * 45;
     return <article className="capacity-card" key={title}>
       <strong>{title}</strong>
-      <div className={`capacity-ring ${state}`} role="img" aria-label={hasCapacity ? `${title}: ${percentLabel} used` : `${title}: capacity unavailable`}>
+      <div className={`capacity-ring ${state}`} role="img"
+        aria-label={hasCapacity
+          ? `${title}: ${formatBytes(used)} used of ${formatBytes(limit)}`
+          : `${title}: capacity unavailable`}>
         <svg viewBox="0 0 100 100" aria-hidden="true">
           <circle className="capacity-ring-track" cx="50" cy="50" r="45" />
           <circle className="capacity-ring-value" cx="50" cy="50" r="45"
             style={{ stroke: color, strokeLinecap: exactPercent < 1 ? "butt" : "round",
               strokeDasharray: `${circumference * ringPercent / 100} ${circumference}` }} />
         </svg>
-        <span className={exactPercent > 0 && exactPercent < 1 ? "is-compact" : ""}>
-          {hasCapacity ? percentLabel : "—"}
-        </span>
+        {hasCapacity
+          ? <span className="capacity-ring-ratio"><b>{formatBytes(used)}</b><small>/ {formatBytes(limit)}</small></span>
+          : <span>—</span>}
       </div>
-      <b>{available ? `${formatBytes(used)} used${limit ? ` of ${formatBytes(limit)}` : ""}` : "Usage unavailable"}</b>
+      {!hasCapacity && <b>{available && Number.isFinite(used)
+        ? `${formatBytes(used)} used; capacity limit unavailable`
+        : "Usage unavailable"}</b>}
       <small>{note || (state === "unknown" ? "Capacity limit is not configured." : state === "full" ? "Full" : state === "near" ? "Almost full" : "Available")}</small>
     </article>;
   };
