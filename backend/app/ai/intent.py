@@ -257,7 +257,9 @@ def rooms_request(q, original):
     count = has(q, "how many", "pila", "kabuok", "ka daghan", "count", "number", "total")
     if not count and not has(q, "available", "availability", "vacant", "free", "list", "show", "what",
                              "which", "all", "any", "open", "unoccupied", "rooms"):
-        return None
+        # Common Filipino/Cebuano wording: “ano yung mga room na meron sa CITE?”
+        if not (has(q, "ano", "unsay", "unsa") and has(q, "mga", "meron", "naa", "naay")):
+            return None
     return {"words": q.split(),
             "count": count,
             "category": "restroom" if is_restroom else None,
