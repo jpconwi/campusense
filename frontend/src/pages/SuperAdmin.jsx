@@ -133,7 +133,7 @@ export default function SuperAdmin() {
     const hasCapacity = available && Number.isFinite(used) && Number.isFinite(limit) && limit > 0;
     const exactPercent = hasCapacity ? Math.min(100, Math.max(0, used * 100 / limit)) : 0;
     const percentLabel = exactPercent > 0 && exactPercent < 1
-      ? "<1%" : `${Math.round(exactPercent)}%`;
+      ? "Under 1%" : `${Math.round(exactPercent)}%`;
     const ringPercent = exactPercent > 0 && exactPercent < 1 ? 1 : exactPercent;
     const percent = Math.round(exactPercent);
     const state = !hasCapacity ? "unknown" : percent >= 100 ? "full" : percent >= 80 ? "near" : "ok";
