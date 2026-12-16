@@ -1379,6 +1379,13 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         info = campus_service.lookup(db, question)    # keep the written description too
         if info and "http" not in info:
             text = info
+        if found["place"] == "cbm" and lang == "ceb":
+            # Keep this common map reply in natural Cebuano instead of sending the
+            # English campus record through automatic word-for-word translation.
+            text = ("Duol ang CBM (College of Business and Management) sa 1st Gate, "
+                    "ug dili ra kaayo layo sa 2nd Gate. "
+                    "Usa sa mga programa niini mao ang Hospitality Management. Mao ni ang mapa:")
+            return response.map_card(text, url, embed, title=title)
         return _english(response.map_card(text, url, embed, title=title))
 
     if name == "place_ask":                     # "gate" / "canteen" -> which one?

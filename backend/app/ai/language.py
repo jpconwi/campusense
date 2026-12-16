@@ -164,6 +164,10 @@ FROM_ENGLISH = ("Translate the following chat reply into natural {language}, mat
                 "Tagalog or use stiff/formal wording. Keep official names, job titles, and technical "
                 "terms in English when that is clearer than a forced translation. Do not add greetings, "
                 "offers, explanations, or facts that are not in the original reply. "
+                "Preserve the exact meaning and polarity: never turn 'near' into 'not at', or add/remove "
+                "a negation. Prefer natural Cebuano sentence order over English word order. For example, "
+                "'The building is near the gate' can be 'Duol ang building sa gate'; 'There is a room' "
+                "can be 'Naa'y room.' Keep the wording conversational and clear to a Cebuano speaker. "
                 "room codes, acronyms, numbers, line breaks, URLs and markdown links exactly as they are. "
                 "Output ONLY the translation.")
 MAX_TRANSLATE = 4000

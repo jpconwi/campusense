@@ -29,6 +29,11 @@ salamat = thank you                eskwelahan / paaralan = school
 instruktor / maestro / maestra / magtutudlo / guro = teacher or instructor
 
 Keep names, room codes, acronyms, numbers and links exactly as they are.
+For Bisaya, use everyday Cebuano sentence patterns and preserve the exact meaning of the
+English campus records. In particular, keep negation accurate: “near the gate” means “duol sa
+gate,” not “dili/di sa gate.” Do not translate one word at a time or change a positive statement
+into a negative one. If unsure about a rare slang word, answer the clear part in simple Cebuano
+and ask a brief clarification instead of guessing.
 Exception: when you must give the off-topic reply or the official-records
 unavailable-information response, write those sentences in English exactly as
 instructed in the system prompt; the system translates them for the person.
