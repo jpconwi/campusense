@@ -148,7 +148,9 @@ export default function SuperAdmin() {
             style={{ stroke: color, strokeLinecap: exactPercent < 1 ? "butt" : "round",
               strokeDasharray: `${circumference * ringPercent / 100} ${circumference}` }} />
         </svg>
-        <span>{hasCapacity ? percentLabel : "—"}</span>
+        <span className={exactPercent > 0 && exactPercent < 1 ? "is-compact" : ""}>
+          {hasCapacity ? percentLabel : "—"}
+        </span>
       </div>
       <b>{available ? `${formatBytes(used)} used${limit ? ` of ${formatBytes(limit)}` : ""}` : "Usage unavailable"}</b>
       <small>{note || (state === "unknown" ? "Capacity limit is not configured." : state === "full" ? "Full" : state === "near" ? "Almost full" : "Available")}</small>
