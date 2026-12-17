@@ -146,7 +146,8 @@ export default function AdminUsers() {
     <p className="admin-section-note">Users are sorted A-Z. Deactivate accounts for 3 days, 15 days, 1 month, or permanently ban them. Deleted accounts are removed after seven days.</p>
     <div className="admin-users-controls">
       <SearchBox value={search} onChange={setSearch} shown={visibleRows.length}
-        total={search || filter !== "all" ? visibleRows.length : rows.length} placeholder="Search name, email, student ID, or account ID..." />
+        total={search || filter !== "all" ? visibleRows.length : rows.length} countLabel="user"
+        placeholder="Search name, email, student ID, or account ID..." />
       <label className="admin-filter-label">Filter
         <select value={filter} onChange={(event) => setFilter(event.target.value)}>
           <option value="all">All users</option><option value="student">Students</option>

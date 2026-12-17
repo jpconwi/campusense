@@ -45,7 +45,7 @@ export function EmptyState({ icon = PATHS.inbox, title, children, action }) {
 }
 
 /** Search box with a result counter. Filtering itself is done by the page (see matches()). */
-export function SearchBox({ value, onChange, shown, total, placeholder = "Search..." }) {
+export function SearchBox({ value, onChange, shown, total, placeholder = "Search...", countLabel = "item" }) {
   return (
     <div className="search-row">
       <label className="search-box">
@@ -54,7 +54,8 @@ export function SearchBox({ value, onChange, shown, total, placeholder = "Search
                aria-label={placeholder} />
       </label>
       <span className="search-count" aria-live="polite">
-        {value ? `${shown} of ${total}` : `${total} ${total === 1 ? "item" : "items"}`}
+        {value ? `${shown} of ${total} ${total === 1 ? countLabel : `${countLabel}s`}`
+          : `${total} ${total === 1 ? countLabel : `${countLabel}s`}`}
       </span>
     </div>
   );
