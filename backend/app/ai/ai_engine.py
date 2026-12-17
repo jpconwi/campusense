@@ -524,6 +524,14 @@ def _unclear_message_reply(lang):
 def _smalltalk_reply(question, lang, conversation=None):
     if normalize(question) == "bayot ka":
         return response.message("Di ko bayot.")
+    # A common Bisaya exclamation like "yawa" can signal surprise or frustration.
+    # Don't let the small-talk model mistake it for a positive mood statement.
+    if re.search(r"\byawa\b", normalize(question)):
+        if lang == "tl":
+            return response.message("May nangyari ba? Sabihin mo kung paano ako makakatulong.")
+        if lang == "ceb":
+            return response.message("Naay nahitabo? Sultihi ko unsa akong ikatabang.")
+        return response.message("Did something happen? Tell me how I can help.")
     reply = understand.smalltalk(question, ask_model, conversation=conversation)
     if not reply:
         if lang == "ceb":
