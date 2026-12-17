@@ -26,7 +26,11 @@ const CONCERN_TYPES = [
   "Library Services / Equipment", "Cafeteria / Food Services",
   "Sports / Recreation Facilities", "Noise / Disturbance", "Other",
 ];
-const REPORT_TYPES = ["Maintenance", "Safety", "Security", "Cleanliness", "Equipment", "Lost & Found", "Other"];
+const REPORT_TYPES = [
+  "Maintenance", "Safety", "Security", "Cleanliness", "Equipment", "Lost & Found",
+  "Transportation / Parking", "Food Services", "IT / Network", "Academic Services",
+  "Events / Activities", "Accessibility", "Noise / Disturbance", "Other",
+];
 // photos that are clearly not a campus problem: show a short card instead of a report form
 const NOT_A_REPORT = {
   people: "This looks like a photo of people.",

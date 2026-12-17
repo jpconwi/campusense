@@ -21,7 +21,11 @@ const CONCERN_TYPES = [
   "Library Services / Equipment", "Cafeteria / Food Services",
   "Sports / Recreation Facilities", "Noise / Disturbance", "Other",
 ];
-const REPORT_TYPES = ["Maintenance", "Safety", "Security", "Cleanliness", "Equipment", "Lost & Found", "Other"];
+const REPORT_TYPES = [
+  "Maintenance", "Safety", "Security", "Cleanliness", "Equipment", "Lost & Found",
+  "Transportation / Parking", "Food Services", "IT / Network", "Academic Services",
+  "Events / Activities", "Accessibility", "Noise / Disturbance", "Other",
+];
 const FEEDBACK_TYPES = ["Compliment", "Suggestion", "Complaint", "Other"];
 
 export const FORMS = {
