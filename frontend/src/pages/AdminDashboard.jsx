@@ -42,7 +42,9 @@ export default function AdminDashboard() {
           <strong><Icon d={PATHS.alert} size={18} /> Needs your attention</strong>
           <div className="attention-items">
             {attention.map(([n, one, many, to, tone]) => (
-              <Link key={to} to={to} className={`attn tone-${tone}`}><b>{n}</b> {n === 1 ? one : many}</Link>
+              <Link key={to} to={to} className={`attn tone-${tone}`}>
+                <b>{n}</b><span>{n === 1 ? one : many}</span><span className="attn-open">View queue <span aria-hidden="true">→</span></span>
+              </Link>
             ))}
           </div>
         </section>
