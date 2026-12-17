@@ -403,12 +403,16 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
   const details = columns.filter(([, key]) => !["id", "created_at", "status", "assigned_admin_email",
     nameKey, emailKey, "submitter_role", "submitter_department"].includes(key) && row[key]);
   const isReservation = kind === "reservations";
+  const category = row.concern_type || row.report_type;
+  const categoryTone = /safety|security|fire|hazard/i.test(category || "") ? "safety"
+    : /clean|food|landscap|pest/i.test(category || "") ? "care"
+      : /maintenance|equipment|electrical|plumbing/i.test(category || "") ? "maintenance" : "general";
   const reviewDetails = isReservation ? details.filter(([, key]) => ["reviewed_by", "reviewed_at", "review_note"].includes(key)) : [];
   const requestDetails = isReservation ? details.filter(([, key]) => !["reviewed_by", "reviewed_at", "review_note"].includes(key)) : details;
   const extraReservationDetails = requestDetails.filter(([, key]) => !["facility", "reservation_date", "time_range"].includes(key));
   return <article className={`record-card${row.record_kind === "concern" ? " report-concern-card" : ""}${isReservation ? " reservation-record-card" : ""}`}>
     <div className="record-card-head">
-      <div>{!isReservation && <span className={`badge record-kind-badge ${row.record_kind === "concern" || kind === "concerns" ? "record-kind-concern" : "record-kind-problem"}`}>{row.record_kind === "concern" || kind === "concerns" ? "Concern" : "Problem"}</span>}<strong>{reference}</strong><DateCell value={row.created_at} /></div>
+      <div>{!isReservation && <span className={`badge record-kind-badge ${row.record_kind === "concern" || kind === "concerns" ? "record-kind-concern" : "record-kind-problem"}`}>{row.record_kind === "concern" || kind === "concerns" ? "Concern" : "Problem"}</span>}<strong>{reference}</strong>{category && <span className={`badge report-category-badge report-category-${categoryTone}`}>{category}</span>}<DateCell value={row.created_at} /></div>
       <span className={"badge s-" + slug(row.status)}>{row.status}</span>
     </div>
     <div className="record-card-person">
@@ -827,6 +831,10 @@ export default function AdminList({ kind }) {
               const apiKind = isConcern ? "concerns" : "reports";
               const rowKey = `${apiKind}-${r.id}`;
               const reference = `${isConcern ? "NEMSAI-C-" : "NEMSAI-"}${String(r.id).padStart(4, "0")}`;
+              const category = r.concern_type || r.report_type || (isConcern ? "Campus concern" : "Campus report");
+              const categoryTone = /safety|security|fire|hazard/i.test(category) ? "safety"
+                : /clean|food|landscap|pest/i.test(category) ? "care"
+                  : /maintenance|equipment|electrical|plumbing/i.test(category) ? "maintenance" : "general";
               return <article key={rowKey} className={`report-manage-card${r.urgent ? " is-urgent" : ""}`}>
                 <button type="button" className="report-manage-summary"
                         aria-label={`Open details for ${reference}: ${shortText(r.description, 220) || "No description provided."}`}
@@ -834,7 +842,7 @@ export default function AdminList({ kind }) {
                   <span className="report-manage-title">
                     <strong>{reference}</strong>
                     <span className={`badge record-kind-badge ${isConcern ? "record-kind-concern" : "record-kind-problem"}`}>{isConcern ? "Concern" : "Problem"}</span>
-                    <b>{r.concern_type || r.report_type || (isConcern ? "Campus concern" : "Campus report")}</b>
+                    <span className={`badge report-category-badge report-category-${categoryTone}`}>{category}</span>
                     <span className="report-manage-issue">
                       <small>What happened</small>
                       <strong>{shortText(r.description, 220) || "No description provided."}</strong>

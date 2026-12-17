@@ -292,6 +292,15 @@ html[data-theme="dark"] .record-photo-ai-result small { color: #adbed5; }
 .record-kind-badge { display: inline-flex !important; width: fit-content; margin-bottom: 3px; }
 .record-kind-concern { background: #e8f2ff; color: #174b8a; }
 .record-kind-problem { background: #fff0e4; color: #8a3c0c; }
+.report-category-badge { display: inline-flex !important; width: fit-content; max-width: 100%; padding: 3px 10px; border-radius: 999px; font-size: .82em; font-weight: 750; }
+.report-category-general { background: #e5efff; color: #174b8a; }
+.report-category-safety { background: #ffe1e1; color: #a41122; }
+.report-category-care { background: #e0f4e5; color: #176334; }
+.report-category-maintenance { background: #fff0d8; color: #854700; }
+html[data-theme="dark"] .report-category-general { background: #203a60; color: #c5dcff; }
+html[data-theme="dark"] .report-category-safety { background: #54252d; color: #ffc3c8; }
+html[data-theme="dark"] .report-category-care { background: #21432d; color: #b7edc4; }
+html[data-theme="dark"] .report-category-maintenance { background: #4c3820; color: #ffdaa2; }
 .form-error { color: var(--error); font-size: .9rem; margin-top: 10px; min-height: 1.2em; }
 .form-submit { width: 100%; margin-top: 6px; padding: 11px 16px; border: none; border-radius: 9px; background: var(--blue); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .form-submit:hover { background: var(--blue-deep); } .form-submit:disabled { background: #8d8fb8; cursor: not-allowed; }

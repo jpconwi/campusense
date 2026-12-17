@@ -316,6 +316,16 @@ def _room_followup_request(db, question, conversation):
                for alias in aliases)
     ), None)
 
+    asks_building = bool(re.search(r"\b(?:what|which) buildings?\b", q))
+    recent_availability_context = (
+        intents.has(previous_user, *availability_terms)
+        or (intents.has(previous_ai, *availability_terms)
+            and intents.has(previous_ai, *room_terms))
+    )
+    if asks_building and (asks_availability or recent_availability_context):
+        return {"intent": "rooms_list", "words": [], "count": False,
+                "available": True, "building_summary": True}
+
     if asks_for_other_room:
         query_words = room_service.room_filter_words(previous_user.split())
         if conversation_scope:
@@ -1304,6 +1314,20 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         return _data(text)
 
     if name == "rooms_list":                    # real rooms from the admin's room list
+        if found.get("building_summary"):
+            available_rooms = room_service.available_rooms(room_service.list_rooms(db))
+            by_building = {}
+            for room in available_rooms:
+                building = (room.get("building") or "Building not recorded").strip()
+                by_building[building] = by_building.get(building, 0) + 1
+            if not by_building:
+                return _data("No rooms are currently marked as available in the campus room directory.")
+            listing = "\n".join(
+                f"- **{building}**: {count} available room{'s' if count != 1 else ''}"
+                for building, count in sorted(by_building.items(), key=lambda item: item[0].casefold())
+            )
+            return _data(f"Available rooms are listed in these buildings:\n{listing}")
+
         if found.get("room_name_followup"):
             scoped_rooms = room_service.filter_rooms_for_count(
                 room_service.list_rooms(db), found["words"])
