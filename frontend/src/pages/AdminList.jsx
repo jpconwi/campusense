@@ -403,8 +403,12 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
   const details = columns.filter(([, key]) => !["id", "created_at", "status", "assigned_admin_email",
     nameKey, emailKey, "submitter_role", "submitter_department"].includes(key) && row[key]);
   const isReservation = kind === "reservations";
-  const category = row.concern_type || row.report_type;
-  const categoryTone = /safety|security|fire|hazard/i.test(category || "") ? "safety"
+  const isFeedback = kind === "feedback";
+  const isConcern = row.record_kind === "concern" || kind === "concerns";
+  const category = row.concern_type || row.report_type || (isFeedback ? row.feedback_type : "");
+  const categoryTone = /compliment/i.test(category || "") ? "care"
+    : /complaint/i.test(category || "") ? "safety"
+      : /safety|security|fire|hazard/i.test(category || "") ? "safety"
     : /clean|food|landscap|pest/i.test(category || "") ? "care"
       : /maintenance|equipment|electrical|plumbing/i.test(category || "") ? "maintenance" : "general";
   const reviewDetails = isReservation ? details.filter(([, key]) => ["reviewed_by", "reviewed_at", "review_note"].includes(key)) : [];
@@ -412,7 +416,7 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
   const extraReservationDetails = requestDetails.filter(([, key]) => !["facility", "reservation_date", "time_range"].includes(key));
   return <article className={`record-card${row.record_kind === "concern" ? " report-concern-card" : ""}${isReservation ? " reservation-record-card" : ""}`}>
     <div className="record-card-head">
-      <div>{!isReservation && <span className={`badge record-kind-badge ${row.record_kind === "concern" || kind === "concerns" ? "record-kind-concern" : "record-kind-problem"}`}>{row.record_kind === "concern" || kind === "concerns" ? "Concern" : "Problem"}</span>}<strong>{reference}</strong>{category && <span className={`badge report-category-badge report-category-${categoryTone}`}>{category}</span>}<DateCell value={row.created_at} /></div>
+      <div>{!isReservation && <span className={`badge record-kind-badge ${isFeedback ? "record-kind-feedback" : isConcern ? "record-kind-concern" : "record-kind-problem"}`}>{isFeedback ? "Feedback" : isConcern ? "Concern" : "Problem"}</span>}<strong>{reference}</strong>{category && <span className={`badge report-category-badge report-category-${categoryTone}`}>{category}</span>}<DateCell value={row.created_at} /></div>
       <span className={"badge s-" + slug(row.status)}>{row.status}</span>
     </div>
     <div className="record-card-person">

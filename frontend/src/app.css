@@ -292,6 +292,8 @@ html[data-theme="dark"] .record-photo-ai-result small { color: #adbed5; }
 .record-kind-badge { display: inline-flex !important; width: fit-content; margin-bottom: 3px; }
 .record-kind-concern { background: #e8f2ff; color: #174b8a; }
 .record-kind-problem { background: #fff0e4; color: #8a3c0c; }
+.record-kind-feedback { background: #efe9ff; color: #57349a; }
+html[data-theme="dark"] .record-kind-feedback { background: #382954; color: #d7c4ff; }
 .report-category-badge { display: inline-flex !important; width: fit-content; max-width: 100%; padding: 3px 10px; border-radius: 999px; font-size: .82em; font-weight: 750; }
 .report-category-general { background: #e5efff; color: #174b8a; }
 .report-category-safety { background: #ffe1e1; color: #a41122; }

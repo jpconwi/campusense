@@ -24,20 +24,22 @@ export default function AdminDashboard() {
   if (!d) return <Loading variant="dashboard" label="Loading the dashboard..." />;
   const c = d.charts;
   const stat = (name) => (d.stats.find(([label]) => label === name) || [0, 0])[1];
-  const attention = [
+  const allAttention = [
     [stat("Reports to Finish"), "assigned report needs finishing", "assigned reports need finishing", "/admin/reports?open_only=true", "amber"],
     [stat("Urgent Photo Reports (open)"), "possible hazard", "possible hazards", "/admin/reports?urgent=1", "red"],
-    [stat("Pending Concerns"), "concern waiting", "concerns waiting", "/admin/reports?type=concern&status=Pending", "amber"],
-    [stat("Pending Reports"), "report waiting", "reports waiting", "/admin/reports?status=Pending", "amber"],
+    [stat("Pending Concerns"), "concern waiting", "concerns waiting", "/admin/reports?type=concern&status=Pending", "amber", true],
+    [stat("Pending Reports"), "report waiting", "reports waiting", "/admin/reports?status=Pending", "amber", true],
     [stat("Pending Accounts"), "account waiting for review", "accounts waiting for review", "/admin/accounts?status=Pending", "amber"],
-  ].filter(([n]) => n > 0);
+  ];
+  const hasAttention = allAttention.some(([n]) => n > 0);
+  const attention = allAttention.filter(([n, , , , , keepVisible]) => n > 0 || keepVisible);
 
   return (
     <div className="page">
       <h2 className="page-title">Admin Dashboard</h2>
       <p className="page-intro">All numbers below are real counts from the database. Click a card to open the list.</p>
 
-      {attention.length > 0 ? (
+      {hasAttention ? (
         <section className="attention" aria-label="Needs your attention">
           <strong><Icon d={PATHS.alert} size={18} /> Needs your attention</strong>
           <div className="attention-items">
