@@ -9,6 +9,8 @@ from app.services import sentiment_service
 ALLOWED = ("😊", "🥳", "😂", "😁", "❤️", "👍", "😉", "😎", "😢", "😅", "😄", "😃",
            "😋", "🥰", "🤔", "🤗", "🙂", "😑", "😮", "☠️", "🧠", "⚡", "😵‍💫", "🥶")
 EMOJI = re.compile("|".join(re.escape(emoji) for emoji in sorted(ALLOWED, key=len, reverse=True)))
+_REPLY_WORD = re.compile(r"\S+")
+MAX_REPLY_LENGTH = 1600
 PREFERRED = ("😊", "🙂", "😄", "😃", "😁", "😉", "😅", "🥳", "😂", "🥰", "🤗",
              "😎", "😋", "👍", "❤️", "🤔", "😮", "😢", "😑", "☠️", "🧠", "⚡", "😵‍💫", "🥶")
 
@@ -56,8 +58,42 @@ def _roll(question):
     return zlib.crc32(question.strip().lower().encode("utf-8")) % 2 == 0
 
 
+def sanitize_text(text):
+    """Stop runaway repeated phrases and cap text before it reaches the chat UI or model context."""
+    if not isinstance(text, str) or not text:
+        return text
+    matches = list(_REPLY_WORD.finditer(text))
+    words = [match.group().strip(".,!?;:()[]{}\"'").lower() for match in matches]
+    repeated_start = None
+    max_phrase = min(10, len(words) // 3)
+    for size in range(max_phrase, 1, -1):
+        for start in range(len(words) - size * 3 + 1):
+            phrase = words[start:start + size]
+            if (phrase == words[start + size:start + size * 2]
+                    and phrase == words[start + size * 2:start + size * 3]):
+                repeated_start = matches[start].start()
+                break
+        if repeated_start is not None:
+            break
+    if repeated_start is not None:
+        # Drop the whole damaged sentence when possible, preserving the useful answer before it.
+        boundary = max(text.rfind(mark, 0, repeated_start) for mark in (".", "!", "?", "\n"))
+        cut = boundary + 1 if boundary >= 0 and repeated_start - boundary <= 260 else repeated_start
+        text = text[:cut].rstrip()
+        if not text:
+            return "Sorry, I got stuck repeating myself. Please ask me again."
+        if text and text[-1] not in ".!?":
+            text += "."
+    if len(text) > MAX_REPLY_LENGTH:
+        clipped = text[:MAX_REPLY_LENGTH].rsplit(" ", 1)[0].rstrip()
+        text = clipped + "…"
+    return text
+
+
 def add_emoji(result, question):
     answer = result.get("answer")
+    if isinstance(answer, str):
+        result["answer"] = answer = sanitize_text(answer)
     key = texts.key_of(answer)
     if (not isinstance(answer, str) or result.get("type") not in ("message", "map")
             or key in texts.SERIOUS or len(answer) > MAX_LENGTH or result.get("serious")

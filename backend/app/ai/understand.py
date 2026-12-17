@@ -19,6 +19,8 @@ Earlier questions of the same chat are given too, so "and the canteen?" or "wher
 import json
 import re
 
+from app.ai.style import sanitize_text
+
 REWRITE_PROMPT = """You clean and translate messages for the NEMSU campus assistant before campus
 intent handling and official-source retrieval. People write in English, Tagalog, Bisaya (Cebuano),
 or a mix, with slang, typos, abbreviations and emojis. Preserve the exact request and
@@ -143,7 +145,10 @@ def smalltalk(question, ask, conversation=None):
     try:
         asked = question
         if conversation:
-            history = "\n".join(f"{m['role']}: {m['text'][:1000]}" for m in conversation[-6:])
+            history = "\n".join(
+                f"{m['role']}: {sanitize_text(str(m.get('text') or ''))[:1000]}"
+                for m in conversation[-6:]
+            )
             asked = f"RECENT CHAT (context only):\n{history}\n\nCURRENT MESSAGE:\n{question}"
         return (ask(SMALLTALK_PROMPT, asked) or "").strip() or None
     except Exception:
