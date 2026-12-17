@@ -232,7 +232,12 @@ export default function Chat() {
           image: draft.image_url, time: timeNow() });
         say(draft.message);
         add({ role: "ai", kind: "photo", result: draft, preview: draft.image_url, onMessage: say,
-          onSent: () => { if (generation === threadGeneration.current) onSaved(); },
+          onSent: (submission) => {
+            if (generation !== threadGeneration.current) return;
+            setItems((current) => current.map((item) => item.kind === "photo" && item.result.draft_id === draft.draft_id
+              ? { ...item, submission } : item));
+            onSaved();
+          },
           onDiscarded: () => say("No problem, I removed the photo. Nothing was sent.") });
       }).catch(() => {});
     if (openId) {
@@ -288,9 +293,15 @@ export default function Chat() {
         if (generation === threadGeneration.current) add({ role: "ai", kind: "text", text: t, time: timeNow() });
       };
       say(data.message);
-      add({
+      let photoItemId;
+      photoItemId = add({
         role: "ai", kind: "photo", result: data, preview: data.image_url || url, onMessage: say,
-        onSent: () => { if (generation === threadGeneration.current) onSaved(); },
+        onSent: (submission) => {
+          if (generation !== threadGeneration.current) return;
+          setItems((current) => current.map((item) => item.id === photoItemId
+            ? { ...item, submission } : item));
+          onSaved();
+        },
         onDiscarded: () => say("No problem, I removed the photo. Nothing was sent."),
       });
     } catch (e) {
@@ -316,6 +327,15 @@ export default function Chat() {
     const generation = threadGeneration.current;
     add({ role: "user", kind: "text", text: question, time: timeNow() });
     setText("");
+    const submittedPhoto = [...items].reverse().find((item) => item.kind === "photo" && item.submission);
+    const statusQuestion = question.toLowerCase().replace(/[?!.,]+$/g, "").trim();
+    if (submittedPhoto && /^(?:(?:is|was|did|has) (?:it|the report|my report) (?:already )?(?:done|sent|submitted|go through)|(?:done|sent|submitted|all done)|did you submit (?:it|the report|my report))$/.test(statusQuestion)) {
+      const { id, status } = submittedPhoto.submission;
+      const reference = id != null ? ` Reference: #${id}.` : "";
+      add({ role: "ai", kind: "text", text: `Yes, your report was submitted successfully. Its status is ${status || "Pending"}.${reference}`, time: timeNow() });
+      input.current && input.current.focus();
+      return;
+    }
     setBusy(true);
     const typing = add({ role: "ai", kind: "typing" });
     try {
