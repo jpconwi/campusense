@@ -29,6 +29,12 @@ OTHER_CAMPUSES = {
     "marihatag": ("NEMSU Tandag Main Campus - Marihatag Extension", "Marihatag", 8.80229, 126.29315),
 }
 
+# These campuses remain searchable by name, but the assistant should provide
+# their location in text without embedding or linking a map.
+CAMPUSES_WITHOUT_CHAT_MAPS = frozenset({
+    "tagbina", "cagwait", "bislig", "san miguel", "cantilan", "lianga",
+})
+
 
 def other_campus_map(key):
     """(answer text, title, map url, embed url) for one of the other campuses."""

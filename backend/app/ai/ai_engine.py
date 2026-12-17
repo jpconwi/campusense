@@ -21,7 +21,8 @@ from app.ai.context import build_system_prompt, build_user_context
 from app.model.systemAi import ask_model
 from app.models import User
 from app.prompts.locationPrompt import (CAMPUS_EMBED_URL, CAMPUS_LOCATION_TEXT,
-                                        CAMPUS_MAP_URL, other_campus_map)
+                                        CAMPUS_MAP_URL, CAMPUSES_WITHOUT_CHAT_MAPS,
+                                        OTHER_CAMPUSES, other_campus_map)
 from app.services import (announcement_service, campus_service, common,
                           knowledge_service, place_service, room_service)
 from app.services.campus_service import normalize
@@ -1493,7 +1494,12 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         return _data(answer)
 
     if name == "other_campus_location":         # map card for another NEMSU campus
-        text, title, url, embed = other_campus_map(found["campus"])
+        campus = found["campus"]
+        if campus in CAMPUSES_WITHOUT_CHAT_MAPS:
+            title, town, _, _ = OTHER_CAMPUSES[campus]
+            text = f"{title} is in {town}, Surigao del Sur, Philippines."
+            return _english(response.message(text))
+        text, title, url, embed = other_campus_map(campus)
         return _english(response.map_card(text, url, embed, title=title))
 
     if name == "place_location":                # gate, canteen, building ... map card

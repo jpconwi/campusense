@@ -28,7 +28,7 @@ export default function AdminDashboard() {
     [stat("Reports to Finish"), "assigned report needs finishing", "assigned reports need finishing", "/admin/reports?open_only=true", "amber"],
     [stat("Urgent Photo Reports (open)"), "possible hazard", "possible hazards", "/admin/reports?urgent=1", "red"],
     [stat("Pending Concerns"), "concern waiting", "concerns waiting", "/admin/reports?type=concern&status=Pending", "amber", true],
-    [stat("Pending Reports"), "report waiting", "reports waiting", "/admin/reports?status=Pending", "amber", true],
+    [stat("Open Reports"), "open report", "open reports", "/admin/reports?type=problem&open_only=true", "amber", true],
     [stat("Pending Accounts"), "account waiting for review", "accounts waiting for review", "/admin/accounts?status=Pending", "amber"],
   ];
   const hasAttention = allAttention.some(([n]) => n > 0);

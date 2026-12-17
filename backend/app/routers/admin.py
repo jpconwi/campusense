@@ -142,11 +142,13 @@ def dashboard(me: CurrentUser = Depends(admin_required), db: Session = Depends(g
                                              Concern.assigned_admin_email == owner)
         feedback_scope = feedback_scope.filter(Feedback.feedback_scope == "campus")
 
+    open_statuses = ("Pending", "Under Review", "In Progress")
     counts = {
         "concerns": concern_scope.count(),
         "pending_concerns": concern_scope.filter(Concern.status == "Pending").count(),
         "reports": report_scope.count(),
         "pending_reports": report_scope.filter(Report.status == "Pending").count(),
+        "open_reports": report_scope.filter(Report.status.in_(open_statuses)).count(),
         "resolved_reports": report_scope.filter(Report.status == "Resolved").count(),
         "feedback": feedback_scope.count(),
         "urgent_reports": len([row for row in _urgent_open(db)
@@ -154,7 +156,6 @@ def dashboard(me: CurrentUser = Depends(admin_required), db: Session = Depends(g
                                     row.get("workflow_review") == "Accepted"
                                     and (row.get("assigned_admin_email") or "").lower() == me.email.lower())]),
     }
-    open_statuses = ("Pending", "Under Review", "In Progress")
     open_reports = report_scope.filter(Report.status.in_(open_statuses))
     open_concerns = concern_scope.filter(Concern.status.in_(open_statuses))
     workload = {
@@ -185,6 +186,7 @@ def dashboard(me: CurrentUser = Depends(admin_required), db: Session = Depends(g
             ["Pending Accounts", pending_accounts],
             ["Reports to Finish", workload["open_count"]],
             ["Completed Reports", workload["completed_count"]],
+            ["Open Reports", counts["open_reports"]],
         ]
         stat_cards = [
             stat("Total Students", stats[0][1], "/admin/users?filter=student", "slate", "users"),
@@ -213,6 +215,7 @@ def dashboard(me: CurrentUser = Depends(admin_required), db: Session = Depends(g
             ["Pending Accounts", pending_accounts],
             ["Reports to Finish", workload["open_count"]],
             ["Completed Reports", workload["completed_count"]],
+            ["Open Reports", counts["open_reports"]],
         ]
         stat_cards = [
             stat("Assigned Concerns", stats[0][1], "/admin/reports?type=concern", "blue", "concern"),
