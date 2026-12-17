@@ -511,6 +511,10 @@ function PhotoDetail({ row, apiKind, onChanged }) {
   const { setFlash } = useAuth();
   const { user } = useAuth();
   const ai = row.ai || {};
+  const category = row.concern_type || row.report_type || (apiKind === "concerns" ? "Campus concern" : "Campus report");
+  const categoryTone = /safety|security|fire|hazard/i.test(category) ? "safety"
+    : /clean|food|landscap|pest/i.test(category) ? "care"
+      : /maintenance|equipment|electrical|plumbing/i.test(category) ? "maintenance" : "general";
   const [choice, setChoice] = useState(row.verification || "Unverified");
   const [note, setNote] = useState(row.verification_note || "");
   const [savedVerdict, setSavedVerdict] = useState("");
@@ -529,6 +533,7 @@ function PhotoDetail({ row, apiKind, onChanged }) {
       {row.image_filename && <ReportPhoto filename={row.image_filename} />}
       <div className="photo-detail-summary">
         {row.urgent && <div className="urgent-note"><strong>Possible safety hazard (not confirmed).</strong> {ai.urgent_reason}</div>}
+        <span className={`badge report-category-badge report-category-${categoryTone}`}>{category}</span>
         <h4>Student's report</h4>
         <p>{row.description}</p>
         <p className="muted">Location: {row.location}{row.noticed_when ? ` · Noticed: ${row.noticed_when}` : ""}{row.observed_cause ? ` · Cause mentioned: ${row.observed_cause}` : ""}</p>
@@ -607,11 +612,16 @@ const shortText = (text, limit = 110) => {
  */
 function RecordDetail({ row, apiKind, assignees, statuses, onChanged, superAdmin }) {
   const photoReport = ["reports", "concerns"].includes(apiKind) && row.source === "photo";
+  const category = row.concern_type || row.report_type || (apiKind === "concerns" ? "Campus concern" : "Campus report");
+  const categoryTone = /safety|security|fire|hazard/i.test(category) ? "safety"
+    : /clean|food|landscap|pest/i.test(category) ? "care"
+      : /maintenance|equipment|electrical|plumbing/i.test(category) ? "maintenance" : "general";
   return (
     <div className="report-detail">
       {photoReport ? <PhotoDetail row={row} apiKind={apiKind} onChanged={onChanged} /> : (
         <div className={`report-detail-body${row.latitude != null && row.longitude != null ? " has-report-map" : ""}`}>
           <section className="report-detail-main">
+            <span className={`badge report-category-badge report-category-${categoryTone}`}>{category}</span>
             <h4>What was reported</h4>
             <p className="report-card-description">{row.description || "No description provided."}</p>
             <div className="report-card-meta">
