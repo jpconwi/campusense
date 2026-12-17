@@ -553,6 +553,42 @@ def _smalltalk_reply(question, lang, conversation=None):
     return response.message(reply)
 
 
+def _language_example_reply(question, lang, conversation=None):
+    """Give a short fixed example when a user asks to hear a supported language."""
+    q = normalize(question)
+    language_terms = ("bisaya", "cebuano", "binisaya", "visaya", "tagalog", "filipino", "english")
+    asks_example = (intents.has(q, "example", "sample", "pananglitan", "halimbawa")
+                    and intents.has(q, *language_terms))
+    recent_user = next((normalize(m.get("text", "")) for m in reversed(conversation or [])
+                        if m.get("role") == "user"), "")
+    follows_example = (
+        q in {"unsa", "unsa ni", "unsa to", "what do you mean", "what does that mean"}
+        and intents.has(recent_user, "example", "sample", "pananglitan", "halimbawa")
+        and intents.has(recent_user, *language_terms)
+    )
+    if not asks_example and not follows_example:
+        return None
+
+    example_language = next((term for term in language_terms if intents.has(q, term)), None)
+    if not example_language:
+        example_language = next((term for term in language_terms if intents.has(recent_user, term)), "bisaya")
+    if example_language in ("bisaya", "cebuano", "binisaya", "visaya"):
+        if lang == "tl":
+            return response.message('Halimbawa sa Bisaya: "Maayong buntag! Kumusta ka?" Ibig sabihin: "Magandang umaga! Kumusta ka?"')
+        if lang == "en":
+            return response.message('Bisaya example: "Maayong buntag! Kumusta ka?" It means "Good morning! How are you?"')
+        return response.message('Pananglitan sa Bisaya: "Maayong buntag! Kumusta ka?" Pasabot: "Good morning! How are you?"')
+    if example_language in ("tagalog", "filipino"):
+        if lang == "ceb":
+            return response.message('Pananglitan sa Tagalog: "Magandang umaga! Kumusta ka?" Pasabot: "Maayong buntag! Kumusta ka?"')
+        return response.message('Tagalog example: "Magandang umaga! Kumusta ka?" It means "Good morning! How are you?"')
+    if lang == "ceb":
+        return response.message('English example: "Good morning! How are you?" Sa Bisaya: "Maayong buntag! Kumusta ka?"')
+    if lang == "tl":
+        return response.message('Halimbawa sa English: "Good morning! How are you?" Sa Tagalog: "Magandang umaga! Kumusta ka?"')
+    return response.message('English example: "Good morning! How are you?"')
+
+
 def _records(db, user, found):
     """Real database records (never made up by the AI)."""
     own = not user.is_admin
@@ -778,6 +814,9 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         return response.message(texts.en("emoji_only"))
     normalized = normalize(question)
     role = user.role if user else "student"
+    language_example = _language_example_reply(question, lang, conversation)
+    if language_example:
+        return language_example
     if lang == "ceb" and normalized in ("naa koy konsensya", "naa koy konsensiya"):
         return response.message(
             "Kasabot ko. Naa bay nahitabo nga nakapabug-at sa imong konsensya?"
