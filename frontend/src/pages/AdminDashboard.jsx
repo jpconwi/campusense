@@ -43,7 +43,11 @@ export default function AdminDashboard() {
           <div className="attention-items">
             {attention.map(([n, one, many, to, tone]) => (
               <Link key={to} to={to} className={`attn tone-${tone}`}>
-                <b>{n}</b><span>{n === 1 ? one : many}</span><span className="attn-open">View queue <span aria-hidden="true">→</span></span>
+                <b>{n}</b>
+                <span className="attn-copy">
+                  <span>{n === 1 ? one : many}</span>
+                  <span className="attn-open">View queue <span aria-hidden="true">→</span></span>
+                </span>
               </Link>
             ))}
           </div>
