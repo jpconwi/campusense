@@ -9,7 +9,18 @@ import { api } from "../api.js";
 import { useAuth } from "../auth.jsx";
 import LocationPicker from "./LocationPicker.jsx";
 
-const CONCERN_TYPES = ["Equipment", "Electrical", "Plumbing", "Furniture", "Building / Structure", "Cleanliness", "Safety", "Other"];
+const CONCERN_TYPES = [
+  "Waste / Cleanliness", "Lighting / Electrical", "Water Supply / Plumbing",
+  "Restroom / Toilet", "Furniture (chairs, desks, tables)",
+  "Classroom Equipment (boards, projectors)", "Laboratory Equipment",
+  "Computer / Network / Wi-Fi", "Air Conditioning / Ventilation",
+  "Building / Structural Damage", "Roof / Ceiling / Leak",
+  "Doors / Locks / Windows", "Parking / Traffic", "Roads / Walkways",
+  "Grounds / Landscaping", "Accessibility", "Elevator / Lift",
+  "Pest Control", "Safety / Fire Protection", "Security",
+  "Library Services / Equipment", "Cafeteria / Food Services",
+  "Sports / Recreation Facilities", "Noise / Disturbance", "Other",
+];
 const REPORT_TYPES = ["Maintenance", "Safety", "Security", "Cleanliness", "Equipment", "Lost & Found", "Other"];
 const FEEDBACK_TYPES = ["Compliment", "Suggestion", "Complaint", "Other"];
 

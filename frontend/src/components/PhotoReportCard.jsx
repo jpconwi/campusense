@@ -14,6 +14,19 @@ const FIELDS = [
 ];
 const ASKED = { location: "location", noticed_when: "when", observed_cause: "cause" };
 const CONFIDENCE = { high: "fairly sure", medium: "somewhat sure", low: "not sure" };
+const CONCERN_TYPES = [
+  "Waste / Cleanliness", "Lighting / Electrical", "Water Supply / Plumbing",
+  "Restroom / Toilet", "Furniture (chairs, desks, tables)",
+  "Classroom Equipment (boards, projectors)", "Laboratory Equipment",
+  "Computer / Network / Wi-Fi", "Air Conditioning / Ventilation",
+  "Building / Structural Damage", "Roof / Ceiling / Leak",
+  "Doors / Locks / Windows", "Parking / Traffic", "Roads / Walkways",
+  "Grounds / Landscaping", "Accessibility", "Elevator / Lift",
+  "Pest Control", "Safety / Fire Protection", "Security",
+  "Library Services / Equipment", "Cafeteria / Food Services",
+  "Sports / Recreation Facilities", "Noise / Disturbance", "Other",
+];
+const REPORT_TYPES = ["Maintenance", "Safety", "Security", "Cleanliness", "Equipment", "Lost & Found", "Other"];
 // photos that are clearly not a campus problem: show a short card instead of a report form
 const NOT_A_REPORT = {
   people: "This looks like a photo of people.",
@@ -161,6 +174,12 @@ export default function PhotoReportCard({ result: first, preview, onMessage, onS
       <p className="muted">{a.status === "unavailable"
         ? "NEMSAI couldn't classify this photo. Choose the type that best fits; an administrator will review it."
         : <>NEMSAI suggests: {a.destination === "concern" ? "Concern" : "Problem"}. You can change this.</>}</p>
+
+      <label htmlFor="pr-category">{destination === "concern" ? "Campus issue type" : "Report type"}</label>
+      <select id="pr-category" value={destination === "concern" ? (vals.concern_type || "Other") : (vals.report_type || "Other")}
+              disabled={!!busy} onChange={(e) => set(destination === "concern" ? "concern_type" : "report_type", e.target.value)}>
+        {(destination === "concern" ? CONCERN_TYPES : REPORT_TYPES).map((type) => <option key={type} value={type}>{type}</option>)}
+      </select>
 
       {a.urgent && (
         <div className="urgent-note" role="alert">
