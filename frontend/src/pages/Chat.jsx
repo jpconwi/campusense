@@ -235,7 +235,7 @@ export default function Chat() {
           onSent: (submission) => {
             if (generation !== threadGeneration.current) return;
             setItems((current) => current.map((item) => item.kind === "photo" && item.result.draft_id === draft.draft_id
-              ? { ...item, submission } : item));
+              ? { ...item, submission: { ...submission, recordKind: item.result.destination } } : item));
             onSaved();
           },
           onDiscarded: () => say("No problem, I removed the photo. Nothing was sent.") });
@@ -299,7 +299,7 @@ export default function Chat() {
         onSent: (submission) => {
           if (generation !== threadGeneration.current) return;
           setItems((current) => current.map((item) => item.id === photoItemId
-            ? { ...item, submission } : item));
+            ? { ...item, submission: { ...submission, recordKind: data.destination } } : item));
           onSaved();
         },
         onDiscarded: () => say("No problem, I removed the photo. Nothing was sent."),
@@ -327,12 +327,15 @@ export default function Chat() {
     const generation = threadGeneration.current;
     add({ role: "user", kind: "text", text: question, time: timeNow() });
     setText("");
-    const submittedPhoto = [...items].reverse().find((item) => item.kind === "photo" && item.submission);
+    const submittedRecord = [...items].reverse().find((item) => item.submission);
     const statusQuestion = question.toLowerCase().replace(/[?!.,]+$/g, "").trim();
-    if (submittedPhoto && /^(?:(?:is|was|did|has) (?:it|the report|my report) (?:already )?(?:done|sent|submitted|go through)|(?:done|sent|submitted|all done)|did you submit (?:it|the report|my report))$/.test(statusQuestion)) {
-      const { id, status } = submittedPhoto.submission;
+    const asksSubmissionStatus = /^(?:(?:it|that|my (?:concern|report)|the (?:concern|report)) (?:was|is|has been|got) (?:already )?(?:submitted|sent|done|completed)|(?:is|was|has) (?:it|that|my (?:concern|report)|the (?:concern|report)) (?:already )?(?:submitted|sent|done|completed)|(?:is|was|did|has) (?:it|the concern|my concern|the report|my report) (?:already )?(?:done|sent|submitted|go through)|(?:done|sent|submitted|all done)|did you submit (?:it|the concern|my concern|the report|my report))$/.test(statusQuestion);
+    if (submittedRecord && asksSubmissionStatus) {
+      const { id, status, recordKind } = submittedRecord.submission;
       const reference = id != null ? ` Reference: #${id}.` : "";
-      add({ role: "ai", kind: "text", text: `Yes, your report was submitted successfully. Its status is ${status || "Pending"}.${reference}`, time: timeNow() });
+      const noun = recordKind === "concern" ? "concern" : recordKind === "reservation" ? "reservation request"
+        : recordKind === "feedback" ? "feedback" : "report";
+      add({ role: "ai", kind: "text", text: `Yes, your ${noun} was submitted successfully. Its status is ${status || "Pending"}.${reference}`, time: timeNow() });
       input.current && input.current.focus();
       return;
     }
@@ -348,10 +351,15 @@ export default function Chat() {
         add({ role: "ai", kind: "map", map: data.map });
       }
       if (FORM_TYPES[data.type]) {
-        add({
+        let formItemId;
+        formItemId = add({
           role: "ai", kind: "form", formKind: FORM_TYPES[data.type], prefill: data.prefill,
           onSuccess: (result) => {
-            if (generation === threadGeneration.current) add({ role: "ai", kind: "success", result });
+            if (generation === threadGeneration.current) {
+              setItems((current) => current.map((item) => item.id === formItemId
+                ? { ...item, submission: { ...result, recordKind: FORM_TYPES[data.type] } } : item));
+              add({ role: "ai", kind: "success", result });
+            }
           },
         });
       }
