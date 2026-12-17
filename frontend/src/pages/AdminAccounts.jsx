@@ -196,10 +196,15 @@ function AccountDetail({ row, isSuperAdmin, onChanged }) {
             <FilePreview title="ID back" available={row.has_id_back_document} url={apiUrl(`${base}/verification-document/id-back`)} onOpen={setLightbox} />
           </>}
           {hasCorRegistration && <FilePreview title="COR" available={row.has_cor_document || row.has_verification_document} url={apiUrl(`${base}${row.has_cor_document ? "/verification-document/cor" : "/verification-document"}`)} onOpen={setLightbox} />}
-          {/* Private selfie preview intentionally disabled; retain for possible policy changes:
-          {row.has_face_image && <FilePreview title="Selfie" available={row.has_face_image} url={apiUrl(`${base}/face-image`)} onOpen={setLightbox} />}
-          */}
+          {row.has_face_image && <FilePreview title="Registration selfie" available={row.has_face_image} url={apiUrl(`${base}/face-image`)} onOpen={setLightbox} />}
         </div>
+        {row.has_face_image && row.face_review_status !== "Verified" && row.face_review_status !== "Not required" &&
+          <div className="account-selfie-review">
+            <p>Check the selfie preview above. Capturing a selfie does not verify it; confirm that it is clear and shows one front-facing face.</p>
+            <button className="btn small success" type="button" disabled={Boolean(busy)} onClick={() => setConfirm("face-verified")}>
+              Mark selfie verified
+            </button>
+          </div>}
       </section>
 
       <section className="account-panel-section account-note-section">

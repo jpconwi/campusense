@@ -1295,6 +1295,7 @@ h2.page-title { letter-spacing: -.01em; }
 .account-file-fallback small { color: var(--blue); }
 .account-file-missing { border-style: dashed; font-size: .76rem; }
 .account-selfie-review { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px; margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--line); }
+.account-selfie-review p { max-width: 560px; color: var(--muted); font-size: .78rem; line-height: 1.45; }
 .account-selfie-review > div:first-child { display: grid; gap: 2px; font-size: .84rem; }
 .account-selfie-review > div:first-child span { color: var(--muted); font-size: .76rem; }
 .account-selfie-actions { display: flex; gap: 7px; }
@@ -1337,6 +1338,7 @@ h2.page-title { letter-spacing: -.01em; }
   .account-drawer-header { padding: 14px 16px 12px; }
   .account-detail { padding: 12px 14px 20px; }
   .account-files-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .account-selfie-review { align-items: stretch; flex-direction: column; }
   .account-sticky-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
   .account-sticky-actions .btn { width: 100%; min-width: 0; }
   .account-sticky-actions .account-approve-help { grid-column: 1 / -1; }
