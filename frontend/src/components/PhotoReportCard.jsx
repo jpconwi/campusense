@@ -24,12 +24,14 @@ const CONCERN_TYPES = [
   "Grounds / Landscaping", "Accessibility", "Elevator / Lift",
   "Pest Control", "Safety / Fire Protection", "Security",
   "Library Services / Equipment", "Cafeteria / Food Services",
-  "Sports / Recreation Facilities", "Noise / Disturbance", "Other",
+  "Sports / Recreation Facilities", "Noise / Disturbance", "Health / First Aid",
+  "Signage / Wayfinding", "Campus Events / Activities", "Academic Services", "Other",
 ];
 const REPORT_TYPES = [
   "Maintenance", "Safety", "Security", "Cleanliness", "Equipment", "Lost & Found",
   "Transportation / Parking", "Food Services", "IT / Network", "Academic Services",
-  "Events / Activities", "Accessibility", "Noise / Disturbance", "Other",
+  "Events / Activities", "Accessibility", "Noise / Disturbance", "Health / First Aid",
+  "Signage / Wayfinding", "Campus Events / Activities", "Other",
 ];
 // photos that are clearly not a campus problem: show a short card instead of a report form
 const NOT_A_REPORT = {

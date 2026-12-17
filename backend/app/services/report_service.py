@@ -13,7 +13,9 @@ from app.services.upload_service import delete_image, save_image
 REPORT_TYPES = ["Maintenance", "Safety", "Security", "Cleanliness",
                 "Equipment", "Lost & Found", "Transportation / Parking",
                 "Food Services", "IT / Network", "Academic Services",
-                "Events / Activities", "Accessibility", "Noise / Disturbance", "Other"]
+                "Events / Activities", "Accessibility", "Noise / Disturbance",
+                "Health / First Aid", "Signage / Wayfinding",
+                "Campus Events / Activities", "Other"]
 
 
 def pdf_path(report_id):

@@ -20,7 +20,8 @@ CONCERN_TYPES = [
     "Grounds / Landscaping", "Accessibility", "Elevator / Lift",
     "Pest Control", "Safety / Fire Protection", "Security",
     "Library Services / Equipment", "Cafeteria / Food Services",
-    "Sports / Recreation Facilities", "Noise / Disturbance", "Other",
+    "Sports / Recreation Facilities", "Noise / Disturbance", "Health / First Aid",
+    "Signage / Wayfinding", "Campus Events / Activities", "Academic Services", "Other",
 ]
 
 
