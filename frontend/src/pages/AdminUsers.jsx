@@ -23,6 +23,16 @@ function deletionCountdownLabel(purgeAfter) {
   return `${days} day${days === 1 ? "" : "s"} left`;
 }
 
+function formatAccountDate(value) {
+  if (!value) return "Date unavailable";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return new Intl.DateTimeFormat(undefined, {
+    year: "numeric", month: "short", day: "numeric",
+    hour: "numeric", minute: "2-digit",
+  }).format(date);
+}
+
 function RoleForm({ user, onChanged }) {
   const { setFlash } = useAuth();
   const [role, setRole] = useState(user.role || "student");
@@ -152,13 +162,16 @@ export default function AdminUsers() {
           <div><h3>{user.name}</h3><a href={`mailto:${user.email}`}>{user.email}</a></div>
           <div className="admin-user-card-badges">
             <span className={'badge ' + (user.approval_status === 'Approved' ? 's-available' : user.approval_status === 'Rejected' || user.deleted_at ? 's-rejected' : 's-pending')}>{user.approval_status || 'Approved'}</span>
-            <span className={'badge ' + (user.is_active ? 's-available' : 's-rejected')}>{user.deleted_at
-              ? deletionCountdownLabel(user.purge_after)
-              : user.is_active ? 'Active'
-                : user.suspension_type === 'banned' ? 'Banned'
-                  : user.suspension_until ? `Suspended until ${user.suspension_until}` : 'Deactivated'}</span>
+            <span className={'badge ' + (user.deleted_at || !user.is_active ? 's-rejected' : 's-available')}>
+              {user.deleted_at ? 'Deleted' : user.is_active ? 'Active' : user.suspension_type === 'banned' ? 'Banned' : user.suspension_until ? 'Suspended' : 'Deactivated'}
+            </span>
           </div>
         </div>
+        {(user.deleted_at || (!user.is_active && user.suspension_until)) && <div className={'admin-user-status-detail' + (user.deleted_at ? ' is-deleted' : ' is-suspended')}>
+          <strong>{user.deleted_at ? 'Scheduled for permanent deletion' : 'Suspension ends'}</strong>
+          <span>{formatAccountDate(user.deleted_at ? user.purge_after : user.suspension_until)}</span>
+          {user.deleted_at && <span className="admin-user-status-countdown">{deletionCountdownLabel(user.purge_after)}</span>}
+        </div>}
         <div className="admin-user-card-meta">
           <span><b>Role</b>{user.role || 'Not chosen'}</span>
           <span><b>ID / Department</b>{user.student_id || '-'}{user.department ? ` / ${user.department}` : ''}</span>
@@ -181,7 +194,7 @@ export default function AdminUsers() {
           */}
         </div>
         <div className="admin-user-actions">
-          {user.deleted_at ? <small>Permanent deletion: {user.purge_after}</small> : !['admin', 'super_admin'].includes(user.role) && user.id !== me.id && <>
+          {user.deleted_at ? <small className="muted">Account is archived and cannot sign in.</small> : !['admin', 'super_admin'].includes(user.role) && user.id !== me.id && <>
             {user.approval_status === 'Pending' ? <span className="muted">Pending account review</span> : <>
               {user.approval_status === 'Approved' && <RoleForm user={user} onChanged={load} />}
               <button className={'btn small' + (user.is_active ? ' danger' : '')} type="button" onClick={() => toggle(user)}>{user.is_active ? 'Deactivate' : 'Activate'}</button>
