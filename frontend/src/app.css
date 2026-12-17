@@ -789,6 +789,11 @@ h2.page-title { letter-spacing: -.01em; }
   .reservation-record-card .record-card-status select { flex: 1; min-width: 0; max-width: none; }
 }
 .record-card { min-width: 0; padding: 17px 19px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 1px 2px rgba(21,22,58,.04); }
+.feedback-card-preview { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding-top: 10px; }
+.feedback-card-preview > strong { color: var(--blue-deep); }
+.feedback-card-preview > span { min-width: 0; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.feedback-card-preview > button { grid-column: 2; grid-row: 1 / span 2; }
+.feedback-card-collapse { margin-top: 10px; }
 .record-card h3 { margin: 3px 0 0; font-size: 1.45rem; color: var(--blue-deep); }
 .page > h3 { margin: 22px 0 8px; color: var(--blue-deep); }
 .system-modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(10, 25, 44, .58); }

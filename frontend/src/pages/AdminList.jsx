@@ -395,6 +395,7 @@ function DateCell({ value }) {
 }
 
 function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChanged }) {
+  const [feedbackExpanded, setFeedbackExpanded] = useState(false);
   const scopeLabels = { campus: "Campus services", system: "NEMSAI / application", technical: "Technical issue" };
   const reference = row.record_kind === "concern" ? `NEMSAI-C-${String(row.id).padStart(4, "0")}`
     : kind === "feedback" ? `FB-${String(row.id).padStart(4, "0")}` : `NEMSAI-${String(row.id).padStart(4, "0")}`;
@@ -414,11 +415,18 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
   const reviewDetails = isReservation ? details.filter(([, key]) => ["reviewed_by", "reviewed_at", "review_note"].includes(key)) : [];
   const requestDetails = isReservation ? details.filter(([, key]) => !["reviewed_by", "reviewed_at", "review_note"].includes(key)) : details;
   const extraReservationDetails = requestDetails.filter(([, key]) => !["facility", "reservation_date", "time_range"].includes(key));
-  return <article className={`record-card${row.record_kind === "concern" ? " report-concern-card" : ""}${isReservation ? " reservation-record-card" : ""}`}>
+  return <article className={`record-card${row.record_kind === "concern" ? " report-concern-card" : ""}${isReservation ? " reservation-record-card" : ""}${isFeedback ? " feedback-record-card" : ""}`}>
     <div className="record-card-head">
       <div>{!isReservation && <span className={`badge record-kind-badge ${isFeedback ? "record-kind-feedback" : isConcern ? "record-kind-concern" : "record-kind-problem"}`}>{isFeedback ? "Feedback" : isConcern ? "Concern" : "Problem"}</span>}<strong>{reference}</strong>{category && <span className={`badge report-category-badge report-category-${categoryTone}`}>{category}</span>}<DateCell value={row.created_at} /></div>
       <span className={"badge s-" + slug(row.status)}>{row.status}</span>
     </div>
+    {isFeedback && !feedbackExpanded && <div className="feedback-card-preview">
+      <strong>{row[nameKey] || "Unknown sender"}</strong>
+      <span>{shortText(row.message || "No message provided.", 140)}</span>
+      <button className="btn small ghost" type="button" aria-expanded="false"
+        onClick={() => setFeedbackExpanded(true)}>View feedback</button>
+    </div>}
+    {(!isFeedback || feedbackExpanded) && <>
     <div className="record-card-person">
       <strong>{row[nameKey] || "Unknown sender"}</strong>
       {row[emailKey] && <a href={`mailto:${row[emailKey]}`}>{row[emailKey]}</a>}
@@ -477,6 +485,9 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
       </div>
       {row.record_kind && <DeleteRecordButton row={row} onChanged={onChanged} />}
     </div>
+    {isFeedback && <button className="btn small ghost feedback-card-collapse" type="button" aria-expanded="true"
+      onClick={() => setFeedbackExpanded(false)}>Hide details</button>}
+    </>}
   </article>;
 }
 
