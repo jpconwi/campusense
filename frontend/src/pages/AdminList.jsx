@@ -394,6 +394,15 @@ function DateCell({ value }) {
   return <span>{date}{time.length > 0 && <><br /><small className="muted">{time.join(" ")}</small></>}</span>;
 }
 
+function reportCategoryTone(category) {
+  const value = String(category || "").toLowerCase();
+  if (/building\s*\/\s*structure|structural/.test(value)) return "care";
+  if (/compliment|clean|food|landscap|pest/.test(value)) return "care";
+  if (/complaint|safety|security|fire|hazard/.test(value)) return "safety";
+  if (/maintenance|equipment|electrical|plumbing/.test(value)) return "maintenance";
+  return "general";
+}
+
 function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChanged }) {
   const [feedbackExpanded, setFeedbackExpanded] = useState(false);
   const scopeLabels = { campus: "Campus services", system: "NEMSAI / application", technical: "Technical issue" };
@@ -407,11 +416,7 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
   const isFeedback = kind === "feedback";
   const isConcern = row.record_kind === "concern" || kind === "concerns";
   const category = row.concern_type || row.report_type || (isFeedback ? row.feedback_type : "");
-  const categoryTone = /compliment/i.test(category || "") ? "care"
-    : /complaint/i.test(category || "") ? "safety"
-      : /safety|security|fire|hazard/i.test(category || "") ? "safety"
-    : /clean|food|landscap|pest/i.test(category || "") ? "care"
-      : /maintenance|equipment|electrical|plumbing/i.test(category || "") ? "maintenance" : "general";
+  const categoryTone = reportCategoryTone(category);
   const reviewDetails = isReservation ? details.filter(([, key]) => ["reviewed_by", "reviewed_at", "review_note"].includes(key)) : [];
   const requestDetails = isReservation ? details.filter(([, key]) => !["reviewed_by", "reviewed_at", "review_note"].includes(key)) : details;
   const extraReservationDetails = requestDetails.filter(([, key]) => !["facility", "reservation_date", "time_range"].includes(key));
@@ -527,9 +532,7 @@ function PhotoDetail({ row, apiKind, onChanged }) {
   const { user } = useAuth();
   const ai = row.ai || {};
   const category = row.concern_type || row.report_type || (apiKind === "concerns" ? "Campus concern" : "Campus report");
-  const categoryTone = /safety|security|fire|hazard/i.test(category) ? "safety"
-    : /clean|food|landscap|pest/i.test(category) ? "care"
-      : /maintenance|equipment|electrical|plumbing/i.test(category) ? "maintenance" : "general";
+  const categoryTone = reportCategoryTone(category);
   const [choice, setChoice] = useState(row.verification || "Unverified");
   const [note, setNote] = useState(row.verification_note || "");
   const [savedVerdict, setSavedVerdict] = useState("");
@@ -628,9 +631,7 @@ const shortText = (text, limit = 110) => {
 function RecordDetail({ row, apiKind, assignees, statuses, onChanged, superAdmin }) {
   const photoReport = ["reports", "concerns"].includes(apiKind) && row.source === "photo";
   const category = row.concern_type || row.report_type || (apiKind === "concerns" ? "Campus concern" : "Campus report");
-  const categoryTone = /safety|security|fire|hazard/i.test(category) ? "safety"
-    : /clean|food|landscap|pest/i.test(category) ? "care"
-      : /maintenance|equipment|electrical|plumbing/i.test(category) ? "maintenance" : "general";
+  const categoryTone = reportCategoryTone(category);
   return (
     <div className="report-detail">
       {photoReport ? <PhotoDetail row={row} apiKind={apiKind} onChanged={onChanged} /> : (
@@ -857,9 +858,7 @@ export default function AdminList({ kind }) {
               const rowKey = `${apiKind}-${r.id}`;
               const reference = `${isConcern ? "NEMSAI-C-" : "NEMSAI-"}${String(r.id).padStart(4, "0")}`;
               const category = r.concern_type || r.report_type || (isConcern ? "Campus concern" : "Campus report");
-              const categoryTone = /safety|security|fire|hazard/i.test(category) ? "safety"
-                : /clean|food|landscap|pest/i.test(category) ? "care"
-                  : /maintenance|equipment|electrical|plumbing/i.test(category) ? "maintenance" : "general";
+              const categoryTone = reportCategoryTone(category);
               return <article key={rowKey} className={`report-manage-card${r.urgent ? " is-urgent" : ""}`}>
                 <button type="button" className="report-manage-summary"
                         aria-label={`Open details for ${reference}: ${shortText(r.description, 220) || "No description provided."}`}
