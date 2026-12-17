@@ -145,6 +145,11 @@ function UserReportDetails({ row, onClose }) {
   const kind = isConcern ? "concerns" : "reports";
   const reference = `${isConcern ? "NEMSAI-C-" : "NEMSAI-"}${String(row.id).padStart(4, "0")}`;
   const photoUrl = row.image_filename ? apiUrl(`/api/uploads/${encodeURIComponent(row.image_filename)}`) : "";
+  const locationDetails = [row.location, row.area, row.room]
+    .filter((part) => String(part || "").trim());
+  const mapQuery = locationDetails.length
+    ? ["NEMSU Tandag Main Campus", ...locationDetails].join(", ")
+    : "";
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -176,8 +181,9 @@ function UserReportDetails({ row, onClose }) {
             <div><span>Submitted</span><strong>{row.created_at || "Not available"}</strong></div>
             {row.record_kind && <div><span>Assigned admin</span><strong>{row.assigned_admin || "Not assigned yet"}</strong></div>}
             <div><span>Location</span><strong>{row.location || "Not provided"}</strong></div>
-            {row.latitude != null && row.longitude != null && <div><span>Map pin</span>
-              <strong><MapPinLink latitude={row.latitude} longitude={row.longitude} /></strong></div>}
+            <div><span>Map location</span><strong>
+              <MapPinLink latitude={row.latitude} longitude={row.longitude} query={mapQuery} />
+            </strong></div>
             {row.room && <div><span>Room</span><strong>{row.room}</strong></div>}
             {row.area && <div><span>Area</span><strong>{row.area}</strong></div>}
           </div>

@@ -9,9 +9,15 @@ export function googleMapsPinUrl(latitude, longitude) {
 export default function MapPinLink({
   latitude,
   longitude,
-  children = "Open pin in Google Maps",
+  query,
+  children,
 }) {
-  const url = googleMapsPinUrl(latitude, longitude);
+  const pinUrl = googleMapsPinUrl(latitude, longitude);
+  const searchUrl = String(query || "").trim()
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(String(query).trim())}`
+    : "";
+  const url = pinUrl || searchUrl;
   if (!url) return null;
-  return <a href={url} target="_blank" rel="noopener noreferrer">{children}</a>;
+  const label = children || (pinUrl ? "Open pin in Google Maps" : "Search location in Google Maps");
+  return <a href={url} target="_blank" rel="noopener noreferrer">{label}</a>;
 }
