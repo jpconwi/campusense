@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../api.js";
+import { api, downloadApi } from "../api.js";
 import { Donut, HBars, Trend } from "../components/Charts.jsx";
 import { Icon, Loading, PATHS } from "../components/Ui.jsx";
 import { useAuth } from "../auth.jsx";
@@ -8,10 +8,14 @@ import { useAuth } from "../auth.jsx";
 const short = (text, n = 90) => (text && text.length > n ? text.slice(0, n - 1) + "…" : text || "");
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
+  const { user, setFlash } = useAuth();
   const superAdmin = user?.role === "super_admin";
   const [d, setD] = useState(null);
   const [activity, setActivity] = useState(null);
+  const [exportKind, setExportKind] = useState("concerns");
+  const [exportPeriod, setExportPeriod] = useState("week");
+  const [exportFormat, setExportFormat] = useState("pdf");
+  const [downloadingRecords, setDownloadingRecords] = useState(false);
   useEffect(() => { document.title = "Admin Dashboard | NEMSU"; api("/api/admin/dashboard").then(setD).catch(() => {}); }, []);
   useEffect(() => {
     if (!superAdmin) return undefined;
@@ -33,6 +37,18 @@ export default function AdminDashboard() {
   ];
   const hasAttention = allAttention.some(([n]) => n > 0);
   const attention = allAttention.filter(([n, , , , , keepVisible]) => n > 0 || keepVisible);
+
+  async function downloadRecords() {
+    setDownloadingRecords(true);
+    try {
+      await downloadApi(`/api/admin/dashboard/records-export?kind=${exportKind}&period=${exportPeriod}&file_format=${exportFormat}`, { method: "GET" });
+      setFlash({ text: `${exportKind === "concerns" ? "Concerns" : "Reports"} ${exportFormat.toUpperCase()} downloaded.`, kind: "info" });
+    } catch (error) {
+      setFlash({ text: error.message || "Could not download records.", kind: "error" });
+    } finally {
+      setDownloadingRecords(false);
+    }
+  }
 
   return (
     <div className="page">
@@ -87,6 +103,31 @@ export default function AdminDashboard() {
           <Link to="/admin/reports?status=Resolved" className="workload-priority priority-completed">
             <span>Completed</span><strong>{d.workload?.completed_count || 0}</strong>
           </Link>
+        </div>
+      </section>
+
+      <section className="card dashboard-record-export" aria-label="Download reports or concerns">
+        <div><h3>Download reports or concerns</h3>
+          <p className="muted">Export records from the selected recent time window as a CSV file.</p></div>
+        <div className="dashboard-record-export-controls">
+          <label>Records
+            <select value={exportKind} onChange={(event) => setExportKind(event.target.value)}>
+              <option value="concerns">Concerns</option><option value="reports">Reports</option>
+            </select>
+          </label>
+          <label>Time window
+            <select value={exportPeriod} onChange={(event) => setExportPeriod(event.target.value)}>
+              <option value="day">Last day</option><option value="week">Last 7 days</option><option value="month">Last 30 days</option>
+            </select>
+          </label>
+          <label>File format
+            <select value={exportFormat} onChange={(event) => setExportFormat(event.target.value)}>
+              <option value="pdf">PDF</option><option value="xlsx">Excel (.xlsx)</option>
+            </select>
+          </label>
+          <button className="btn" type="button" onClick={downloadRecords} disabled={downloadingRecords}>
+            {downloadingRecords ? "Preparing file…" : `Download ${exportFormat === "xlsx" ? "Excel" : "PDF"}`}
+          </button>
         </div>
       </section>
 
