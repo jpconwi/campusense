@@ -460,6 +460,7 @@ def records(kind: str, status: Optional[str] = None, urgent: Optional[str] = Non
     if kind in ("reports", "concerns"):
         priority_order = {"Urgent": 0, "High": 1, "Medium": 2, "Low": 3}
         rows.sort(key=lambda row: priority_order.get(row.get("priority", "Medium"), 2))
+        rows.sort(key=lambda row: row.get("status") == "Resolved")
     if search.strip():
         term = search.strip().casefold()[:120]
         searchable_fields = ("id", "reporter_name", "reporter_email", "location", "area", "room",
