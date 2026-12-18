@@ -42,7 +42,8 @@ export default function AdminDashboard() {
     setDownloadingRecords(true);
     try {
       await downloadApi(`/api/admin/dashboard/records-export?kind=${exportKind}&period=${exportPeriod}&file_format=${exportFormat}`, { method: "GET" });
-      setFlash({ text: `${exportKind === "concerns" ? "Concerns" : "Reports"} ${exportFormat.toUpperCase()} downloaded.`, kind: "info" });
+      const exportName = { concerns: "Concerns", reports: "Reports", all: "Concerns and reports" }[exportKind];
+      setFlash({ text: `${exportName} ${exportFormat.toUpperCase()} downloaded.`, kind: "info" });
     } catch (error) {
       setFlash({ text: error.message || "Could not download records.", kind: "error" });
     } finally {
@@ -108,16 +109,18 @@ export default function AdminDashboard() {
 
       <section className="card dashboard-record-export" aria-label="Download reports or concerns">
         <div><h3>Download reports or concerns</h3>
-          <p className="muted">Export records from the selected recent time window as a CSV file.</p></div>
+          <p className="muted">Export selected records from a recent time window or download all records.</p></div>
         <div className="dashboard-record-export-controls">
           <label>Records
             <select value={exportKind} onChange={(event) => setExportKind(event.target.value)}>
               <option value="concerns">Concerns</option><option value="reports">Reports</option>
+              <option value="all">All concerns and reports</option>
             </select>
           </label>
           <label>Time window
             <select value={exportPeriod} onChange={(event) => setExportPeriod(event.target.value)}>
-              <option value="day">Last day</option><option value="week">Last 7 days</option><option value="month">Last 30 days</option>
+              <option value="day">Today</option><option value="week">Last 7 days</option><option value="month">Last 30 days</option>
+              <option value="all">All time</option>
             </select>
           </label>
           <label>File format

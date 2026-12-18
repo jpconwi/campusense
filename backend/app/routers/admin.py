@@ -258,36 +258,45 @@ def dashboard(me: CurrentUser = Depends(admin_required), db: Session = Depends(g
 def dashboard_records_export(kind: str = Query(...), period: str = Query(...), file_format: str = Query("pdf"),
                               me: CurrentUser = Depends(admin_required), db: Session = Depends(get_db)):
     """Download recent concerns or reports as PDF or Excel for the selected time window."""
-    if kind not in ("concerns", "reports") or period not in ("day", "week", "month") \
+    if kind not in ("concerns", "reports", "all") or period not in ("day", "week", "month", "all") \
             or file_format not in ("pdf", "xlsx"):
         raise HTTPException(status_code=400, detail="Choose concerns or reports, a valid time window, and PDF or Excel.")
-    model = Concern if kind == "concerns" else Report
-    date_field = model.concern_date if kind == "concerns" else model.report_date
     today = datetime.now(ZoneInfo("Asia/Manila")).date()
-    days = {"day": 1, "week": 7, "month": 30}[period]
-    start_date = today - timedelta(days=days - 1)
-    query = db.query(model).filter(date_field >= start_date, date_field <= today)
-    if me.role == "admin":
-        query = query.filter(model.workflow_review == "Accepted",
-                             model.assigned_admin_email == me.email.lower())
-    records = query.order_by(date_field.desc(), model.id.desc()).all()
+    days = {"day": 1, "week": 7, "month": 30}.get(period)
+    start_date = today - timedelta(days=days - 1) if days else None
+    models = ([ ("Concern", Concern, Concern.concern_date), ("Report", Report, Report.report_date)]
+              if kind == "all" else
+              [("Concern", Concern, Concern.concern_date)] if kind == "concerns" else
+              [("Report", Report, Report.report_date)])
+    records = []
+    for record_kind, model, date_field in models:
+        query = db.query(model)
+        if start_date:
+            query = query.filter(date_field >= start_date, date_field <= today)
+        if me.role == "admin":
+            query = query.filter(model.workflow_review == "Accepted",
+                                 model.assigned_admin_email == me.email.lower())
+        records.extend((record_kind, record, getattr(record, "concern_date", None)
+                        or getattr(record, "report_date", None)) for record in query.all())
+    records.sort(key=lambda item: (item[2], item[1].id), reverse=True)
 
-    headers = ["ID", "Date", "Type", "Reporter", "Reporter email", "Location", "Area", "Room",
+    headers = ["Record kind", "ID", "Date", "Type", "Reporter", "Reporter email", "Location", "Area", "Room",
                "Description", "Status", "Priority", "Assigned admin"]
     rows = [headers]
-    for row in records:
-        rows.append([row.id, getattr(row, "concern_date", None) or getattr(row, "report_date", None),
+    for record_kind, row, record_date in records:
+        rows.append([record_kind, row.id, record_date,
                      getattr(row, "concern_type", None) or getattr(row, "report_type", None),
                      row.reporter_name, row.reporter_email, row.location,
                      getattr(row, "area", "") or "", row.room or "", row.description,
                      row.status, row.priority, row.assigned_admin_email or ""])
-    filename_base = f"{kind}-{period}-{start_date.isoformat()}-to-{today.isoformat()}"
+    filename_base = (f"{kind}-{period}-{start_date.isoformat()}-to-{today.isoformat()}" if start_date
+                     else f"{kind}-all-time")
     output = io.BytesIO()
     if file_format == "xlsx":
         from openpyxl import Workbook
         workbook = Workbook()
         sheet = workbook.active
-        sheet.title = "Concerns" if kind == "concerns" else "Reports"
+        sheet.title = {"concerns": "Concerns", "reports": "Reports", "all": "Concerns and Reports"}[kind]
         for values in rows:
             cells = [value.isoformat() if hasattr(value, "isoformat") else value for value in values]
             sheet.append([f"'{value}" if isinstance(value, str) and value.startswith(("=", "+", "-", "@"))
@@ -304,17 +313,17 @@ def dashboard_records_export(kind: str = Query(...), period: str = Query(...), f
         from reportlab.lib.styles import ParagraphStyle
         from reportlab.lib.units import mm
         from reportlab.platypus import SimpleDocTemplate, LongTable, TableStyle, Paragraph, Spacer
-        pdf_columns = ["ID", "Date", "Type", "Reporter", "Location", "Description", "Status", "Priority"]
+        pdf_columns = ["Record", "ID", "Date", "Type", "Reporter", "Location", "Description", "Status", "Priority"]
         pdf_rows = [[Paragraph(escape(str(value or "")), ParagraphStyle(
             "header" if row_index == 0 else "cell", fontName="Helvetica-Bold" if row_index == 0 else "Helvetica",
             fontSize=7, leading=9, textColor=colors.white if row_index == 0 else colors.black))
                     for value in (pdf_columns if row_index == 0 else
-                                  [row[index] for index in (0, 1, 2, 3, 5, 8, 9, 10)])]
+                                  [row[index] for index in (0, 1, 2, 3, 4, 6, 9, 10, 11)])]
                    for row_index, row in enumerate(rows)]
         pdf = SimpleDocTemplate(output, pagesize=landscape(A4), leftMargin=12 * mm, rightMargin=12 * mm,
                                 topMargin=12 * mm, bottomMargin=12 * mm,
                                 title=f"{kind.title()} from {start_date} to {today}")
-        table = LongTable(pdf_rows, colWidths=[30, 55, 55, 100, 85, 330, 55, 55], repeatRows=1)
+        table = LongTable(pdf_rows, colWidths=[42, 30, 55, 55, 100, 85, 280, 55, 55], repeatRows=1)
         table.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#173b66")),
             ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#cbd5e1")),
@@ -323,7 +332,9 @@ def dashboard_records_export(kind: str = Query(...), period: str = Query(...), f
             ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
             ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f3f6fa")]),
         ]))
-        pdf.build([Paragraph(f"{kind.title()} · {start_date} to {today}", ParagraphStyle(
+        date_label = f"{start_date} to {today}" if start_date else "All time"
+        title_label = "Concerns and Reports" if kind == "all" else kind.title()
+        pdf.build([Paragraph(f"{title_label} · {date_label}", ParagraphStyle(
             "title", fontName="Helvetica-Bold", fontSize=15, leading=20)), Spacer(1, 5 * mm), table])
         media_type = "application/pdf"
         filename = f"{filename_base}.pdf"
