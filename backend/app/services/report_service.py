@@ -15,7 +15,7 @@ REPORT_TYPES = ["Maintenance", "Safety", "Security", "Cleanliness",
                 "Food Services", "IT / Network", "Academic Services",
                 "Events / Activities", "Accessibility", "Noise / Disturbance",
                 "Health / First Aid", "Signage / Wayfinding",
-                "Campus Events / Activities", "Other"]
+                "Campus Events / Activities", "Flood / Weather Disaster", "Other"]
 
 
 def pdf_path(report_id):

@@ -21,17 +21,18 @@ const CONCERN_TYPES = [
   "Computer / Network / Wi-Fi", "Air Conditioning / Ventilation",
   "Building / Structural Damage", "Roof / Ceiling / Leak",
   "Doors / Locks / Windows", "Parking / Traffic", "Roads / Walkways",
-  "Grounds / Landscaping", "Accessibility", "Elevator / Lift",
+  "Grounds / Landscaping", "Accessibility",
   "Pest Control", "Safety / Fire Protection", "Security",
   "Library Services / Equipment", "Cafeteria / Food Services",
   "Sports / Recreation Facilities", "Noise / Disturbance", "Health / First Aid",
-  "Signage / Wayfinding", "Campus Events / Activities", "Academic Services", "Other",
+  "Signage / Wayfinding", "Campus Events / Activities", "Academic Services",
+  "Flood / Weather Disaster", "Other",
 ];
 const REPORT_TYPES = [
   "Maintenance", "Safety", "Security", "Cleanliness", "Equipment", "Lost & Found",
   "Transportation / Parking", "Food Services", "IT / Network", "Academic Services",
   "Events / Activities", "Accessibility", "Noise / Disturbance", "Health / First Aid",
-  "Signage / Wayfinding", "Campus Events / Activities", "Other",
+  "Signage / Wayfinding", "Campus Events / Activities", "Flood / Weather Disaster", "Other",
 ];
 // photos that are clearly not a campus problem: show a short card instead of a report form
 const NOT_A_REPORT = {

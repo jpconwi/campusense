@@ -17,11 +17,12 @@ CONCERN_TYPES = [
     "Computer / Network / Wi-Fi", "Air Conditioning / Ventilation",
     "Building / Structural Damage", "Roof / Ceiling / Leak",
     "Doors / Locks / Windows", "Parking / Traffic", "Roads / Walkways",
-    "Grounds / Landscaping", "Accessibility", "Elevator / Lift",
+    "Grounds / Landscaping", "Accessibility",
     "Pest Control", "Safety / Fire Protection", "Security",
     "Library Services / Equipment", "Cafeteria / Food Services",
     "Sports / Recreation Facilities", "Noise / Disturbance", "Health / First Aid",
-    "Signage / Wayfinding", "Campus Events / Activities", "Academic Services", "Other",
+    "Signage / Wayfinding", "Campus Events / Activities", "Academic Services",
+    "Flood / Weather Disaster", "Other",
 ]
 
 
