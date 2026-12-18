@@ -9,7 +9,7 @@ export function Donut({ chart }) {
         {chart.segments.map((s) => (
           <circle key={s.label} cx="21" cy="21" r="15.9155" fill="none" stroke={s.color} strokeWidth="6"
                   strokeDasharray={`${s.dash} ${s.gap}`} strokeDashoffset={s.offset}>
-            <title>{`${s.label}: ${s.count} (${s.pct}%)`}</title>
+            <title>{`${s.label}: ${s.count}`}</title>
           </circle>
         ))}
         <text x="21" y="21.8" textAnchor="middle" className="donut-num">{chart.total}</text>
@@ -18,7 +18,7 @@ export function Donut({ chart }) {
       <ul className="legend">
         {chart.segments.map((s) => (
           <li key={s.label}>
-            <span className="dot" style={{ background: s.color }} />{s.label} <strong>{s.count}</strong> <em>({s.pct}%)</em>
+            <span className="dot" style={{ background: s.color }} />{s.label} <strong>{s.count}</strong>
           </li>
         ))}
         {chart.segments.length === 0 && <li className="empty">No data yet.</li>}
