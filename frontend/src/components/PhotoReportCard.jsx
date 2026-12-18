@@ -71,12 +71,16 @@ export default function PhotoReportCard({ result: first, preview, onMessage, onS
   const asked = new Set(result.questions.map((q) => q.key));
   const question = (key) => (result.questions.find((q) => q.key === ASKED[key]) || {}).question;
   const a = result.analysis;
+  const selectedCategoryKey = destination === "concern" ? "concern_type" : "report_type";
+  const selectedCategoryOtherKey = `${selectedCategoryKey}_other`;
+  const selectedCategory = vals[selectedCategoryKey] || "Other";
 
   function body() {
     const f = new FormData();
     Object.entries(vals).forEach(([k, v]) => {
       f.append(k, v == null ? "" : String(v).trim());
     });
+    f.set(selectedCategoryKey, selectedCategory);
     f.append("destination", destination);
     return f;
   }
@@ -110,8 +114,7 @@ export default function PhotoReportCard({ result: first, preview, onMessage, onS
       setError("Enter the area or building so administrators can find the reported issue.");
       return;
     }
-    const categoryKey = destination === "concern" ? "concern_type" : "report_type";
-    if (vals[categoryKey] === "Other" && !(vals[`${categoryKey}_other`] || "").trim()) {
+    if (selectedCategory === "Other" && !(vals[selectedCategoryOtherKey] || "").trim()) {
       setError(`Type the other ${destination === "concern" ? "concern" : "report"} type.`);
       return;
     }
@@ -188,16 +191,16 @@ export default function PhotoReportCard({ result: first, preview, onMessage, onS
         : <>NEMSAI suggests: {a.destination === "concern" ? "Concern" : "Problem"}. You can change this.</>}</p>
 
       <label htmlFor="pr-category">{destination === "concern" ? "Campus issue type" : "Report type"}</label>
-      <select id="pr-category" value={destination === "concern" ? (vals.concern_type || "Other") : (vals.report_type || "Other")}
-              disabled={!!busy} onChange={(e) => set(destination === "concern" ? "concern_type" : "report_type", e.target.value)}>
+      <select id="pr-category" value={selectedCategory}
+              disabled={!!busy} onChange={(e) => set(selectedCategoryKey, e.target.value)}>
         {(destination === "concern" ? CONCERN_TYPES : REPORT_TYPES).map((type) => <option key={type} value={type}>{type}</option>)}
       </select>
-      {(destination === "concern" ? vals.concern_type : vals.report_type) === "Other" && <>
+      {selectedCategory === "Other" && <>
         <label htmlFor="pr-category-other">Please specify the other {destination === "concern" ? "concern" : "report"} type *</label>
         <input id="pr-category-other" type="text" maxLength={50} disabled={!!busy}
                placeholder="Type the specific type"
-               value={vals[destination === "concern" ? "concern_type_other" : "report_type_other"] || ""}
-               onChange={(event) => set(destination === "concern" ? "concern_type_other" : "report_type_other", event.target.value)} />
+               value={vals[selectedCategoryOtherKey] || ""}
+               onChange={(event) => set(selectedCategoryOtherKey, event.target.value)} />
       </>}
 
       {a.urgent && (
