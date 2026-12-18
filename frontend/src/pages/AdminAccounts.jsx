@@ -118,9 +118,6 @@ function AccountDetail({ row, isSuperAdmin, onChanged }) {
       if (action === "check" && result.review_status !== expectedReview) {
         throw new Error("The server did not confirm the account check. Refresh and try again.");
       }
-      if (action === "face-review" && result.face_review_status !== body.status) {
-        throw new Error("The server did not confirm the selfie review. Refresh and try again.");
-      }
       setFlash({ text: result.message, kind: "info" });
       setConfirm("");
       const refreshed = await onChanged();
@@ -133,9 +130,6 @@ function AccountDetail({ row, isSuperAdmin, onChanged }) {
       }
       if (action === "check" && updated?.review_status !== expectedReview) {
         throw new Error("The account check was received, but the refreshed list does not show the updated review status.");
-      }
-      if (action === "face-review" && updated?.face_review_status !== body.status) {
-        throw new Error("The selfie review was received, but the refreshed list does not show the updated status.");
       }
     } catch (error) {
       setFlash({ text: error.message, kind: "error" });
@@ -165,7 +159,7 @@ function AccountDetail({ row, isSuperAdmin, onChanged }) {
         <h4>Review checklist</h4>
         <ol className="account-checklist">
           <li className={docsPresent || row.is_nemsu ? "is-done" : "is-blocked"}><span>{docsPresent || row.is_nemsu ? "✓" : "1"}</span><div><b>Documents present</b><small>{row.is_nemsu ? "Official NEMSU account; selfie required, no ID/COR" : row.registration_type === "instructor" ? "No ID document required for this registration type" : docsPresent ? (hasCorRegistration ? "COR uploaded" : "School ID front and back uploaded") : "Student ID document missing"}</small></div></li>
-          <li className={row.face_review_status === "Verified" || row.face_review_status === "Not required" ? "is-done" : "is-blocked"}><span>{row.face_review_status === "Verified" || row.face_review_status === "Not required" ? "✓" : "2"}</span><div><b>Selfie verified</b><small>{row.face_review_status === "Not required" ? "Not required" : row.face_review_status === "Verified" ? "Verified by an administrator" : "Human review required · current: " + (row.face_review_status || "Pending")}</small></div></li>
+          <li className={row.face_review_status === "Verified" || row.face_review_status === "Not required" ? "is-done" : "is-blocked"}><span>{row.face_review_status === "Verified" || row.face_review_status === "Not required" ? "✓" : "2"}</span><div><b>Selfie verified</b><small>{row.face_review_status === "Not required" ? "Not required" : row.face_review_status === "Verified" ? "Marked verified automatically when uploaded" : "Selfie upload is required"}</small></div></li>
           <li className={row.review_status === "Checked" ? "is-done" : "is-blocked"}><span>{row.review_status === "Checked" ? "✓" : "3"}</span><div><b>Review status</b><small>{row.review_status === "Checked" ? "Checked by an administrator" : row.review_status === "Flagged" ? "Account was flagged" : "Any administrator can check and approve this application"}</small></div></li>
           <li className={row.approval_status === "Approved" ? "is-done" : "is-blocked"}><span>{row.approval_status === "Approved" ? "✓" : "4"}</span><div><b>Account approved</b><small>{row.approval_status === "Approved" ? "Approved" : "Final approval is still pending"}</small></div></li>
         </ol>
@@ -189,22 +183,15 @@ function AccountDetail({ row, isSuperAdmin, onChanged }) {
       </section>
 
       <section className="account-panel-section">
-        <h4>Documents and selfie</h4>
-        <div className={`account-files-grid${row.is_nemsu || row.registration_type === "instructor" ? " selfie-only" : ""}`}>
+        <h4>Verification documents</h4>
+        <div className="account-files-grid">
           {hasIdRegistration && <>
             <FilePreview title="ID front" available={row.has_verification_document} url={apiUrl(`${base}/verification-document`)} onOpen={setLightbox} />
             <FilePreview title="ID back" available={row.has_id_back_document} url={apiUrl(`${base}/verification-document/id-back`)} onOpen={setLightbox} />
           </>}
           {hasCorRegistration && <FilePreview title="COR" available={row.has_cor_document || row.has_verification_document} url={apiUrl(`${base}${row.has_cor_document ? "/verification-document/cor" : "/verification-document"}`)} onOpen={setLightbox} />}
-          {row.has_face_image && <FilePreview title="Registration selfie" available={row.has_face_image} url={apiUrl(`${base}/face-image`)} onOpen={setLightbox} />}
         </div>
-        {row.has_face_image && row.face_review_status !== "Verified" && row.face_review_status !== "Not required" &&
-          <div className="account-selfie-review">
-            <p>Check the selfie preview above. Capturing a selfie does not verify it; confirm that it is clear and shows one front-facing face.</p>
-            <button className="btn small success" type="button" disabled={Boolean(busy)} onClick={() => setConfirm("face-verified")}>
-              Mark selfie verified
-            </button>
-          </div>}
+        {row.is_nemsu && <p className="muted">Official NEMSU accounts do not require an ID or COR. The guided selfie check is automatic; selfie images are not shown to administrators.</p>}
       </section>
 
       <section className="account-panel-section account-note-section">
@@ -236,24 +223,20 @@ function AccountDetail({ row, isSuperAdmin, onChanged }) {
     </footer>
 
     {confirm && <ConfirmDialog
-      title={confirm === "face-verified" ? "Confirm selfie verification"
-        : confirm === "check" ? "Confirm account check"
+      title={confirm === "check" ? "Confirm account check"
           : confirm === "approve" ? "Confirm account approval"
             : confirm === "delete" ? "Delete rejected account" : "Reject account registration"}
-      text={confirm === "face-verified" ? `Mark ${row.name}'s selfie as verified?`
-        : confirm === "check" ? `Mark ${row.name}'s account as checked?`
+      text={confirm === "check" ? `Mark ${row.name}'s account as checked?`
           : confirm === "approve" ? alreadyActiveNemsuNeedsReview ? `Complete the review for ${row.name} (${row.email})? The account is already active.` : `Approve ${row.name} (${row.email})? They will be able to sign in.`
             : confirm === "delete" ? `Delete ${row.name} (${row.email})? The account will be disabled and scheduled for permanent deletion.` : `Reject ${row.name}'s registration? Add a reason that will be saved with the account.`}
-      confirmLabel={confirm === "face-verified" ? "Mark Verified"
-        : confirm === "check" ? "Mark checked"
+      confirmLabel={confirm === "check" ? "Mark checked"
           : confirm === "approve" ? alreadyActiveNemsuNeedsReview ? "Complete review" : "Approve account"
             : confirm === "delete" ? "Delete account" : "Reject account"}
-      tone={["approve", "face-verified", "check"].includes(confirm) ? "success" : "outline-danger"}
+      tone={["approve", "check"].includes(confirm) ? "success" : "outline-danger"}
       reason={confirm === "reject" ? rejectReason : undefined} setReason={setRejectReason}
       busy={Boolean(busy)} onCancel={() => setConfirm("")}
       onConfirm={() => {
-        if (confirm === "face-verified") run("face-review", { status: "Verified" }, "face-verified");
-        else if (confirm === "check") run("check", { note, flag: false });
+        if (confirm === "check") run("check", { note, flag: false });
         else run(confirm, confirm === "reject" ? { reason: rejectReason } : {});
       }} />}
     {lightbox && <DocumentLightbox file={lightbox} onClose={() => setLightbox(null)} />}

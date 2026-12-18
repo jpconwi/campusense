@@ -88,16 +88,19 @@ def _account_review_rows(db, is_super_admin=False):
         if r.get("deleted_at") or r.get("registration_type") not in ("student", "instructor"):
             continue
         r.pop("google_id", None)
+        r.pop("face_image_filename", None)
+        r.pop("face_image_content_type", None)
+        r.pop("face_scan_pdf_filename", None)
+        r.pop("face_scan_pdf_content_type", None)
+        if r.get("face_image_filename") and r.get("face_review_status") != "Verified":
+            r["face_review_status"] = "Verified"
         r["is_nemsu"] = is_nemsu_email(r["email"])
         r["has_verification_document"] = bool(r.get("verification_filename") or r.get("verification_cor_filename"))
         r["has_cor_document"] = bool(r.get("verification_cor_filename"))
         r["has_id_back_document"] = bool(r.get("verification_id_back_filename"))
-        r["has_face_image"] = bool(r.get("face_image_filename"))
-        r["has_face_scan_pdf"] = bool(r.get("face_scan_pdf_filename"))
         r["has_id_front"] = bool(r.get("verification_filename")) and r.get("verification_document_kind") != "cor"
         r["has_cor"] = r["has_cor_document"] or (r["has_verification_document"] and r.get("verification_document_kind") == "cor")
         r["has_id_back"] = r["has_id_back_document"]
-        r["has_selfie"] = r["has_face_image"]
         r["approval_missing"] = user_service.account_approval_missing_values(
             approval_status=r.get("approval_status"), deleted_at=r.get("deleted_at"),
             review_status=r.get("review_status"), face_review_status=r.get("face_review_status"),
@@ -840,8 +843,10 @@ def users(_me: CurrentUser = Depends(super_admin_required), db: Session = Depend
         r["has_verification_document"] = bool(r.get("verification_filename"))
         r["has_cor_document"] = bool(r.get("verification_cor_filename"))
         r["has_id_back_document"] = bool(r.get("verification_id_back_filename"))
-        r["has_face_image"] = bool(r.get("face_image_filename"))
-        r["has_face_scan_pdf"] = bool(r.get("face_scan_pdf_filename"))
+        r.pop("face_image_filename", None)
+        r.pop("face_image_content_type", None)
+        r.pop("face_scan_pdf_filename", None)
+        r.pop("face_scan_pdf_content_type", None)
         r["is_allowlisted_admin"] = is_admin_email(r["email"])
     return {"rows": rows}
 
@@ -895,29 +900,6 @@ def user_id_back_document(user_id: int, _me: CurrentUser = Depends(admin_require
                              "Cache-Control": "no-store"})
 
 
-@router.get("/users/{user_id}/face-image")
-def user_face_image(user_id: int, _me: CurrentUser = Depends(admin_required), db: Session = Depends(get_db)):
-    """Allow authenticated admins to inspect the applicant selfie they consented to submit for review."""
-    row = user_service.get_user(db, user_id)
-    if row is None or (not row.face_image and not row.face_image_storage_key) or not row.face_image_content_type:
-        raise HTTPException(404, "Selfie not found.")
-    filename = row.face_image_filename or "applicant-selfie.jpg"
-    return Response(_registration_file_bytes(row, "face_image", "face_image_storage_key"), media_type=row.face_image_content_type,
-                    headers={"Content-Disposition": f'inline; filename="{filename}"',
-                             "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
-
-
-@router.get("/users/{user_id}/face-scan-pdf")
-def user_face_scan_pdf(user_id: int, _me: CurrentUser = Depends(admin_required), db: Session = Depends(get_db)):
-    row = user_service.get_user(db, user_id)
-    if row is None or (not row.face_scan_pdf and not row.face_scan_pdf_storage_key):
-        raise HTTPException(404, "Face scan PDF not found.")
-    filename = row.face_scan_pdf_filename or "face-scan.pdf"
-    return Response(_registration_file_bytes(row, "face_scan_pdf", "face_scan_pdf_storage_key"), media_type="application/pdf",
-                    headers={"Content-Disposition": f'inline; filename="{filename}"',
-                             "Cache-Control": "no-store"})
-
-
 # ------------------------------------- account checks (reports managers)
 @router.get("/accounts")
 def review_accounts(me: CurrentUser = Depends(admin_required), db: Session = Depends(get_db)):
@@ -946,18 +928,17 @@ class AccountRejectBody(BaseModel):
     reason: str = ""
 
 
-class AccountFaceReviewBody(BaseModel):
-    status: str = ""
-
-
 @router.post("/accounts/{user_id}/approve")
 def approve_account(user_id: int, me: CurrentUser = Depends(admin_required), db: Session = Depends(get_db)):
     target = user_service.get_user(db, user_id)
     if (target is not None and target.approval_status == "Approved"
             and is_nemsu_email(target.email) and target.review_status != "Checked"):
-        if target.face_review_status != "Verified":
+        if (target.face_review_status not in ("Verified", "AI Pose Passed")
+                and not (target.face_image or target.face_image_storage_key)):
             return _account_action_refused("Verify the applicant's selfie before completing this review.",
                                            ["Selfie not verified yet"])
+        if target.face_image or target.face_image_storage_key:
+            target.face_review_status = "Verified"
         if not user_service.check_account(db, user_id, me.email, "Review completed.", False):
             return _account_action_refused("This account could not be reviewed.", ["Account is not eligible for review"])
         _log_admin_action(db, me.email, "account_review_completed", target.email,
@@ -1020,26 +1001,6 @@ def check_review_account(user_id: int, body: AccountCheckBody, me: CurrentUser =
     return {"success": True, "review_status": target.review_status,
             "message": (f"{target.email} reported to the super admin." if body.flag
                         else f"{target.email} checked and passed on to the super admin.")}
-
-
-@router.post("/accounts/{user_id}/face-review")
-def review_account_face(user_id: int, body: AccountFaceReviewBody,
-                        me: CurrentUser = Depends(admin_required), db: Session = Depends(get_db)):
-    if body.status not in ("Verified", "Rejected"):
-        return _account_action_refused("Choose a valid selfie decision.", ["Choose Verified or Rejected"])
-    target = user_service.get_user(db, user_id)
-    if (target is None or target.deleted_at or target.approval_status not in ("Pending", "Approved")
-            or not (target.face_image or target.face_image_storage_key)):
-        return _account_action_refused("This account has no pending selfie to review.", ["Pending selfie not found"])
-    if target.approval_status == "Approved" and body.status == "Rejected":
-        return _account_action_refused("An active account's selfie cannot be rejected from this review.",
-                                       ["Use the account review and escalation process"])
-    target.face_review_status = body.status
-    db.commit()
-    _log_admin_action(db, me.email, "account_selfie_reviewed", target.email,
-                      f"Selfie marked {body.status.lower()}.")
-    return {"success": True, "message": f"Selfie marked {body.status.lower()}.",
-            "face_review_status": target.face_review_status}
 
 
 @router.post("/accounts/{user_id}/delete")

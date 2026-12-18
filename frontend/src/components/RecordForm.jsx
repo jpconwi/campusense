@@ -356,12 +356,15 @@ export default function RecordForm({ kind, prefill, onSuccess }) {
             {f.options.map((o) => <option key={o}>{o}</option>)}
           </select>
           {values[f.name] === "Other" && (
-            <input type="text" disabled={done} maxLength={50} style={{ marginTop: 8 }}
-                   className={invalid[f.name + "_other"] ? "invalid" : ""}
-                   placeholder={`Type your ${f.label.toLowerCase()} *`}
-                   aria-label={`Other ${f.label.toLowerCase()}`}
-                   value={values[f.name + "_other"] || ""}
-                   onChange={(e) => set(f.name + "_other", e.target.value)} />
+            <div className="other-type-input">
+              <label htmlFor={`${f.name}-other`}>Please specify the other {f.label.toLowerCase()} *</label>
+              <input id={`${f.name}-other`} type="text" disabled={done} maxLength={50}
+                     className={invalid[f.name + "_other"] ? "invalid" : ""}
+                     placeholder="Type the specific type"
+                     aria-label={`Other ${f.label.toLowerCase()}`} aria-required="true"
+                     value={values[f.name + "_other"] || ""}
+                     onChange={(e) => set(f.name + "_other", e.target.value)} />
+            </div>
           )}
         </>
       );

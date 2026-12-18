@@ -110,6 +110,11 @@ export default function PhotoReportCard({ result: first, preview, onMessage, onS
       setError("Enter the area or building so administrators can find the reported issue.");
       return;
     }
+    const categoryKey = destination === "concern" ? "concern_type" : "report_type";
+    if (vals[categoryKey] === "Other" && !(vals[`${categoryKey}_other`] || "").trim()) {
+      setError(`Type the other ${destination === "concern" ? "concern" : "report"} type.`);
+      return;
+    }
     setBusy("send"); setError("");
     try {
       const data = await api(`/api/reports/photo/${result.draft_id}/submit`, { method: "POST", form: body() });
@@ -187,6 +192,13 @@ export default function PhotoReportCard({ result: first, preview, onMessage, onS
               disabled={!!busy} onChange={(e) => set(destination === "concern" ? "concern_type" : "report_type", e.target.value)}>
         {(destination === "concern" ? CONCERN_TYPES : REPORT_TYPES).map((type) => <option key={type} value={type}>{type}</option>)}
       </select>
+      {(destination === "concern" ? vals.concern_type : vals.report_type) === "Other" && <>
+        <label htmlFor="pr-category-other">Please specify the other {destination === "concern" ? "concern" : "report"} type *</label>
+        <input id="pr-category-other" type="text" maxLength={50} disabled={!!busy}
+               placeholder="Type the specific type"
+               value={vals[destination === "concern" ? "concern_type_other" : "report_type_other"] || ""}
+               onChange={(event) => set(destination === "concern" ? "concern_type_other" : "report_type_other", event.target.value)} />
+      </>}
 
       {a.urgent && (
         <div className="urgent-note" role="alert">

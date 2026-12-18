@@ -132,7 +132,7 @@ def submit_student_registration(db: Session, google_id, full_name, email, studen
                 face_scan_pdf_filename="face-scan.pdf" if face_scan_pdf else None,
                 face_login_enabled=bool(face_login_consent and face_image),
                 face_login_consent_at=stamp if face_login_consent and face_image else None,
-                face_review_status="AI Pose Passed" if face_verified else "Pending",
+                face_review_status="Verified" if face_image else "Pending",
                 verification_ai_note=ai_note, is_active=bool(auto_approve),
                 created_at=stamp, last_login=stamp)
     db.add(user)
@@ -173,7 +173,7 @@ def submit_nemsu_registration(db: Session, google_id, full_name, email, role,
                 face_scan_pdf_filename="face-scan.pdf" if face_scan_pdf else None,
                 face_login_enabled=bool(face_login_consent and face_image),
                 face_login_consent_at=stamp if face_login_consent and face_image else None,
-                face_review_status="AI Pose Passed" if face_verified else "Pending",
+                face_review_status="Verified" if face_image else "Pending",
                 review_status="Unreviewed", is_active=True, created_at=stamp, last_login=stamp)
     db.add(user)
     try:
@@ -208,7 +208,7 @@ def submit_instructor_registration(db: Session, google_id, full_name, email, ins
                 face_scan_pdf_filename="face-scan.pdf" if face_scan_pdf else None,
                 face_login_enabled=bool(face_login_consent and face_image),
                 face_login_consent_at=stamp if face_login_consent and face_image else None,
-                face_review_status="AI Pose Passed" if face_verified else "Pending",
+                face_review_status="Verified" if face_image else "Pending",
                 is_active=False, created_at=stamp, last_login=stamp)
     db.add(user)
     try:
@@ -364,7 +364,9 @@ def account_approval_missing(user, is_super_admin=False):
         return ["Account not found"]
     return account_approval_missing_values(
         approval_status=user.approval_status, deleted_at=user.deleted_at,
-        review_status=user.review_status, face_review_status=user.face_review_status,
+        review_status=user.review_status,
+        face_review_status=("Verified" if user.face_image or user.face_image_storage_key
+                            else user.face_review_status),
         student_id=user.student_id, registration_type=user.registration_type,
         has_verification_document=bool(
             user.verification_document or user.verification_document_storage_key
@@ -383,7 +385,7 @@ def account_approval_missing_values(*, approval_status, deleted_at, review_statu
         missing.append(f"Account is {str(approval_status or 'not pending').lower()}")
     if review_status == "Flagged":
         missing.append("Account was flagged")
-    if face_review_status not in ("Verified", "Not required"):
+    if face_review_status not in ("Verified", "AI Pose Passed", "Not required"):
         missing.append("Selfie not verified yet")
     if not is_nemsu and not student_id:
         missing.append("Student ID missing")
@@ -403,6 +405,8 @@ def approve_personal_registration(db: Session, user_id, reviewer_email=None, is_
     user.approval_status = "Approved"
     user.role = role
     user.is_active = True
+    if user.face_image or user.face_image_storage_key:
+        user.face_review_status = "Verified"
     _stamp_review(user, reviewer_email)
     db.commit()
     return True
