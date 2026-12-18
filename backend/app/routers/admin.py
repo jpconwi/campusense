@@ -59,10 +59,9 @@ def _without_sentiment(rows):
 
 
 def _without_cost_estimates(rows):
-    """Keep preliminary repair pricing visible to Super Admins only."""
+    """Keep detailed repair estimates private while exposing the planning cost range."""
     safe_rows = []
-    private_cost_fields = {"estimated_budget_php_min", "estimated_budget_php_max",
-                           "estimate_assumptions", "pricing_basis", "pricing_sources",
+    private_cost_fields = {"estimate_assumptions", "pricing_basis", "pricing_sources",
                            "estimated_staff", "estimated_days_min", "estimated_days_max",
                            "suggested_materials"}
     for row in rows:
