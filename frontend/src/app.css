@@ -2700,7 +2700,11 @@ html[data-theme="dark"] .report-status-rejected { color: #ff9da3; }
   .report-manage-list, .record-card-list { gap: 8px; }
   .report-manage-card, .record-card { min-width: 0; padding: 11px; border-radius: 10px; }
   .report-manage-summary { gap: 7px; padding: 10px 8px; }
-  .report-manage-title { min-width: 0; }
+  .report-manage-summary { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .report-manage-title { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
+  .report-manage-title > strong, .report-manage-title > .badge { max-width: 100%; }
+  .report-manage-issue { flex: 1 0 100%; min-width: 0; }
+  .report-manage-status { width: 100%; flex-direction: row; justify-content: space-between; align-items: center; flex-wrap: wrap; }
   .report-manage-title > b { font-size: .88rem; }
   .report-manage-issue > small { font-size: .64rem; }
   .report-manage-issue > strong { font-size: .86rem; line-height: 1.35; }
