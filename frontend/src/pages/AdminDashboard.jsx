@@ -16,7 +16,7 @@ export default function AdminDashboard() {
   const [exportPeriod, setExportPeriod] = useState("week");
   const [exportFormat, setExportFormat] = useState("pdf");
   const [downloadingRecords, setDownloadingRecords] = useState(false);
-  useEffect(() => { document.title = "Admin Dashboard | NEMSU"; api("/api/admin/dashboard").then(setD).catch(() => {}); }, []);
+  useEffect(() => { document.title = `${superAdmin ? "Super Admin" : "Admin"} Dashboard | NEMSU`; api("/api/admin/dashboard").then(setD).catch(() => {}); }, [superAdmin]);
   useEffect(() => {
     if (!superAdmin) return undefined;
     let alive = true;
@@ -53,7 +53,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="page">
-      <h2 className="page-title">Admin Dashboard</h2>
+      <h2 className="page-title">{superAdmin ? "Super Admin" : "Admin"} Dashboard</h2>
       <p className="page-intro">All numbers below are real counts from the database. Click a card to open the list.</p>
 
       {hasAttention ? (
