@@ -233,7 +233,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
   const fields = data?.fields || [];
   const rows = data?.rows || [];
   const empty = data?.empty || "No entries yet.";
-  const searchable = kind === "rooms" || kind === "campus";
+  const searchable = kind === "rooms" || kind === "campus" || kind === "announcements";
   const modalEditor = Boolean(tabs) && (kind === "rooms" || kind === "campus");
   const visibleRows = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -463,10 +463,11 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
         <section className="card dataset-list-card">
           <div className="dataset-list-heading">
             <div>
-              <h3>{kind === "rooms" ? "Room directory" : "Campus knowledge"}</h3>
+              <h3>{kind === "rooms" ? "Room directory" : kind === "announcements" ? "Posted announcements" : "Campus knowledge"}</h3>
               <p>{kind === "rooms"
                 ? "Find a room by name, room ID, building, or floor. Select a row to edit it."
-                : "Search campus topics, keywords, and answers."}</p>
+                : kind === "announcements" ? "Review announcement details and current status."
+                  : "Search campus topics, keywords, and answers."}</p>
             </div>
             <span className="dataset-count">{kind === "rooms" ? data.pagination?.total ?? rows.length : `${visibleRows.length} of ${rows.length}`}</span>
           </div>
@@ -488,9 +489,9 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
               </select>
             </label>}
             <label className="dataset-search">
-              <span className="sr-only">{kind === "rooms" ? "Search rooms" : "Search campus information"}</span>
+              <span className="sr-only">{kind === "rooms" ? "Search rooms" : kind === "announcements" ? "Search announcements" : "Search campus information"}</span>
               <input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-                placeholder={kind === "rooms" ? "Search room name or ID..." : "Search topics, keywords, or answers..."} />
+                placeholder={kind === "rooms" ? "Search room name or ID..." : kind === "announcements" ? "Search announcements..." : "Search topics, keywords, or answers..."} />
             </label>
             {(search || roomFilter) && <button className="btn secondary dataset-clear" type="button"
               onClick={() => { setSearch(""); setRoomFilter(""); setPage(1); }}>Clear filters</button>}
