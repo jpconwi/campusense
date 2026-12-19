@@ -523,6 +523,29 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
                     </dl>
                   </article>
                 ))}
+              </div> : kind === "announcements" ? <div className="announcement-list">
+                {visibleRows.map((r) => (
+                  <article className="announcement-admin-card" key={r.id}>
+                    <div className="announcement-admin-heading">
+                      <div className="announcement-admin-title">
+                        <h3>{r.title || "Untitled announcement"}</h3>
+                        <span className="announcement-admin-category">{r.category || "Announcement"}</span>
+                      </div>
+                      <span className={`announcement-admin-status status-${String(r.status || "unknown").toLowerCase()}`}>
+                        {r.status || "Status unavailable"}
+                      </span>
+                    </div>
+                    <p className="announcement-admin-message">{r.body || "No message provided."}</p>
+                    <div className="announcement-admin-meta">
+                      <span><b>Show from</b>{r.start_date || "No start date"}</span>
+                      <span><b>Show until</b>{r.end_date || "No end date"}</span>
+                      <span><b>Posted by</b>{r.created_by_name || "Administration"} ({r.created_by_role === "super_admin" ? "Super Admin" : "Admin"})</span>
+                    </div>
+                    <div className="announcement-admin-actions">
+                      <button className="btn small danger" type="button" onClick={() => remove(r)}>Delete announcement</button>
+                    </div>
+                  </article>
+                ))}
               </div> : <div className="table-wrap"><table>
                 <thead><tr>{fields.map(([name, label]) => <th key={name}>{label.split(" (")[0]}</th>)}{kind === "announcements" && <th>Posted by</th>}{extraStatus && <th>Status</th>}<th>Actions</th></tr></thead>
                 <tbody>
