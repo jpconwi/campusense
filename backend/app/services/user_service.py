@@ -529,4 +529,4 @@ def list_users(db: Session):
 
 def count_role(db: Session, role):
     return db.execute(select(func.count()).select_from(User)
-                      .where(User.role == role, User.is_active.is_(True))).scalar_one()
+                      .where(User.role == role, User.deleted_at.is_(None))).scalar_one()

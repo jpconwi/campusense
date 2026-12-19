@@ -71,7 +71,7 @@ export default function AdminUsers() {
     return (rows || []).filter((user) => {
       const matchesSearch = !query || [user.name, user.email, user.student_id, user.id, user.department, user.role]
         .some((value) => String(value || "").toLocaleLowerCase().includes(query));
-      const matchesFilter = filter === "all"
+      const matchesFilter = (filter === "all" && !user.deleted_at)
         || (filter === "pending" && user.approval_status === "Pending")
         || (filter === "rejected" && user.approval_status === "Rejected")
         || (filter === "deleted" && Boolean(user.deleted_at))
@@ -146,7 +146,7 @@ export default function AdminUsers() {
     <p className="admin-section-note">Users are sorted A-Z. Deactivate accounts for 3 days, 15 days, 1 month, or permanently ban them. Deleted accounts are removed after seven days.</p>
     <div className="admin-users-controls">
       <SearchBox value={search} onChange={setSearch} shown={visibleRows.length}
-        total={search || filter !== "all" ? visibleRows.length : rows.length} countLabel="user"
+        total={search || filter !== "all" ? visibleRows.length : rows.filter((user) => !user.deleted_at).length} countLabel="user"
         placeholder="Search name, email, student ID, or account ID..." />
       <label className="admin-filter-label">Filter
         <select value={filter} onChange={(event) => setFilter(event.target.value)}>
