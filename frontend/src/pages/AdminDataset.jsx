@@ -484,7 +484,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
                 : kind === "announcements" ? "Review announcement details and current status."
                   : "Search campus topics, keywords, and answers."}</p>
             </div>
-            <span className="dataset-count">{kind === "rooms" ? data.pagination?.total ?? rows.length : kind === "campus" ? rows.length : `${visibleRows.length} of ${rows.length}`}</span>
+            <span className="dataset-count">{kind === "rooms" ? data.pagination?.total ?? rows.length : kind === "campus" ? rows.length : visibleRows.length}</span>
           </div>
           <div className={`dataset-toolbar${kind === "rooms" ? " dataset-room-filters" : kind === "announcements" ? " dataset-announcement-filters" : ""}`}>
             {kind === "rooms" && <label className="dataset-department-filter">
