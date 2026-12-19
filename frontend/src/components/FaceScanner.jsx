@@ -66,7 +66,7 @@ export default function FaceScanner({ onComplete, disabled = false, registration
     // blocking on the optional remote AI guidance service.
     form.append("manual", "true");
     if (registrationSession) await api("/api/auth/face-guidance", { method: "POST", form });
-    setInstruction("Selfie captured. Continue with registration.");
+    setInstruction("Selfie captured. Continue to dashboard.");
     setPoseState("ready");
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
@@ -194,7 +194,7 @@ export default function FaceScanner({ onComplete, disabled = false, registration
           {starting ? "Starting camera…" : "Start face scan"}
         </button>
       : capture
-        ? <p className="face-scan-instruction ready" role="status">Selfie captured. Continue with registration.</p>
+        ? <p className="face-scan-instruction ready" role="status">Selfie captured. Continue to dashboard.</p>
         : <>
             <p className={`face-scan-instruction ${poseState}`} role="status" aria-live="polite">{instruction}</p>
             <div className="face-scan-actions">
