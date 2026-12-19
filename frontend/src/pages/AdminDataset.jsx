@@ -81,6 +81,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
   const [values, setValues] = useState({});
   const [editing, setEditing] = useState(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [announcementDetails, setAnnouncementDetails] = useState(null);
   const [search, setSearch] = useState("");
   const [roomFilter, setRoomFilter] = useState("");
   const [page, setPage] = useState(1);
@@ -469,7 +470,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
                 : kind === "announcements" ? "Review announcement details and current status."
                   : "Search campus topics, keywords, and answers."}</p>
             </div>
-            <span className="dataset-count">{kind === "rooms" ? data.pagination?.total ?? rows.length : `${visibleRows.length} of ${rows.length}`}</span>
+            <span className="dataset-count">{kind === "rooms" ? data.pagination?.total ?? rows.length : kind === "campus" ? rows.length : `${visibleRows.length} of ${rows.length}`}</span>
           </div>
           <div className={`dataset-toolbar${kind === "rooms" ? " dataset-room-filters" : ""}`}>
             {kind === "rooms" && <label className="dataset-department-filter">
@@ -536,13 +537,8 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
                         {r.status || "Status unavailable"}
                       </span>
                     </div>
-                    <p className="announcement-admin-message">{r.body || "No message provided."}</p>
-                    <div className="announcement-admin-meta">
-                      <span><b>Show from</b>{r.start_date || "No start date"}</span>
-                      <span><b>Show until</b>{r.end_date || "No end date"}</span>
-                      <span><b>Posted by</b>{r.created_by_name || "Administration"} ({r.created_by_role === "super_admin" ? "Super Admin" : "Admin"})</span>
-                    </div>
                     <div className="announcement-admin-actions">
+                      <button className="btn small secondary" type="button" onClick={() => setAnnouncementDetails(r)}>See details</button>
                       <button className="btn small danger" type="button" onClick={() => remove(r)}>Delete announcement</button>
                     </div>
                   </article>
@@ -567,6 +563,33 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
           </div>}
         </section>
       )}
+
+      {announcementDetails && <div className="system-modal-backdrop" onMouseDown={(event) => {
+        if (event.target === event.currentTarget) setAnnouncementDetails(null);
+      }}>
+        <section className="system-modal announcement-details-modal" role="dialog" aria-modal="true"
+          aria-labelledby="announcement-details-title" onMouseDown={(event) => event.stopPropagation()}>
+          <div className="dataset-editor-modal-heading">
+            <h3 id="announcement-details-title">{announcementDetails.title || "Announcement details"}</h3>
+            <button className="report-dialog-close" type="button" aria-label="Close details" onClick={() => setAnnouncementDetails(null)}>{"\u00d7"}</button>
+          </div>
+          <div className="announcement-details-badges">
+            <span className="announcement-admin-category">{announcementDetails.category || "Announcement"}</span>
+            <span className={`announcement-admin-status status-${String(announcementDetails.status || "unknown").toLowerCase()}`}>
+              {announcementDetails.status || "Status unavailable"}
+            </span>
+          </div>
+          <p className="announcement-details-message">{announcementDetails.body || "No message provided."}</p>
+          <div className="announcement-admin-meta">
+            <span><b>Show from</b>{announcementDetails.start_date || "No start date"}</span>
+            <span><b>Show until</b>{announcementDetails.end_date || "No end date"}</span>
+            <span><b>Posted by</b>{announcementDetails.created_by_name || "Administration"} ({announcementDetails.created_by_role === "super_admin" ? "Super Admin" : "Admin"})</span>
+          </div>
+          <div className="system-modal-actions">
+            <button className="btn" type="button" onClick={() => setAnnouncementDetails(null)}>Close</button>
+          </div>
+        </section>
+      </div>}
 
       {!searchable && rows.length ? (
         <div className="table-wrap"><table>

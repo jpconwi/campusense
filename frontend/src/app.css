@@ -2555,7 +2555,10 @@ html[data-theme="dark"] .ai .bubble.rich .room-answer-list li strong { color: #d
 }
 .announcement-admin-meta span { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; font-size: .88rem; }
 .announcement-admin-meta b { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .035em; }
-.announcement-admin-actions { display: flex; justify-content: flex-end; }
+.announcement-admin-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.announcement-details-modal { width: min(100%, 640px); }
+.announcement-details-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.announcement-details-message { margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 640px) {
   .announcement-admin-card { padding: 13px; }
   .announcement-admin-heading { flex-direction: column; }
