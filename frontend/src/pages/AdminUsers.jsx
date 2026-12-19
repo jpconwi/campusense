@@ -191,7 +191,9 @@ export default function AdminUsers() {
         <div className="admin-user-actions">
           {user.deleted_at ? <small className="muted">Account is archived and cannot sign in.</small> : !['admin', 'super_admin'].includes(user.role) && user.id !== me.id && <>
             {user.approval_status === 'Pending' ? <span className="muted">Pending account review</span> : <>
+              {/* Role reassignment is temporarily hidden from the user cards.
               {user.approval_status === 'Approved' && <RoleForm user={user} onChanged={load} />}
+              */}
               <button className={'btn small' + (user.is_active ? ' danger' : '')} type="button" onClick={() => toggle(user)}>{user.is_active ? 'Deactivate' : 'Activate'}</button>
             </>}
             <button className="btn small danger" type="button" onClick={() => softDelete(user)}>{user.approval_status === 'Rejected' ? 'Delete rejected account' : 'Delete account'}</button>
