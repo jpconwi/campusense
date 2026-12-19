@@ -82,6 +82,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
   const [editing, setEditing] = useState(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [announcementDetails, setAnnouncementDetails] = useState(null);
+  const [announcementPeriod, setAnnouncementPeriod] = useState("all");
   const [search, setSearch] = useState("");
   const [roomFilter, setRoomFilter] = useState("");
   const [page, setPage] = useState(1);
@@ -222,12 +223,13 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
   }, [editorOpen, closeEditor]);
 
   async function remove(row) {
-    if (!window.confirm("Delete this row?")) return;
+    if (!window.confirm(kind === "announcements" ? "Delete this announcement?" : "Delete this row?")) return false;
     try {
       const r = await api(`/api/admin/${kind}/${row.id}`, { method: "DELETE" });
       setFlash({ text: r.message, kind: "info" });
-    } catch (err) { setFlash({ text: err.message, kind: "error" }); }
+    } catch (err) { setFlash({ text: err.message, kind: "error" }); return false; }
     load();
+    return true;
   }
 
   const title = data?.title || "";
@@ -238,9 +240,21 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
   const modalEditor = Boolean(tabs) && (kind === "rooms" || kind === "campus");
   const visibleRows = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
-    return rows.filter((row) => !query || fields.some(([field]) =>
-      String(row[field] ?? "").toLocaleLowerCase().includes(query)));
-  }, [rows, fields, search]);
+    const periodDays = { day: 1, week: 7, month: 30 }[announcementPeriod];
+    const periodStart = periodDays ? new Date() : null;
+    if (periodStart) {
+      periodStart.setHours(0, 0, 0, 0);
+      periodStart.setDate(periodStart.getDate() - (periodDays - 1));
+    }
+    return rows.filter((row) => {
+      const matchesSearch = !query || fields.some(([field]) =>
+        String(row[field] ?? "").toLocaleLowerCase().includes(query));
+      if (!matchesSearch) return false;
+      if (kind !== "announcements" || !periodStart) return true;
+      const postedAt = Date.parse(row.created_at || "");
+      return Number.isFinite(postedAt) && postedAt >= periodStart.getTime();
+    });
+  }, [rows, fields, search, announcementPeriod, kind]);
 
   function renderEditorFields() {
     const restroom = kind === "rooms" && isRestroom(values);
@@ -472,7 +486,7 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
             </div>
             <span className="dataset-count">{kind === "rooms" ? data.pagination?.total ?? rows.length : kind === "campus" ? rows.length : `${visibleRows.length} of ${rows.length}`}</span>
           </div>
-          <div className={`dataset-toolbar${kind === "rooms" ? " dataset-room-filters" : ""}`}>
+          <div className={`dataset-toolbar${kind === "rooms" ? " dataset-room-filters" : kind === "announcements" ? " dataset-announcement-filters" : ""}`}>
             {kind === "rooms" && <label className="dataset-department-filter">
               <span className="sr-only">Filter rooms by department or building</span>
               <select value={roomFilter} onChange={(event) => { setRoomFilter(event.target.value); setPage(1); }}>
@@ -494,8 +508,15 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
               <input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }}
                 placeholder={kind === "rooms" ? "Search room name or ID..." : kind === "announcements" ? "Search announcements..." : "Search topics, keywords, or answers..."} />
             </label>
-            {(search || roomFilter) && <button className="btn secondary dataset-clear" type="button"
-              onClick={() => { setSearch(""); setRoomFilter(""); setPage(1); }}>Clear filters</button>}
+            {kind === "announcements" && <label className="dataset-announcement-period">
+              <span>Posted</span>
+              <select value={announcementPeriod} onChange={(event) => setAnnouncementPeriod(event.target.value)}>
+                <option value="all">All time</option><option value="day">Day</option>
+                <option value="week">Week</option><option value="month">Month</option>
+              </select>
+            </label>}
+            {(search || roomFilter || (kind === "announcements" && announcementPeriod !== "all")) && <button className="btn secondary dataset-clear" type="button"
+              onClick={() => { setSearch(""); setRoomFilter(""); setAnnouncementPeriod("all"); setPage(1); }}>Clear filters</button>}
           </div>
           {rows.length === 0 ? <p className="empty">{kind === "rooms" && (search || roomFilter)
             ? "No rooms match these filters." : empty}</p>
@@ -539,7 +560,6 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
                     </div>
                     <div className="announcement-admin-actions">
                       <button className="btn small secondary" type="button" onClick={() => setAnnouncementDetails(r)}>See details</button>
-                      <button className="btn small danger" type="button" onClick={() => remove(r)}>Delete announcement</button>
                     </div>
                   </article>
                 ))}
@@ -586,6 +606,9 @@ export default function AdminDataset({ kind, tabs, onSelectTab }) { // kind = "r
             <span><b>Posted by</b>{announcementDetails.created_by_name || "Administration"} ({announcementDetails.created_by_role === "super_admin" ? "Super Admin" : "Admin"})</span>
           </div>
           <div className="system-modal-actions">
+            <button className="btn small danger" type="button" onClick={async () => {
+              if (await remove(announcementDetails)) setAnnouncementDetails(null);
+            }}>Delete announcement</button>
             <button className="btn" type="button" onClick={() => setAnnouncementDetails(null)}>Close</button>
           </div>
         </section>
