@@ -66,9 +66,10 @@ function Markdown({ text }) {
   const closeList = () => {
     if (list) {
       const items = list.items.map((t, i) => <li key={i}><Inline text={t} /></li>);
+      const roomList = list.items.some((item) => /^\*\*[^*]+\*\*:\s*/.test(item));
       blocks.push(list.type === "ol"
         ? <ol key={blocks.length} start={list.start}>{items}</ol>
-        : <ul key={blocks.length} className={sourceSection ? "source-list" : undefined}>{items}</ul>);
+        : <ul key={blocks.length} className={sourceSection ? "source-list" : roomList ? "room-answer-list" : undefined}>{items}</ul>);
       list = null;
     }
   };

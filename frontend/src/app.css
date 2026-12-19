@@ -2474,6 +2474,35 @@ html[data-theme="dark"] .ai .bubble.rich { background: #131d2c; color: var(--ink
 html[data-theme="dark"] .ai .bubble.rich h3,
 html[data-theme="dark"] .ai .bubble.rich strong { color: #d6e5fb; }
 html[data-theme="dark"] .ai .bubble.rich .source-list li { background: #172438; border-color: var(--line); }
+
+/* Room availability answers are easier to scan as individual room cards. */
+.ai .bubble.rich .room-answer-list {
+  display: grid;
+  gap: 9px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ai .bubble.rich .room-answer-list li {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #e1e9f2;
+  border-radius: 10px;
+  background: #f7faff;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.ai .bubble.rich .room-answer-list li strong {
+  display: block;
+  margin-bottom: 2px;
+  color: #173f67;
+  font-size: .98rem;
+}
+html[data-theme="dark"] .ai .bubble.rich .room-answer-list li {
+  background: #172438;
+  border-color: var(--line);
+}
+html[data-theme="dark"] .ai .bubble.rich .room-answer-list li strong { color: #d6e5fb; }
 html[data-theme="dark"] .composer { background: rgba(17,27,42,.96); border-color: var(--line); }
 html[data-theme="dark"] .input-area { background: #101a29; border-color: #39485c; }
 html[data-theme="dark"] .input-area .mic-btn,
