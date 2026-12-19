@@ -1728,7 +1728,7 @@ def campus_delete(row_id: int, _me: CurrentUser = Depends(super_admin_required),
 ANNOUNCEMENT_FIELDS = [
     ["title", "Title", True],
     ["category", "Category", True, "select", announcement_service.CATEGORIES],
-    ["body", "Message (what the AI tells people)", True, "textarea"],
+    ["body", "Message (what the nemsai tells people)", True, "textarea"],
     ["start_date", "Show from (optional)", False, "date"],
     ["end_date", "Show until (optional)", False, "date"],
 ]
