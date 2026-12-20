@@ -401,6 +401,10 @@ def _add_feedback_routing_columns():
     additions = {
         "feedback_scope": "VARCHAR(20) NOT NULL DEFAULT 'campus'",
         "admin_response": "TEXT",
+        "response_by_email": "VARCHAR(255)",
+        "response_by_name": "VARCHAR(200)",
+        "response_by_role": "VARCHAR(20)",
+        "response_at": "TIMESTAMP",
         "forwarded_to_super_admin": binary,
         "forwarded_by": "VARCHAR(255)",
         "forwarded_at": "TIMESTAMP",
@@ -431,6 +435,8 @@ def _add_faculty_reservation_review_columns():
         },
         "reservations": {
             "reviewed_by": "VARCHAR(255)",
+            "reviewed_by_name": "VARCHAR(200)",
+            "reviewed_by_role": "VARCHAR(20)",
             "reviewed_at": "TIMESTAMP",
             "review_note": "VARCHAR(500)",
         },

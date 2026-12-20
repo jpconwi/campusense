@@ -69,11 +69,15 @@ def create_reservation(db: Session, user, form):
     return common.get_row(db, "reservations", row.id)
 
 
-def change_status(db: Session, reservation_id, status, reviewer_email=None, note=""):
+def change_status(db: Session, reservation_id, status, reviewer_email=None, note="",
+                  reviewer_name=None, reviewer_role=None):
     """Admin only. Checks for overlaps before approving."""
     row = db.get(Reservation, reservation_id)
     if row is None:
         raise ValidationError("Reservation not found.")
+    reviewer_email = (reviewer_email or "").strip().lower()
+    if row.reviewed_by and reviewer_email and row.reviewed_by.strip().lower() != reviewer_email:
+        raise ValidationError("Only the approving administrator can update this reservation.")
     if status == "Approved":
         conflict = find_conflict(db, row.facility, row.reservation_date,
                                  row.start_time, row.end_time, exclude_id=row.id)
@@ -81,7 +85,10 @@ def change_status(db: Session, reservation_id, status, reviewer_email=None, note
             raise ValidationError("Cannot approve: that time overlaps reservation "
                                   f"#{conflict['id']} which is already approved.")
     common.update_status(db, "reservations", reservation_id, status)
-    row.reviewed_by = (reviewer_email or "").strip().lower() or row.reviewed_by
+    if not row.reviewed_by and reviewer_email:
+        row.reviewed_by = reviewer_email
+        row.reviewed_by_name = (reviewer_name or "").strip() or None
+        row.reviewed_by_role = reviewer_role
     row.reviewed_at = common.now()
     row.review_note = (note or "").strip()[:500] or None
     db.commit()

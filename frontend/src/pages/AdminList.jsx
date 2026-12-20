@@ -39,7 +39,7 @@ function SaveSuccessModal({ title, titleId, message, returnFocusRef, onClose }) 
   </div>;
 }
 
-function StatusForm({ kind, row, statuses, onChanged }) {
+function StatusForm({ kind, row, statuses, onChanged, locked = false, lockMessage = "" }) {
   const { setFlash } = useAuth();
   const [value, setValue] = useState(row.status);
   const [resolutionPhoto, setResolutionPhoto] = useState(null);
@@ -56,6 +56,7 @@ function StatusForm({ kind, row, statuses, onChanged }) {
 
   async function save(e) {
     e.preventDefault();
+    if (locked) return;
     const formElement = e.currentTarget;
     let needsPhoto = false;
     if (value === row.status && !resolutionPhoto) {
@@ -100,7 +101,7 @@ function StatusForm({ kind, row, statuses, onChanged }) {
   return (
     <>
     <form className="inline" onSubmit={save}>
-      <select id={`status-${kind}-${row.id}`} aria-label="New status" value={value} disabled={saving} onChange={(e) => {
+      <select id={`status-${kind}-${row.id}`} aria-label="New status" value={value} disabled={saving || locked} onChange={(e) => {
         setValue(e.target.value);
         setRequiresResolutionPhoto(e.target.value === "Resolved" && (row.status !== "Resolved" || value !== "Resolved"));
         if (e.target.value !== "Resolved") setResolutionPhoto(null);
@@ -113,8 +114,8 @@ function StatusForm({ kind, row, statuses, onChanged }) {
         </label>
         <div className="resolution-photo-picker">
           <div className="resolution-photo-options">
-            <button type="button" className="btn small ghost" disabled={saving} onClick={() => cameraInput.current?.click()}>Take a photo</button>
-            <button type="button" className="btn small ghost" disabled={saving} onClick={() => uploadInput.current?.click()}>Upload a photo</button>
+            <button type="button" className="btn small ghost" disabled={saving || locked} onClick={() => cameraInput.current?.click()}>Take a photo</button>
+            <button type="button" className="btn small ghost" disabled={saving || locked} onClick={() => uploadInput.current?.click()}>Upload a photo</button>
           </div>
           <input ref={cameraInput} id={`resolution-camera-${kind}-${row.id}`} name="image" type="file" accept="image/*"
             capture="environment" hidden onChange={(e) => setResolutionPhoto(e.target.files?.[0] || null)} />
@@ -123,10 +124,11 @@ function StatusForm({ kind, row, statuses, onChanged }) {
           {resolutionPhoto && <small className="resolution-photo-name">Selected: {resolutionPhoto.name}</small>}
         </div>
       </>}
-      <button ref={saveButton} className="btn small" type="submit" disabled={saving || (value === row.status && !resolutionPhoto)}>
+      <button ref={saveButton} className="btn small" type="submit" disabled={saving || locked || (value === row.status && !resolutionPhoto)}>
         {saving ? "Saving…" : "Save"}
       </button>
     </form>
+    {locked && lockMessage && <small className="reservation-status-lock">{lockMessage}</small>}
     {savedStatus && <SaveSuccessModal title="Status saved" titleId={`status-save-title-${kind}-${row.id}`}
       message={savedStatus} returnFocusRef={saveButton} onClose={() => setSavedStatus("")} />}
     </>
@@ -206,6 +208,9 @@ function AdminUpdateForm({ row, kind, onChanged }) {
 function FeedbackAdminTools({ row, onChanged }) {
   const { user, setFlash } = useAuth();
   const [message, setMessage] = useState(row.admin_response || "");
+  const ownsResponse = !row.response_by_email || row.response_by_email.toLowerCase() === user?.email?.toLowerCase();
+  const responseOwnerRole = row.response_by_role === "super_admin" ? "Super Admin"
+    : row.response_by_role === "admin" ? "Admin" : "administrator";
   useEffect(() => setMessage(row.admin_response || ""), [row.admin_response]);
   async function save(event) {
     event.preventDefault();
@@ -227,9 +232,15 @@ function FeedbackAdminTools({ row, onChanged }) {
     <form className="feedback-response-form" onSubmit={save}>
       <label htmlFor={`feedback-response-${row.id}`}>Response to student or faculty</label>
       <textarea id={`feedback-response-${row.id}`} rows={3} maxLength={2000} value={message}
+        disabled={!ownsResponse}
         onChange={(event) => setMessage(event.target.value)} placeholder="Write a response or follow-up." />
-      <button className="btn small" type="submit">Save response</button>
+      <button className="btn small" type="submit" disabled={!ownsResponse || !message.trim()}>Save response</button>
     </form>
+    {row.response_by_email && <p className="feedback-response-owner">
+      Responded by <strong>{row.response_by_name || row.response_by_email}</strong> ({responseOwnerRole})
+      {row.response_at ? ` · ${new Date(row.response_at).toLocaleString()}` : ""}
+      {!ownsResponse && <span> · Only this reviewer can edit the response.</span>}
+    </p>}
     {user?.role === "admin" && row.feedback_scope === "campus" && <button className="btn small ghost" type="button" onClick={forward}>
       Forward to Super Admin
     </button>}
@@ -405,6 +416,7 @@ function reportCategoryTone(category) {
 
 function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChanged }) {
   const [feedbackExpanded, setFeedbackExpanded] = useState(false);
+  const { user } = useAuth();
   const scopeLabels = { campus: "Campus services", system: "NEMSAI / application", technical: "Technical issue" };
   const reference = row.record_kind === "concern" ? `NEMSAI-C-${String(row.id).padStart(4, "0")}`
     : kind === "feedback" ? `FB-${String(row.id).padStart(4, "0")}` : `NEMSAI-${String(row.id).padStart(4, "0")}`;
@@ -413,6 +425,8 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
   const details = columns.filter(([, key]) => !["id", "created_at", "status", "assigned_admin_email",
     nameKey, emailKey, "submitter_role", "submitter_department"].includes(key) && row[key]);
   const isReservation = kind === "reservations";
+  const reservationLocked = isReservation && Boolean(row.reviewed_by)
+    && row.reviewed_by.toLowerCase() !== user?.email?.toLowerCase();
   const isFeedback = kind === "feedback";
   const isConcern = row.record_kind === "concern" || kind === "concerns";
   const category = row.concern_type || row.report_type || (isFeedback ? row.feedback_type : "");
@@ -457,7 +471,10 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
     {isReservation && <div className="reservation-card-quick">
       <div><b>Room</b><span>{row.facility || "Not specified"}</span></div>
       <div><b>Date and time</b><span>{row.reservation_date || "Date not set"}{row.time_range ? ` · ${row.time_range}` : ""}</span></div>
-      {row.status === "Approved" && <div><b>Approved by</b><span>{row.reviewed_by || "Not recorded"}</span></div>}
+      {row.status === "Approved" && <div><b>Approved by</b><span>
+        {row.reviewed_by_name || row.reviewed_by || "Not recorded"}
+        {row.reviewed_by_role ? ` (${row.reviewed_by_role === "super_admin" ? "Super Admin" : "Admin"})` : ""}
+      </span></div>}
     </div>}
     {isReservation ? (extraReservationDetails.length > 0 || reviewDetails.length > 0) && <details className="reservation-card-details">
       <summary>See details</summary>
@@ -487,7 +504,9 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
     </div>
     <div className="record-card-footer">
       <div className="record-card-status"><label htmlFor={`status-${kind}-${row.id}`}>Update status</label>
-        <StatusForm kind={kind} row={row} statuses={statuses} onChanged={onChanged} />
+        <StatusForm kind={kind} row={row} statuses={statuses} onChanged={onChanged}
+          locked={reservationLocked}
+          lockMessage={reservationLocked ? `Only the approving administrator, ${row.reviewed_by_name || row.reviewed_by}, can update this reservation.` : ""} />
       </div>
       {row.record_kind && <DeleteRecordButton row={row} onChanged={onChanged} />}
     </div>

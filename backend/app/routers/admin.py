@@ -19,7 +19,7 @@ from fastapi import APIRouter, BackgroundTasks, Body, Depends, File, HTTPExcepti
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from zoneinfo import ZoneInfo
 
 from app import config
@@ -398,6 +398,16 @@ def records(kind: str, status: Optional[str] = None, urgent: Optional[str] = Non
     if status and status not in common.TABLE_STATUSES[kind]:
         status = None
     rows = common.list_rows(db, kind, status=status)
+    if kind == "reservations":
+        reviewer_emails = {row["reviewed_by"].strip().lower() for row in rows if row.get("reviewed_by")}
+        reviewers = {person.email.lower(): person for person in db.scalars(
+            select(User).where(func.lower(User.email).in_(reviewer_emails))
+        ).all()} if reviewer_emails else {}
+        for row in rows:
+            reviewer = reviewers.get((row.get("reviewed_by") or "").strip().lower())
+            if reviewer:
+                row["reviewed_by_name"] = row.get("reviewed_by_name") or reviewer.name
+                row["reviewed_by_role"] = row.get("reviewed_by_role") or reviewer.role
     if kind == "concerns":
         for row in rows:
             if row.get("source") == "photo":
@@ -540,8 +550,12 @@ def change_status(kind: str, row_id: int, body: StatusBody, me: CurrentUser = De
             raise ValidationError("Feedback not found.")
     elif kind == "reservations":
         row = db.get(common.MODELS["reservations"], row_id)
+        if row and row.reviewed_by and row.reviewed_by.strip().lower() != me.email.lower():
+            approver = row.reviewed_by_name or row.reviewed_by
+            raise HTTPException(403, f"Only the approving administrator, {approver}, can update this reservation.")
         previous = row.status if row else None
-        reservation_service.change_status(db, row_id, body.status, me.email, body.note)
+        reservation_service.change_status(db, row_id, body.status, me.email, body.note,
+                                          reviewer_name=me.name, reviewer_role=me.role)
         if row and row.status != previous and row.status in ("Approved", "Rejected"):
             notification = gmail_notification_service.notify_record_owner(
                 row.requester_email, kind, row.id, row.status)
@@ -656,8 +670,29 @@ def respond_to_feedback(feedback_id: int, body: AdminFeedbackBody,
         raise ValidationError("Feedback not found.")
     if me.role == "admin" and row.feedback_scope != "campus":
         raise HTTPException(403, "Admins can respond to campus feedback only.")
-    row.admin_response = common.clean_text(body.message, "Response", 2000, required=False) or None
-    row.updated_at = common.now()
+    message = common.clean_text(body.message, "Response", 2000, required=False) or None
+    stamp = common.now()
+    if row.response_by_email:
+        if row.response_by_email.strip().lower() != me.email.lower():
+            raise HTTPException(403, f"Only {row.response_by_name or row.response_by_email} can edit this response.")
+        result = db.execute(update(Feedback).where(
+            Feedback.id == feedback_id, func.lower(Feedback.response_by_email) == me.email.lower()
+        ).values(admin_response=message, updated_at=stamp))
+    elif message:
+        result = db.execute(update(Feedback).where(
+            Feedback.id == feedback_id, Feedback.response_by_email.is_(None)
+        ).values(admin_response=message, response_by_email=me.email.lower(),
+                 response_by_name=me.name, response_by_role=me.role, response_at=stamp,
+                 updated_at=stamp))
+    else:
+        result = db.execute(update(Feedback).where(
+            Feedback.id == feedback_id, Feedback.response_by_email.is_(None)
+        ).values(admin_response=None, updated_at=stamp))
+    if result.rowcount != 1:
+        db.rollback()
+        row = db.get(Feedback, feedback_id)
+        owner = (row.response_by_name or row.response_by_email) if row else "another administrator"
+        raise HTTPException(403, f"Only {owner} can edit this response.")
     db.commit()
     return {"success": True, "message": "Feedback response saved."}
 
