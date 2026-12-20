@@ -99,9 +99,9 @@ def format_records(kind, rows, total, status, show_person, own=False):
                 fields.append(f"**Instructor:** {instructor}")
             fields.extend((f"**Purpose:** {row.get('purpose') or 'Not provided'}",
                            f"**Status:** {row.get('status') or 'Unknown'}"))
-            entries.append(f"### #{row['id']} · {row.get('facility') or 'Room not specified'}\n"
-                           + "\n".join(fields))
-        text = header + "\n\n" + "\n\n".join(entries)
+            heading = f"#{row['id']} · {row.get('facility') or 'Room not specified'}"
+            entries.append(f"- **{heading}**: " + " · ".join(fields))
+        text = header + "\n" + "\n".join(entries)
         if total > len(rows):
             text += f"\n\n…and {total - len(rows)} more. Open the Admin Dashboard to see all reservations."
         return text
@@ -125,8 +125,8 @@ def format_records(kind, rows, total, status, show_person, own=False):
             if submitted:
                 fields.append(f"**Submitted:** {submitted}")
             fields.append(f"**Status:** {row.get('status') or 'Unknown'}")
-            entries.append(f"### #{row['id']} · {category}\n" + "\n".join(fields))
-        text = header + "\n\n" + "\n\n".join(entries)
+            entries.append(f"- **#{row['id']} · {category}**: " + " · ".join(fields))
+        text = header + "\n" + "\n".join(entries)
         if total > len(rows):
             text += f"\n\n…and {total - len(rows)} more. Open the Admin Dashboard to see all {label}."
         return text
