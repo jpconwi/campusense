@@ -265,12 +265,15 @@ TEXTS = {
         "Matabangan tika pagsumite sa imong faculty availability report. Palihug kompletoha ang "
         "form sa ubos."),
     "admin_forms": (
-        "Admins manage submissions from the Admin Dashboard. You can ask me to show pending "
+        "Instructors submit room and facility reservation requests. Administrators review them "
+        "from the Admin Dashboard and can approve or reject them. You can ask me to show pending "
         "reports or concerns.",
-        "Pinamamahalaan ng mga admin ang mga isinumite sa Admin Dashboard. Pwede mo akong "
-        "utusang ipakita ang mga pending na report o concern.",
-        "Ang mga admin mao ang mo-manage sa mga gisumite sa Admin Dashboard. Pwede nimo akong "
-        "sugoon nga ipakita ang mga pending nga report o concern."),
+        "Ang mga instructor ang nagsusumite ng request para magpareserba ng silid o pasilidad. "
+        "Sinusuri at inaaprubahan o tinatanggihan ito ng mga administrator sa Admin Dashboard. "
+        "Pwede mo akong utusang ipakita ang mga pending na report o concern.",
+        "Ang mga instructor ang mosumite og request sa pagreserba og kwarto o pasilidad. "
+        "Susihon ug aprobahan o isalikway kini sa mga administrator pinaagi sa Admin Dashboard. "
+        "Pwede nimo akong sugoon nga ipakita ang mga pending nga report o concern."),
     "reservation_denied": (
         "Sorry, room and facility reservations are only for instructors and faculty. "
         "If you need a room for a class or activity, please ask your instructor to "
