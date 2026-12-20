@@ -1069,6 +1069,15 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
                       if m.get("role") == "ai"), "")
     recent_user = next((normalize(m.get("text", "")) for m in reversed(conversation or [])
                         if m.get("role") == "user"), "")
+    has_recent_midwifery_map = any(
+        m.get("role") == "ai"
+        and "midwifery building (nemsu birthing clinic)" in normalize(m.get("text", ""))
+        for m in (conversation or [])[-8:]
+    )
+    if (has_recent_midwifery_map and intents.has(normalized, "medicine", "medical", "com")
+            and len(normalized.split()) <= 8):
+        return _answer(db, "Where is the College of Medicine building?", user, earlier, lang,
+                       conversation=conversation)
     wants_concern_form = bool(re.search(
         r"\b(?:give|show|open|bring) (?:me )?(?:(?:the|a|an) )?(?:concern )?form\b|"
         r"\b(?:concern|campus issue) form\b|\b(?:file|submit) (?:a )?concern\b", normalized))
@@ -1527,7 +1536,7 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
     if name == "place_location":                # gate, canteen, building ... map card
         text, title, url, embed = place_service.place_map(found["place"])
         info = campus_service.lookup(db, question)    # keep the written description too
-        if info and "http" not in info and found["place"] not in ("cite", "ict", "midwifery"):
+        if info and "http" not in info and found["place"] not in ("cite", "ict", "midwifery", "com"):
             text = info
         if found["place"] == "cbm" and lang == "ceb":
             # Keep this common map reply in natural Cebuano instead of sending the
