@@ -415,9 +415,14 @@ function reportCategoryTone(category) {
 }
 
 function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChanged }) {
-  const [feedbackExpanded, setFeedbackExpanded] = useState(false);
-  const [reservationExpanded, setReservationExpanded] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const { user } = useAuth();
+  useEffect(() => {
+    if (!detailsOpen) return undefined;
+    const closeOnEscape = (event) => { if (event.key === "Escape") setDetailsOpen(false); };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [detailsOpen]);
   const scopeLabels = { campus: "Campus services", system: "NEMSAI / application", technical: "Technical issue" };
   const reference = row.record_kind === "concern" ? `NEMSAI-C-${String(row.id).padStart(4, "0")}`
     : kind === "feedback" ? `FB-${String(row.id).padStart(4, "0")}` : `NEMSAI-${String(row.id).padStart(4, "0")}`;
@@ -442,21 +447,26 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
       <div>{!isReservation && <span className={`badge record-kind-badge ${isFeedback ? "record-kind-feedback" : isConcern ? "record-kind-concern" : "record-kind-problem"}`}>{isFeedback ? "Feedback" : isConcern ? "Concern" : "Problem"}</span>}<strong>{reference}</strong>{category && <span className={`badge report-category-badge report-category-${categoryTone}`}>{category}</span>}<DateCell value={row.created_at} /></div>
       <span className={"badge s-" + slug(row.status)}>{row.status}</span>
     </div>
-    {isFeedback && !feedbackExpanded && <div className="feedback-card-preview">
+    {isFeedback && <div className="feedback-card-preview">
       <strong>{row[nameKey] || "Unknown sender"}</strong>
       <span>{shortText(row.message || "No message provided.", 140)}</span>
-      <button className="btn small ghost" type="button" aria-expanded="false"
-        onClick={() => setFeedbackExpanded(true)}>View feedback</button>
+      <button className="btn small ghost" type="button" onClick={() => setDetailsOpen(true)}>View feedback</button>
     </div>}
-    {(!isFeedback || feedbackExpanded) && <>
-    {(!isReservation || reservationExpanded) && <div className="record-card-person">
+    {isReservation && <div className="reservation-card-quick">
+      <div><b>Room</b><span>{row.facility || "Not specified"}</span></div>
+      <div><b>Date and time</b><span>{row.reservation_date || "Date not set"}{row.time_range ? ` · ${row.time_range}` : ""}</span></div>
+    </div>}
+    {isReservation && <button className="btn small ghost reservation-card-toggle" type="button"
+      onClick={() => setDetailsOpen(true)}>View details</button>}
+    {!isReservation && !isFeedback && <>
+    <div className="record-card-person">
       <strong>{row[nameKey] || "Unknown sender"}</strong>
       {row[emailKey] && <a href={`mailto:${row[emailKey]}`}>{row[emailKey]}</a>}
       {row.submitter_role && <small>User type: {formatUserType(row.submitter_role)}</small>}
       {["reports", "concerns"].includes(kind) && <small>Department: {row.submitter_department || "Not provided"}</small>}
       {row.source === "photo" && <span className="badge ai-guess">Photo + NEMSAI · unverified</span>}
     {(kind === "concerns" || kind === "reports") && <span className={`badge priority-${slug(row.priority || "Medium")}`}>{row.priority || "Medium"} priority</span>}
-    </div>}
+    </div>
     {row.source === "photo" && row.ai && <div className="record-card-fields">
       {row.ai.urgent && <div><b>Priority flag</b><span>Possible hazard · needs administrator review</span></div>}
       {row.ai.issue_title && <div><b>NEMSAI suggestion</b><span>{row.ai.issue_title} ({row.ai.confidence || "low"} confidence)</span></div>}
@@ -471,57 +481,80 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
       </span></div>}
       {row.ai.observations?.length > 0 && <div className="record-card-long"><b>Photo notes</b><span>{row.ai.observations.join(" · ")}</span></div>}
     </div>}
-    {isReservation && <div className="reservation-card-quick">
-      <div><b>Room</b><span>{row.facility || "Not specified"}</span></div>
-      <div><b>Date and time</b><span>{row.reservation_date || "Date not set"}{row.time_range ? ` · ${row.time_range}` : ""}</span></div>
-    </div>}
-    {isReservation && <button className="reservation-card-toggle" type="button"
-      aria-expanded={reservationExpanded} onClick={() => setReservationExpanded((open) => !open)}>
-      {reservationExpanded ? "Hide details" : "View details"}
-    </button>}
-    {isReservation ? reservationExpanded && <div className="reservation-card-details">
-      {extraReservationDetails.length > 0 && <div className="record-card-fields reservation-request-fields">
-        {extraReservationDetails.map(([label, key]) => <div className={LONG_TEXT.includes(key) ? "record-card-long" : ""} key={key}>
-          <b>{label}</b><span>{row[key]}</span>
-        </div>)}
-      </div>}
-      {reviewDetails.length > 0 && <div className="reservation-review-fields" aria-label="Review details">
-        {reviewDetails.map(([label, key]) => <div className={key === "review_note" ? "reservation-review-note" : ""} key={key}>
-          <b>{key === "reviewed_by" && row.status === "Approved" ? "Approved by" : label}</b>
-          <span>{key === "reviewed_by"
-            ? `${row.reviewed_by_name || row.reviewed_by}${row.reviewed_by_role ? ` (${row.reviewed_by_role === "super_admin" ? "Super Admin" : "Admin"})` : ""}`
-            : row[key]}</span>
-        </div>)}
-      </div>}
-    </div> : <div className="record-card-fields">
+    <div className="record-card-fields">
       {requestDetails.map(([label, key]) => <div className={LONG_TEXT.includes(key) ? "record-card-long" : ""} key={key}>
         <b>{label}</b><span>{key === "feedback_scope" ? scopeLabels[row[key]] || row[key] : row[key]}</span>
       </div>)}
-    </div>}
+    </div>
     {(kind === "concerns" || kind === "reports") && <div className="report-workflow-controls">
       <div><label>Assigned department or administrator</label><AssignmentForm row={row} kind={kind} assignees={assignees} onChanged={onChanged} /></div>
       <AdminUpdateForm row={row} kind={kind} onChanged={onChanged} />
     </div>}
-    {kind === "feedback" && <FeedbackAdminTools row={row} onChanged={onChanged} />}
     <div className="record-card-links">
       {row.image_filename && <ReportPhoto filename={row.image_filename} />}
       {spec.pdf && <a href={`/api/pdf/${kind}/${row.id}`} target="_blank" rel="noopener noreferrer">Download PDF</a>}
     </div>
-    {(!isReservation || reservationExpanded) && <div className="record-card-footer">
+    <div className="record-card-footer">
       <div className="record-card-status"><label htmlFor={`status-${kind}-${row.id}`}>Update status</label>
-        <StatusForm kind={kind} row={row} statuses={statuses} onChanged={onChanged}
-          locked={reservationLocked || feedbackStatusLocked}
-          lockMessage={reservationLocked
-            ? `Only the approving administrator, ${row.reviewed_by_name || row.reviewed_by}, can update this reservation.`
-            : feedbackStatusLocked
-              ? `Only the responding administrator, ${row.response_by_name || row.response_by_email}, can update this feedback status.`
-              : ""} />
+        <StatusForm kind={kind} row={row} statuses={statuses} onChanged={onChanged} />
       </div>
       {row.record_kind && <DeleteRecordButton row={row} onChanged={onChanged} />}
-    </div>}
-    {isFeedback && <button className="btn small ghost feedback-card-collapse" type="button" aria-expanded="true"
-      onClick={() => setFeedbackExpanded(false)}>Hide details</button>}
+    </div>
     </>}
+    {detailsOpen && (isReservation || isFeedback) && <div className="record-details-backdrop" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) setDetailsOpen(false);
+    }}>
+      <section className="record-details-modal" role="dialog" aria-modal="true"
+        aria-labelledby={`record-details-title-${kind}-${row.id}`} onMouseDown={(event) => event.stopPropagation()}>
+        <header className="record-details-header">
+          <div><span>{isReservation ? "Reservation details" : "Feedback details"}</span>
+            <h3 id={`record-details-title-${kind}-${row.id}`}>{reference}</h3></div>
+          <button type="button" className="record-details-close" onClick={() => setDetailsOpen(false)}
+            aria-label="Close details" autoFocus>×</button>
+        </header>
+        <div className="record-details-content">
+          {isReservation && <div className="reservation-card-quick record-details-reservation-summary">
+            <div><b>Room</b><span>{row.facility || "Not specified"}</span></div>
+            <div><b>Date and time</b><span>{row.reservation_date || "Date not set"}{row.time_range ? ` · ${row.time_range}` : ""}</span></div>
+          </div>}
+          <div className="record-card-person">
+            <strong>{isReservation ? row.requester_name || "Unknown instructor" : row[nameKey] || "Unknown sender"}</strong>
+            {(isReservation ? row.requester_email : row[emailKey]) && <a href={`mailto:${isReservation ? row.requester_email : row[emailKey]}`}>
+              {isReservation ? row.requester_email : row[emailKey]}</a>}
+            {row.submitter_role && <small>User type: {formatUserType(row.submitter_role)}</small>}
+          </div>
+          {isReservation ? <>
+            {extraReservationDetails.length > 0 && <div className="record-card-fields reservation-request-fields">
+              {extraReservationDetails.map(([label, key]) => <div className={LONG_TEXT.includes(key) ? "record-card-long" : ""} key={key}>
+                <b>{label}</b><span>{row[key]}</span>
+              </div>)}
+            </div>}
+            {reviewDetails.length > 0 && <div className="reservation-review-fields" aria-label="Review details">
+              {reviewDetails.map(([label, key]) => <div className={key === "review_note" ? "reservation-review-note" : ""} key={key}>
+                <b>{key === "reviewed_by" && row.status === "Approved" ? "Approved by" : label}</b>
+                <span>{key === "reviewed_by"
+                  ? `${row.reviewed_by_name || row.reviewed_by}${row.reviewed_by_role ? ` (${row.reviewed_by_role === "super_admin" ? "Super Admin" : "Admin"})` : ""}`
+                  : row[key]}</span>
+              </div>)}
+            </div>}
+          </> : <>
+            <div className="record-card-fields">{requestDetails.map(([label, key]) => <div className={LONG_TEXT.includes(key) ? "record-card-long" : ""} key={key}>
+              <b>{label}</b><span>{key === "feedback_scope" ? scopeLabels[row[key]] || row[key] : row[key]}</span>
+            </div>)}</div>
+            <FeedbackAdminTools row={row} onChanged={onChanged} />
+          </>}
+          <div className="record-card-footer">
+            <div className="record-card-status"><label htmlFor={`status-${kind}-${row.id}`}>Update status</label>
+              <StatusForm kind={kind} row={row} statuses={statuses} onChanged={onChanged}
+                locked={isReservation ? reservationLocked : feedbackStatusLocked}
+                lockMessage={isReservation
+                  ? reservationLocked ? `Only the approving administrator, ${row.reviewed_by_name || row.reviewed_by}, can update this reservation.` : ""
+                  : feedbackStatusLocked ? `Only the responding administrator, ${row.response_by_name || row.response_by_email}, can update this feedback status.` : ""} />
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>}
   </article>;
 }
 
