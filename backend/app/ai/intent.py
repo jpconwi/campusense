@@ -789,6 +789,14 @@ def detect(db, question, role):
     list_words = has(q, "show", "list", "view", "track", "tracking", "check", "check on",
                      "status", "how many", "all", "count", "display", "see")
     if role in ("admin", "super_admin"):
+        # Admins can ask in plain language who booked a room or which rooms
+        # instructors requested, without using the word "reservation".
+        asks_about_room_booking = (
+            has(q, "reserve", "reserved", "reserving", "book", "booked", "booking")
+            and has(q, "room", "rooms", "instructor", "instructors")
+        )
+        if asks_about_room_booking and (list_words or has(q, "who", "which", "what")):
+            return {"intent": "records", "kinds": ["reservations"], "status": status}
         if (nouns and (status or list_words)) or (status and list_words):
             return {"intent": "records", "kinds": nouns or ["concerns", "reports"],
                     "status": status}
