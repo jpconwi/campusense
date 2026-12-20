@@ -1527,7 +1527,7 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
     if name == "place_location":                # gate, canteen, building ... map card
         text, title, url, embed = place_service.place_map(found["place"])
         info = campus_service.lookup(db, question)    # keep the written description too
-        if info and "http" not in info:
+        if info and "http" not in info and found["place"] not in ("cite", "ict"):
             text = info
         if found["place"] == "cbm" and lang == "ceb":
             # Keep this common map reply in natural Cebuano instead of sending the

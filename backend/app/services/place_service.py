@@ -19,7 +19,7 @@ PLACES = {
                  ["2nd canteen", "second canteen", "canteen 2"]),
     "ict": ("ICT Building (ICT Unit)", 9.0381124, 126.2151702,
             ["ict building", "ict unit", "ict area", "ict"]),
-    "cite": ("CITE Building and Laboratories", 9.0381944444, 126.2154166667,
+    "cite": ("CITE Building and Laboratories", 9.0386388889, 126.2158055556,
              ["cite building", "cite laboratories", "cite laboratory", "cite lab",
               "cite labs", "cite", "computer science", "computer science department",
               "comscie", "compsci", "bscs"]),
