@@ -23,8 +23,9 @@ PLACES = {
              ["cite building", "cite laboratories", "cite laboratory", "cite lab",
               "cite labs", "cite", "computer science", "computer science department",
               "comscie", "compsci", "bscs"]),
-    "midwifery": ("Midwifery Building", 9.0381378, 126.2157206,
-                  ["midwifery building", "midwifery"]),
+    "midwifery": ("Midwifery Building (NEMSU Birthing Clinic)", 9.0381864, 126.2157093,
+                  ["midwifery building", "midwifery", "mid wifery building", "mid wifery",
+                   "nemsu birthing clinic", "birthing clinic"]),
     "gym": ("Gym", 9.0385356, 126.2163785, ["gym", "gymnasium"]),
     "alumni_shed": ("Alumni Shed (Study Shed)", 9.038757, 126.215981,
                     ["alumni shed", "alumni study shed"]),
@@ -50,7 +51,7 @@ PLACES = {
     "dmns": ("DMNS", 9.038917, 126.214528,
              ["dmns", "dmns building", "department of mathematics and natural sciences",
               "mathematics and natural sciences", "mathematics", "bs mathematics"]),
-    "com": ("College of Medicine (COM)", 9.037998, 126.215038,
+    "com": ("College of Medicine (COM)", 9.038, 126.2150833333,
             ["college of medicine", "college of medicine building", "com building",
              "nemsu college of medicine", "medicine building", "doctor of medicine",
              "bs medicine", "medicine course", "md program", "md building", "com"]),
@@ -128,7 +129,7 @@ def place_map(key):
         "cas": "CAS is near the Library and the 2nd Canteen.",
         "dmns": "DMNS is the Department of Mathematics and Natural Sciences.",
         "com": "The College of Medicine is near the 3rd Gate on the Tandag Main Campus.",
-        "midwifery": "The Midwifery Building is in the academic area of the campus.",
+        "midwifery": "The map pin marks the NEMSU Birthing Clinic at the Midwifery Building.",
     }
     guide = guides.get(key)
     text = f"{name} is inside the NEMSU Tandag Main Campus. "
