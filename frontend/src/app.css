@@ -760,18 +760,19 @@ h2.page-title { letter-spacing: -.01em; }
 .report-card-detail { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .record-card-list, .admin-user-card-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; margin: 10px 0 22px; }
 .reservation-record-list { grid-template-columns: minmax(0, 1fr); }
-.record-card.reservation-record-card { padding: 18px 20px; }
+.record-card.reservation-record-card { padding: 13px 16px; }
 .reservation-record-card .record-card-person { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .reservation-record-card .record-card-person > strong { flex: 0 0 100%; }
 .reservation-record-card .record-card-person > a { font-size: .9rem; }
 .reservation-record-card .record-card-person > small { color: var(--muted); font-size: .82rem; }
-.reservation-card-quick { display: grid; grid-template-columns: minmax(150px, .7fr) minmax(0, 1.3fr); gap: 12px 20px; padding: 12px 0; }
+.reservation-card-quick { display: grid; grid-template-columns: minmax(120px, .55fr) minmax(0, 1.45fr); gap: 8px 18px; padding: 9px 0; }
 .reservation-card-quick > div { display: grid; align-content: start; gap: 3px; min-width: 0; }
 .reservation-card-quick b { color: var(--muted); font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; }
 .reservation-card-quick span { overflow-wrap: anywhere; }
-.reservation-card-details { padding: 10px 0 0; border-top: 1px solid var(--line); }
-.reservation-card-details summary { width: fit-content; color: var(--blue-deep); font-size: .86rem; font-weight: 700; cursor: pointer; }
-.reservation-card-details[open] summary { margin-bottom: 10px; }
+.reservation-card-toggle { display: inline-flex; align-items: center; min-height: 34px; margin: 2px 0 0; padding: 5px 0; border: 0; background: transparent; color: var(--blue-deep); font-size: .86rem; font-weight: 750; cursor: pointer; }
+.reservation-card-toggle:hover { text-decoration: underline; }
+.reservation-card-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+.reservation-card-details { padding: 12px 0 0; border-top: 1px solid var(--line); }
 .reservation-record-card .reservation-card-details .reservation-request-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; padding: 0 0 12px; }
 .reservation-card-details .reservation-review-fields { margin-bottom: 0; }
 .reservation-status-lock { display: block; max-width: 420px; color: var(--muted); font-size: .78rem; line-height: 1.4; }

@@ -416,6 +416,7 @@ function reportCategoryTone(category) {
 
 function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChanged }) {
   const [feedbackExpanded, setFeedbackExpanded] = useState(false);
+  const [reservationExpanded, setReservationExpanded] = useState(false);
   const { user } = useAuth();
   const scopeLabels = { campus: "Campus services", system: "NEMSAI / application", technical: "Technical issue" };
   const reference = row.record_kind === "concern" ? `NEMSAI-C-${String(row.id).padStart(4, "0")}`
@@ -428,6 +429,8 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
   const reservationLocked = isReservation && Boolean(row.reviewed_by)
     && row.reviewed_by.toLowerCase() !== user?.email?.toLowerCase();
   const isFeedback = kind === "feedback";
+  const feedbackStatusLocked = isFeedback && Boolean(row.response_by_email)
+    && row.response_by_email.toLowerCase() !== user?.email?.toLowerCase();
   const isConcern = row.record_kind === "concern" || kind === "concerns";
   const category = row.concern_type || row.report_type || (isFeedback ? row.feedback_type : "");
   const categoryTone = reportCategoryTone(category);
@@ -446,14 +449,14 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
         onClick={() => setFeedbackExpanded(true)}>View feedback</button>
     </div>}
     {(!isFeedback || feedbackExpanded) && <>
-    <div className="record-card-person">
+    {(!isReservation || reservationExpanded) && <div className="record-card-person">
       <strong>{row[nameKey] || "Unknown sender"}</strong>
       {row[emailKey] && <a href={`mailto:${row[emailKey]}`}>{row[emailKey]}</a>}
       {row.submitter_role && <small>User type: {formatUserType(row.submitter_role)}</small>}
       {["reports", "concerns"].includes(kind) && <small>Department: {row.submitter_department || "Not provided"}</small>}
       {row.source === "photo" && <span className="badge ai-guess">Photo + NEMSAI · unverified</span>}
     {(kind === "concerns" || kind === "reports") && <span className={`badge priority-${slug(row.priority || "Medium")}`}>{row.priority || "Medium"} priority</span>}
-    </div>
+    </div>}
     {row.source === "photo" && row.ai && <div className="record-card-fields">
       {row.ai.urgent && <div><b>Priority flag</b><span>Possible hazard · needs administrator review</span></div>}
       {row.ai.issue_title && <div><b>NEMSAI suggestion</b><span>{row.ai.issue_title} ({row.ai.confidence || "low"} confidence)</span></div>}
@@ -471,13 +474,12 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
     {isReservation && <div className="reservation-card-quick">
       <div><b>Room</b><span>{row.facility || "Not specified"}</span></div>
       <div><b>Date and time</b><span>{row.reservation_date || "Date not set"}{row.time_range ? ` · ${row.time_range}` : ""}</span></div>
-      {row.status === "Approved" && <div><b>Approved by</b><span>
-        {row.reviewed_by_name || row.reviewed_by || "Not recorded"}
-        {row.reviewed_by_role ? ` (${row.reviewed_by_role === "super_admin" ? "Super Admin" : "Admin"})` : ""}
-      </span></div>}
     </div>}
-    {isReservation ? (extraReservationDetails.length > 0 || reviewDetails.length > 0) && <details className="reservation-card-details">
-      <summary>See details</summary>
+    {isReservation && <button className="reservation-card-toggle" type="button"
+      aria-expanded={reservationExpanded} onClick={() => setReservationExpanded((open) => !open)}>
+      {reservationExpanded ? "Hide details" : "View details"}
+    </button>}
+    {isReservation ? reservationExpanded && <div className="reservation-card-details">
       {extraReservationDetails.length > 0 && <div className="record-card-fields reservation-request-fields">
         {extraReservationDetails.map(([label, key]) => <div className={LONG_TEXT.includes(key) ? "record-card-long" : ""} key={key}>
           <b>{label}</b><span>{row[key]}</span>
@@ -485,10 +487,13 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
       </div>}
       {reviewDetails.length > 0 && <div className="reservation-review-fields" aria-label="Review details">
         {reviewDetails.map(([label, key]) => <div className={key === "review_note" ? "reservation-review-note" : ""} key={key}>
-          <b>{label}</b><span>{row[key]}</span>
+          <b>{key === "reviewed_by" && row.status === "Approved" ? "Approved by" : label}</b>
+          <span>{key === "reviewed_by"
+            ? `${row.reviewed_by_name || row.reviewed_by}${row.reviewed_by_role ? ` (${row.reviewed_by_role === "super_admin" ? "Super Admin" : "Admin"})` : ""}`
+            : row[key]}</span>
         </div>)}
       </div>}
-    </details> : <div className="record-card-fields">
+    </div> : <div className="record-card-fields">
       {requestDetails.map(([label, key]) => <div className={LONG_TEXT.includes(key) ? "record-card-long" : ""} key={key}>
         <b>{label}</b><span>{key === "feedback_scope" ? scopeLabels[row[key]] || row[key] : row[key]}</span>
       </div>)}
@@ -502,14 +507,18 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
       {row.image_filename && <ReportPhoto filename={row.image_filename} />}
       {spec.pdf && <a href={`/api/pdf/${kind}/${row.id}`} target="_blank" rel="noopener noreferrer">Download PDF</a>}
     </div>
-    <div className="record-card-footer">
+    {(!isReservation || reservationExpanded) && <div className="record-card-footer">
       <div className="record-card-status"><label htmlFor={`status-${kind}-${row.id}`}>Update status</label>
         <StatusForm kind={kind} row={row} statuses={statuses} onChanged={onChanged}
-          locked={reservationLocked}
-          lockMessage={reservationLocked ? `Only the approving administrator, ${row.reviewed_by_name || row.reviewed_by}, can update this reservation.` : ""} />
+          locked={reservationLocked || feedbackStatusLocked}
+          lockMessage={reservationLocked
+            ? `Only the approving administrator, ${row.reviewed_by_name || row.reviewed_by}, can update this reservation.`
+            : feedbackStatusLocked
+              ? `Only the responding administrator, ${row.response_by_name || row.response_by_email}, can update this feedback status.`
+              : ""} />
       </div>
       {row.record_kind && <DeleteRecordButton row={row} onChanged={onChanged} />}
-    </div>
+    </div>}
     {isFeedback && <button className="btn small ghost feedback-card-collapse" type="button" aria-expanded="true"
       onClick={() => setFeedbackExpanded(false)}>Hide details</button>}
     </>}

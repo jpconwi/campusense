@@ -542,6 +542,9 @@ def change_status(kind: str, row_id: int, body: StatusBody, me: CurrentUser = De
         row = db.get(common.MODELS["feedback"], row_id)
         if row is None:
             raise ValidationError("Feedback not found.")
+        if row.response_by_email and row.response_by_email.strip().lower() != me.email.lower():
+            owner = row.response_by_name or row.response_by_email
+            raise HTTPException(403, f"Only the administrator who responded, {owner}, can update this feedback status.")
         if me.role == "admin" and row.feedback_scope != "campus":
             raise HTTPException(403, "Admins can update campus feedback only.")
         if me.role == "admin" and body.status == "Forwarded":
