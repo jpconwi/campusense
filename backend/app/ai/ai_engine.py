@@ -189,6 +189,25 @@ def _admin_report_management_reply(question, role):
     )
 
 
+def _admin_account_review_reply(question, role):
+    """Give administrators direct steps for reviewing registration accounts."""
+    if role not in ("admin", "super_admin"):
+        return None
+    q = normalize(question)
+    asks_how = intents.has(q, "how do i", "how can i", "how to", "steps to", "where do i")
+    mentions_accounts = intents.has(q, "account", "accounts", "applicant", "applicants", "users")
+    review_terms = intents.has(q, "review", "check", "approve", "verify", "pending", "registration")
+    if not (asks_how and mentions_accounts and review_terms):
+        return None
+    return response.message(
+        "Open **Users → Account Checks** and select **Needs review**. Choose an applicant to "
+        "inspect their registration details and identity documents. Record the check, flag the "
+        "account if anything looks suspicious, or approve it when all listed requirements are "
+        "met. Use **Reject** with a reason when the application does not qualify. The account "
+        "panel shows any remaining approval blockers."
+    )
+
+
 def _has_explicit_campus_context(question, conversation=None):
     """Use explicit campus terms or a clear reference to a recent campus answer."""
     q = normalize(question)
@@ -1163,6 +1182,9 @@ def _answer(db, question, user, earlier, lang, rewritten=False, original=None, c
         return rejection_reason
 
     role = user.role if user else "student"
+    account_review = _admin_account_review_reply(question, role)
+    if account_review:
+        return account_review
     report_management = _admin_report_management_reply(question, role)
     if report_management:
         return report_management
