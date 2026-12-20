@@ -19,7 +19,7 @@ PLACES = {
                  ["2nd canteen", "second canteen", "canteen 2"]),
     "ict": ("ICT Building (ICT Unit)", 9.0381124, 126.2151702,
             ["ict building", "ict unit", "ict area", "ict"]),
-    "cite": ("CITE Building and Laboratories", 9.038193, 126.2154214,
+    "cite": ("CITE Building and Laboratories", 9.0381944444, 126.2154166667,
              ["cite building", "cite laboratories", "cite laboratory", "cite lab",
               "cite labs", "cite", "computer science", "computer science department",
               "comscie", "compsci", "bscs"]),
@@ -122,8 +122,8 @@ def place_map(key):
     url = f"https://www.google.com/maps?q={lat},{lng}"
     embed = f"https://www.google.com/maps?q={lat},{lng}&z=19&output=embed"
     guides = {
-        "cite": "CITE is in the ICT area, near the 3rd Gate. Use the 3rd Gate as a nearby landmark.",
-        "ict": "The ICT area is near the 3rd Gate.",
+        "cite": "CITE is near the Gym and Midwifery Building, in the ICT area near the 3rd Gate.",
+        "ict": "The ICT area is near the College of Medicine and the 3rd Gate.",
         "cbm": "CBM is near the 1st Gate and not far from the 2nd Gate.",
         "cas": "CAS is near the Library and the 2nd Canteen.",
         "dmns": "DMNS is the Department of Mathematics and Natural Sciences.",
