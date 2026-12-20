@@ -86,6 +86,25 @@ def format_records(kind, rows, total, status, show_person, own=False):
         return f"There are no {status_text}{label} recorded{' for you' if own else ''}."
     title = f"{scope}{status_text}{label} ({total})"
     header = "**" + title[0].upper() + title[1:] + "**"
+    if kind == "reservations":
+        entries = []
+        for row in rows:
+            schedule = (f"{row.get('reservation_date') or 'Date not set'} · "
+                        f"{row.get('start_time') or ''}–{row.get('end_time') or ''}")
+            fields = [f"**Schedule:** {schedule}"]
+            if show_person:
+                instructor = row.get("requester_name") or "Unknown instructor"
+                if row.get("requester_email"):
+                    instructor += f" ({row['requester_email']})"
+                fields.append(f"**Instructor:** {instructor}")
+            fields.extend((f"**Purpose:** {row.get('purpose') or 'Not provided'}",
+                           f"**Status:** {row.get('status') or 'Unknown'}"))
+            entries.append(f"### #{row['id']} · {row.get('facility') or 'Room not specified'}\n"
+                           + "\n".join(fields))
+        text = header + "\n\n" + "\n\n".join(entries)
+        if total > len(rows):
+            text += f"\n\n…and {total - len(rows)} more. Open the Admin Dashboard to see all reservations."
+        return text
     lines = [_line(kind, r, show_person, own=own) for r in rows]
     text = header + "\n" + "\n".join(lines)
     if total > len(rows):
