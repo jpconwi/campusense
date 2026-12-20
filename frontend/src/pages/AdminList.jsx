@@ -457,6 +457,7 @@ function RecordCard({ row, columns, kind, spec, statuses, assignees = [], onChan
     {isReservation && <div className="reservation-card-quick">
       <div><b>Room</b><span>{row.facility || "Not specified"}</span></div>
       <div><b>Date and time</b><span>{row.reservation_date || "Date not set"}{row.time_range ? ` · ${row.time_range}` : ""}</span></div>
+      {row.status === "Approved" && <div><b>Approved by</b><span>{row.reviewed_by || "Not recorded"}</span></div>}
     </div>}
     {isReservation ? (extraReservationDetails.length > 0 || reviewDetails.length > 0) && <details className="reservation-card-details">
       <summary>See details</summary>
