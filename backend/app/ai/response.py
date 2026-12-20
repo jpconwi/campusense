@@ -105,6 +105,31 @@ def format_records(kind, rows, total, status, show_person, own=False):
         if total > len(rows):
             text += f"\n\n…and {total - len(rows)} more. Open the Admin Dashboard to see all reservations."
         return text
+    if kind in ("reports", "concerns"):
+        entries = []
+        for row in rows:
+            category_key = "report_type" if kind == "reports" else "concern_type"
+            category = row.get(category_key) or ("Report" if kind == "reports" else "Concern")
+            location = row.get("location") or "Location not specified"
+            if row.get("room"):
+                location += f" · {row['room']}"
+            description_key = "description"
+            fields = [f"**Location:** {location}",
+                      f"**Details:** {row.get(description_key) or 'No details provided'}"]
+            if show_person:
+                person = row.get("reporter_name") or "Unknown submitter"
+                if row.get("reporter_email"):
+                    person += f" ({row['reporter_email']})"
+                fields.append(f"**Submitted by:** {person}")
+            submitted = (row.get("created_at") or "")[:10]
+            if submitted:
+                fields.append(f"**Submitted:** {submitted}")
+            fields.append(f"**Status:** {row.get('status') or 'Unknown'}")
+            entries.append(f"### #{row['id']} · {category}\n" + "\n".join(fields))
+        text = header + "\n\n" + "\n\n".join(entries)
+        if total > len(rows):
+            text += f"\n\n…and {total - len(rows)} more. Open the Admin Dashboard to see all {label}."
+        return text
     lines = [_line(kind, r, show_person, own=own) for r in rows]
     text = header + "\n" + "\n".join(lines)
     if total > len(rows):
