@@ -40,6 +40,7 @@ STATUS_WORDS = [
 ]
 NOUNS = [
     ("concerns", "concerns"), ("concern", "concerns"),
+    ("problems", "reports"), ("problem", "reports"),
     ("reports", "reports"), ("report", "reports"),
     ("feedback", "feedback"),
     ("reservations", "reservations"), ("reservation", "reservations"),
